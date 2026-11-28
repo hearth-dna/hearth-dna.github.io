@@ -158,14 +158,21 @@ final class Db {
     static func openDefault() throws -> Db {
         let file = try defaultFile()
         let db = try Db(path: file.path)
+        try excludeFromBackup(path: file.path)
+        return db
+    }
+
+    /// Marks the file at `path` and its write-ahead log and index as kept out of backups. SQLite
+    /// creates the log on the first read in WAL mode, not when the mode is switched, and deletes it
+    /// when the last connection closes, so either may be missing at launch: marking a missing file
+    /// throws, and that stopped the app from starting. One that appears later is marked next launch.
+    static func excludeFromBackup(path: String) throws {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
-        // The write-ahead log and its index hold the same rows as the file, and exist by now.
-        for suffix in ["", "-wal", "-shm"] {
-            var part = URL(fileURLWithPath: file.path + suffix)
+        for suffix in ["", "-wal", "-shm"] where FileManager.default.fileExists(atPath: path + suffix) {
+            var part = URL(fileURLWithPath: path + suffix)
             try part.setResourceValues(values)
         }
-        return db
     }
 
     /// Where the app's database lives (and where a repair puts the new one).
