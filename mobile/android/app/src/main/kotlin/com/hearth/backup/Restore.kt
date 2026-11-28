@@ -127,9 +127,13 @@ fun restore(
             missing.add(g.personId)
             continue
         }
-        restoreGenome(repo, g, gz, onProgress, genomes + 1, entries.size)
+        // The rsid index is dropped before the first genome and built once after the last, not
+        // once per person. A failure in between rolls the drop back with everything else.
+        if (genomes == 0) repo.dropGenotypeIndex()
+        restoreGenome(repo, g, gz, onProgress, genomes + 1, entries.size, reindex = false)
         genomes++
     }
+    if (genomes > 0) repo.createGenotypeIndex()
     val people = rows(j, "persons")
     fun name(id: String): String {
         val p = people.firstOrNull { it["id"] == id } ?: return id
@@ -160,12 +164,13 @@ fun restoreGenome(
     onProgress: (String, Map<String, Any>) -> Unit,
     n: Int,
     total: Int,
+    reindex: Boolean = true,
 ) {
     val text = decode(gunzip(gz))
     onProgress("restore.parsingGenome", mapOf("n" to n, "total" to total))
     val r = parseRawText(text, if (g.original) Provider.of(g.provider) else Provider.GENERIC)
     onProgress("restore.storingCalls", mapOf("n" to r.calls.size))
-    repo.storeCalls(g.personId, r.calls)
+    repo.storeCalls(g.personId, r.calls, reindex)
     if (g.original) repo.blobs.put(Repo.genomeBlobName(sha256Hex(text)), gz)
 }
 

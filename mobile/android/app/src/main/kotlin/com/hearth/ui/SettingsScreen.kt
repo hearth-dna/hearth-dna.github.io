@@ -386,6 +386,7 @@ private fun BackupCard(repo: Repo, backups: Backups, cloud: Cloud?, say: (String
                 t(
                     when (it.step) {
                         "loading" -> "backupCard.loading"
+                        "documents" -> "restore.pullingAttachments"
                         "building" -> "backupCard.building"
                         "attachments" -> "backupCard.copyingAttachments"
                         else -> "backupCard.writingFile"

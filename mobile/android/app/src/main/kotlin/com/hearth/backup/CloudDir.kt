@@ -143,7 +143,9 @@ fun googleDrive(token: TokenSource, label: String, folderId: String?): Dir {
     fun dir(name: String, id: () -> String): Dir = object : Dir {
         private var known: Map<String, Triple<String, String, String>>? = null
         private fun entries() = children(id()).associateBy { it.first }.also { known = it }
-        private fun find(child: String) = known?.get(child) ?: entries()[child]
+        // A name the listing does not have is not there: asking again for each missing document
+        // cost a round trip apiece. Every write drops the listing.
+        private fun find(child: String) = (known ?: entries())[child]
 
         override val name = name
         override val single = false

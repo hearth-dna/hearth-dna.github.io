@@ -308,11 +308,14 @@ class Backups(private val context: Context, private val repo: Repo, private val 
         val bytes = d.read(SNAPSHOT) ?: error("no $SNAPSHOT in ${d.name}")
         val pass = passphrase().ifEmpty { null }
         val r = restoreBytes(repo, bytes, pass, loadGenome = genomeLoader(d, pass))
-        pullAttachments(d, repo, pass)
         (readHeaderPrefix(bytes) ?: runCatching { openContainer(bytes, pass).header }.getOrNull())?.let { h ->
             update { it.copy(lastSeen = Seen(h.optString("device"), h.optLong("generation"))) }
         }
+        // The records are in: the screens show them now, while the attached documents, which can
+        // be hundreds of megabytes, are still on their way.
         pulled.value++
+        _status.value = Status.Writing(d.name, "documents")
+        pullAttachments(d, repo, pass)
         return r
     }
 

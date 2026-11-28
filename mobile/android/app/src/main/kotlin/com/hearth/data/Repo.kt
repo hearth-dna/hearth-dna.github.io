@@ -77,7 +77,7 @@ class Repo(val sql: Sql, val blobs: Blobs) {
     fun importCalls(personId: String, provider: Provider, build: String, sha256: String, originalName: String, calls: List<Call>, onProgress: (Int) -> Unit = {}): SourceFile {
         val sf = SourceFile(newId(), personId, provider, build, sha256, originalName, calls.size, now())
         sql.transaction {
-            storeCalls(personId, calls, onProgress)
+            storeCalls(personId, calls, onProgress = onProgress)
             insertSourceFile(sf)
         }
         return sf
@@ -88,17 +88,25 @@ class Repo(val sql: Sql, val blobs: Blobs) {
      * original's). Sorted by the primary key and with the rsid index dropped for the duration, as
      * the web does: appends instead of random B-tree inserts, seconds instead of minutes.
      */
-    fun storeCalls(personId: String, calls: List<Call>, onProgress: (Int) -> Unit = {}) = sql.transaction {
+    fun storeCalls(personId: String, calls: List<Call>, reindex: Boolean = true, onProgress: (Int) -> Unit = {}) = sql.transaction {
         val mark = totalChanges()
-        sql.exec("DROP INDEX IF EXISTS genotype_rsid")
+        if (reindex) dropGenotypeIndex()
         sql.insertMany(
             "INSERT OR REPLACE INTO genotype(person_id,rsid,chromosome,position,a1,a2) VALUES (?,?,?,?,?,?)",
             calls.sortedBy { it.rsid }.map { listOf(personId, it.rsid, it.chromosome, it.position, it.a1, it.a2) },
             onProgress,
         )
-        sql.exec("CREATE INDEX IF NOT EXISTS genotype_rsid ON genotype(rsid)")
+        if (reindex) createGenotypeIndex()
         touch(genotypes = true, since = mark)
     }
+
+    /**
+     * The rsid index covers everyone's genotypes, so rebuilding it costs as much as the whole table:
+     * a caller storing several people (a restore) passes `reindex = false` and does these two
+     * itself, once around all of them.
+     */
+    fun dropGenotypeIndex() = sql.exec("DROP INDEX IF EXISTS genotype_rsid")
+    fun createGenotypeIndex() = sql.exec("CREATE INDEX IF NOT EXISTS genotype_rsid ON genotype(rsid)")
 
     fun insertSourceFile(sf: SourceFile) = sql.transaction {
         sql.exec(

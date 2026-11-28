@@ -129,6 +129,8 @@ enum Restore {
             var genomes = 0
             var missing: [String] = []
             var elsewhere: [GenomeEntry] = []
+            // The rsid index is dropped before the first genome and built once after the last,
+            // not once per person. A failure in between rolls the drop back with everything else.
             for g in dump.genomes where !hadGenotypes.contains(g.personId) {
                 var file = dump.genomeFiles[g.path]
                 if file == nil && dump.external {
@@ -145,9 +147,11 @@ enum Restore {
                     missing.append(g.personId)
                     continue
                 }
-                try restoreGenome(repo, g, gz, onProgress: onProgress, n: genomes + 1, total: dump.genomes.count)
+                if genomes == 0 { try repo.dropGenotypeIndex() }
+                try restoreGenome(repo, g, gz, reindex: false, onProgress: onProgress, n: genomes + 1, total: dump.genomes.count)
                 genomes += 1
             }
+            if genomes > 0 { try repo.createGenotypeIndex() }
 
             let people = try dump.rows("persons")
             func name(_ id: String) -> String {
@@ -178,7 +182,7 @@ enum Restore {
     /// One genome file (gzipped raw text, already checked against its manifest entry) into the
     /// person's genotypes. The original is kept so this phone's own backups ship it too.
     static func restoreGenome(
-        _ repo: Repo, _ g: GenomeEntry, _ gz: Data,
+        _ repo: Repo, _ g: GenomeEntry, _ gz: Data, reindex: Bool = true,
         onProgress: ((String, [String: CustomStringConvertible]) -> Void)?, n: Int, total: Int
     ) throws {
         let text: String
@@ -190,7 +194,7 @@ enum Restore {
         onProgress?("restore.parsingGenome", ["n": n, "total": total])
         let parsed = GenomeParser.parseRawText(text, forced: g.original ? Provider.of(g.provider) : .generic)
         onProgress?("restore.storingCalls", ["n": parsed.calls.count])
-        try repo.storeCalls(personId: g.personId, calls: parsed.calls)
+        try repo.storeCalls(personId: g.personId, calls: parsed.calls, reindex: reindex)
         if g.original { try repo.blobs.put(Repo.genomeBlobName(sha256Hex(text)), gz) }
     }
 

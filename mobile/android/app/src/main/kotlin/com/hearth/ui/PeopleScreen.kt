@@ -52,6 +52,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,7 +111,9 @@ fun PeopleScreen(repo: Repo, backups: Backups, onOpen: (Person) -> Unit) {
         }
         loaded = true
     }
-    LaunchedEffect(Unit) { reload() }
+    // At first, and again whenever data was loaded from the backup place.
+    val pulled by backups.pulled.collectAsState()
+    LaunchedEffect(pulled) { reload() }
     fun write(block: () -> Unit) = scope.launch {
         withContext(Dispatchers.IO) { block() }
         reload()

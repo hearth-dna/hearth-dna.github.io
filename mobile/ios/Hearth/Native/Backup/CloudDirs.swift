@@ -196,7 +196,9 @@ final class GoogleDriveDir: BackupDir {
     }
 
     private func find(_ child: String) throws -> (id: String, folder: Bool)? {
-        if let hit = cache?[child] { return hit }
+        // A name the listing does not have is not there: asking again for each missing document
+        // cost a round trip apiece. Every write drops the listing.
+        if let cache { return cache[child] }
         return try entries()[child]
     }
 
