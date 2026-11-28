@@ -74,7 +74,9 @@ final class Backups: ObservableObject {
     private let repo: Repo
     /// The sign-in the cloud places use; Settings starts a sign-in with it.
     let cloud: Cloud?
-    private let queue = DispatchQueue(label: "hearth.backup", qos: .utility)
+    /// Not `.utility`: the user watches a load happen, and iOS holds utility work back, most of
+    /// all in Low Power Mode.
+    private let queue = DispatchQueue(label: "hearth.backup", qos: .userInitiated)
     private let lock = NSLock()
     private var stored: SavedPlace?
     private var timerPending = false
@@ -269,6 +271,7 @@ final class Backups: ObservableObject {
         queue.async {
             let result = Result { () throws -> RestoreResult in
                 guard let s = self.saved else { throw DbError(message: "no backup place chosen") }
+                self.publish(.writing(name: s.place.name, step: "loading"))
                 return try self.pull(self.dir(s.place))
             }
             self.refresh()
@@ -441,12 +444,15 @@ final class Backups: ObservableObject {
             let ready = fetched
             result = try Restore.run(dump, into: repo, loadGenome: { ready[$0.path] })
         }
-        _ = try? Backup.pullAttachments(d, repo, passphrase: pass)
         if let header, let device = header.device {
             let seen = Seen(device: device, generation: header.generation ?? 0)
             update { $0.lastSeen = seen }
         }
+        // The records are in: the screens show them now, while the attached documents, which can
+        // be hundreds of megabytes, are still on their way.
         DispatchQueue.main.async { self.pulled += 1 }
+        publish(.writing(name: d.name, step: "documents"))
+        _ = try? Backup.pullAttachments(d, repo, passphrase: pass)
         return result
     }
 

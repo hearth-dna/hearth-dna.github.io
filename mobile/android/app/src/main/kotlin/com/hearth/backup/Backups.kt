@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -222,10 +223,9 @@ class Backups(private val context: Context, private val repo: Repo, private val 
     }
 
     /** Brings in whatever the place has that this phone has not seen, then writes this phone's state back. */
-    suspend fun sync() {
+    suspend fun sync() = withContext(Dispatchers.IO) {
         timer?.cancel()
-        if (pullIfNewer() == PullOutcome.FAILED) return
-        backupNow()
+        if (pullIfNewer() != PullOutcome.FAILED) backupNow()
     }
 
     private enum class PullOutcome { PULLED, CURRENT, FAILED }
@@ -244,7 +244,9 @@ class Backups(private val context: Context, private val repo: Repo, private val 
     }
 
     /** Writes a snapshot now, after loading anything newer the place holds. */
-    suspend fun backupNow() {
+    suspend fun backupNow() = withContext(Dispatchers.IO) { backup() }
+
+    private suspend fun backup() {
         val s = saved ?: return
         timer?.cancel()
         timer = null
@@ -284,21 +286,36 @@ class Backups(private val context: Context, private val repo: Repo, private val 
     }
 
     /** Loads the place's snapshot now (union by id); for "Load from backup". */
-    suspend fun loadFromPlace(): RestoreResult = lock.withLock { pull() }.also { refresh() }
+    suspend fun loadFromPlace(): RestoreResult = withContext(Dispatchers.IO) {
+        try {
+            lock.withLock {
+                saved?.let { _status.value = Status.Writing(it.place.name, "loading") }
+                pull()
+            }
+        } finally {
+            // Also after a failure: the status must not stay on "loading".
+            refresh()
+        }
+    }
 
     /** Fetches documents this phone has rows for but not bytes. */
-    suspend fun pullDocuments(): Pair<Int, Int> = lock.withLock { pullAttachments(dir, repo, if (plain) null else passphrase().ifEmpty { null }) }.also { refresh() }
+    suspend fun pullDocuments(): Pair<Int, Int> = withContext(Dispatchers.IO) {
+        lock.withLock { pullAttachments(dir, repo, if (plain) null else passphrase().ifEmpty { null }) }.also { refresh() }
+    }
 
     private fun pull(): RestoreResult {
         val d = dir
         val bytes = d.read(SNAPSHOT) ?: error("no $SNAPSHOT in ${d.name}")
         val pass = passphrase().ifEmpty { null }
         val r = restoreBytes(repo, bytes, pass, loadGenome = genomeLoader(d, pass))
-        pullAttachments(d, repo, pass)
         (readHeaderPrefix(bytes) ?: runCatching { openContainer(bytes, pass).header }.getOrNull())?.let { h ->
             update { it.copy(lastSeen = Seen(h.optString("device"), h.optLong("generation"))) }
         }
+        // The records are in: the screens show them now, while the attached documents, which can
+        // be hundreds of megabytes, are still on their way.
         pulled.value++
+        _status.value = Status.Writing(d.name, "documents")
+        pullAttachments(d, repo, pass)
         return r
     }
 

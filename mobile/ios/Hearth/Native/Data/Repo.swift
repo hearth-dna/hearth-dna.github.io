@@ -150,11 +150,11 @@ final class Repo {
     /// Genotype rows only; the source_file row is the caller's business (a restore keeps the
     /// original's). Sorted by the primary key and with the rsid index dropped for the duration, as
     /// the web does: appends instead of random B-tree inserts, seconds instead of minutes.
-    func storeCalls(personId: String, calls: [Call], onProgress: ((Int) -> Void)? = nil) throws {
+    func storeCalls(personId: String, calls: [Call], reindex: Bool = true, onProgress: ((Int) -> Void)? = nil) throws {
         // Byte order, as JavaScript's `<` on these ASCII ids; Swift's String `<` agrees on ASCII.
         let sorted = calls.sorted { $0.rsid < $1.rsid }
         try db.transaction {
-            try db.run("DROP INDEX IF EXISTS genotype_rsid")
+            if reindex { try dropGenotypeIndex() }
             try db.insertMany(
                 "INSERT OR REPLACE INTO genotype(person_id,rsid,chromosome,position,a1,a2) VALUES (?,?,?,?,?,?)",
                 count: sorted.count,
@@ -163,9 +163,15 @@ final class Repo {
                 let c = sorted[i]
                 return [.text(personId), .text(c.rsid), .text(c.chromosome), .integer(Int64(c.position)), .text(c.a1), .text(c.a2)]
             }
-            try db.run("CREATE INDEX IF NOT EXISTS genotype_rsid ON genotype(rsid)")
+            if reindex { try createGenotypeIndex() }
         }
     }
+
+    /// The rsid index covers everyone's genotypes, so rebuilding it costs as much as the whole
+    /// table: a caller storing several people (a restore) passes `reindex: false` and does these
+    /// two itself, once around all of them.
+    func dropGenotypeIndex() throws { try db.run("DROP INDEX IF EXISTS genotype_rsid") }
+    func createGenotypeIndex() throws { try db.run("CREATE INDEX IF NOT EXISTS genotype_rsid ON genotype(rsid)") }
 
     func insertSourceFile(_ sf: SourceFile) throws {
         try db.transaction {

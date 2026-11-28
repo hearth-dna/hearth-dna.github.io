@@ -421,6 +421,7 @@ struct SettingsScreen: View {
             let key: String
             switch step {
             case "loading": key = "backupCard.loading"
+            case "documents": key = "restore.pullingAttachments"
             case "building": key = "backupCard.building"
             case "attachments": key = "backupCard.copyingAttachments"
             default: key = "backupCard.writingFile"

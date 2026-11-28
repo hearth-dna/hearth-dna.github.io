@@ -56,6 +56,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,7 +137,9 @@ fun HealthScreen(repo: Repo, backups: Backups, onlyPerson: String = "") {
         attachments = a
         loaded = true
     }
-    LaunchedEffect(Unit) { reload() }
+    // At first, and again whenever data was loaded from the backup place.
+    val pulled by backups.pulled.collectAsState()
+    LaunchedEffect(pulled) { reload() }
 
     var filter by remember(onlyPerson) { mutableStateOf(HealthFilter(person = onlyPerson)) }
     var sortKey by remember { mutableStateOf(SortKey.DATE) }
