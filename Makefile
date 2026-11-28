@@ -320,11 +320,18 @@ _ios-release-ready:
 	@case "$(HEARTH_APPLICATION_ID)" in example.*) \
 		echo "Error: the placeholder id $(HEARTH_APPLICATION_ID) cannot be published. Set HEARTH_APPLICATION_ID."; exit 1;; esac
 
+# With a named profile (CI) the archive is signed with it and the Apple Distribution certificate
+# already in the keychain. Automatic signing there has Xcode make a new Apple Development
+# certificate on every fresh runner, until the account has as many as Apple allows and the archive
+# fails with "Choose a certificate to revoke".
+IOS_ARCHIVE_SIGNING = $(if $(IOS_EXPORT_PROFILE),CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+	PROVISIONING_PROFILE_SPECIFIER="$(IOS_EXPORT_PROFILE)",$(IOS_AUTH_ARGS) -allowProvisioningUpdates)
+
 ios-archive: _ios-release-ready mobile-assets ios-generate ## Archive the app for distribution (macOS)
 	xcodebuild archive -project $(IOS_DIR)/Hearth.xcodeproj -scheme Hearth \
 		-destination "generic/platform=iOS" -archivePath $(IOS_ARCHIVE) \
 		PRODUCT_BUNDLE_IDENTIFIER=$(HEARTH_APPLICATION_ID) DEVELOPMENT_TEAM=$(APPLE_TEAM_ID) \
-		$(IOS_CLOUD_SETTINGS) $(IOS_AUTH_ARGS) -allowProvisioningUpdates
+		$(IOS_CLOUD_SETTINGS) $(IOS_ARCHIVE_SIGNING)
 
 # ExportOptions.plist is written here, not committed: its teamID is an account identifier.
 ios-ipa: ios-archive ## Export a signed .ipa from the archive, then verify it (macOS)
