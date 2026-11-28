@@ -24,18 +24,21 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -50,12 +53,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hearth.Cloud
 import com.hearth.backup.Backups
+import com.hearth.backup.Status
 import com.hearth.i18n.LANGUAGES
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -187,14 +194,17 @@ private fun Tabs(repo: Repo, backups: Backups, cloud: Cloud?, language: String, 
     BackHandler(enabled = lookup != null) { lookup = null }
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                for (x in Tab.entries) {
-                    NavigationBarItem(
-                        selected = tab == x,
-                        onClick = { tab = x; open = null; lookup = null; if (x == Tab.HEALTH) healthScope = "" },
-                        icon = { Icon(x.icon, contentDescription = null) },
-                        label = { Text(t(x.labelKey)) },
-                    )
+            Column {
+                LoadingBanner(backups)
+                NavigationBar {
+                    for (x in Tab.entries) {
+                        NavigationBarItem(
+                            selected = tab == x,
+                            onClick = { tab = x; open = null; lookup = null; if (x == Tab.HEALTH) healthScope = "" },
+                            icon = { Icon(x.icon, contentDescription = null) },
+                            label = { Text(t(x.labelKey)) },
+                        )
+                    }
                 }
             }
         },
@@ -215,6 +225,29 @@ private fun Tabs(repo: Repo, backups: Backups, cloud: Cloud?, language: String, 
                 tab == Tab.ASK -> AskScreen(repo, kb)
                 tab == Tab.SETTINGS -> SettingsScreen(repo, kb, backups, cloud, language, onLanguage, onErased)
             }
+        }
+    }
+}
+
+/**
+ * Above the bottom bar on every tab while data is loaded from the backup place (a cloud drive, a
+ * folder, a file): the lists are empty or old until it finishes, and only two screens have the
+ * sync button that says so.
+ */
+@Composable
+private fun LoadingBanner(backups: Backups) {
+    val t = LocalStrings.current
+    val status by backups.status.collectAsState()
+    val loading = (status as? Status.Writing)?.takeIf { it.step == "loading" } ?: return
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(
+                t("backupCard.loading", "name" to loading.name),
+                Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

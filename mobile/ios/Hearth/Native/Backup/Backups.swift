@@ -269,6 +269,7 @@ final class Backups: ObservableObject {
         queue.async {
             let result = Result { () throws -> RestoreResult in
                 guard let s = self.saved else { throw DbError(message: "no backup place chosen") }
+                self.publish(.writing(name: s.place.name, step: "loading"))
                 return try self.pull(self.dir(s.place))
             }
             self.refresh()

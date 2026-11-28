@@ -276,7 +276,31 @@ private struct NativeTabs: View {
     @State private var tab = Tab.health
     @State private var healthScope: String?
 
+    /// The place data is being loaded from right now (a cloud drive, a folder, a file), if any.
+    private var loadingFrom: String? {
+        if case .writing(let name, "loading") = backups.status { return name }
+        return nil
+    }
+
     var body: some View {
+        VStack(spacing: 0) {
+            // On every tab: the lists are empty or old until the load finishes, and only two
+            // screens have the sync button that says so.
+            if let name = loadingFrom {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(t("backupCard.loading", ["name": name])).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(.bar)
+                .accessibilityElement(children: .combine)
+            }
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
             PeopleScreen(store: people, kb: Kb.bundled, backups: backups) { personId in
                 healthScope = personId
