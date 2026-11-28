@@ -118,7 +118,8 @@ jobs:
     name: iOS tests
     needs: ci
     if: needs.ci.outputs.ios == 'true'
-    runs-on: macos-26
+    # The same Xcode the release builds with (ios-release.yml).
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -130,7 +131,9 @@ jobs:
         run: brew install xcodegen
       - name: Unit tests
         run: |
-          simulator="$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+' | sort -u | tail -n 1)"
+          # A plain "iPhone N" (simctl prints "iPhone 17 (UUID) (Shutdown)"): cutting the number out of
+          # "iPhone 18 Pro" names a device the image may not have.
+          simulator="$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+ \(' | sed 's/ ($//' | sort -u -n -k2,2 | tail -n 1)"
           # Not -quiet: a failing assertion's message is the part worth reading. The filter keeps
           # the log to test results rather than every compiler invocation.
           set -o pipefail

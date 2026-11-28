@@ -33,7 +33,9 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-26
+    # Apple refuses uploads built with an SDK older than iOS 27 from April 2027 (ITMS-90725); the
+    # macos-26 image has only Xcode 26, the xcode-27 image has Xcode 27 as its default.
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
@@ -67,6 +69,17 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+
+      # The image's default Xcode is whatever GitHub last installed: stop if it is not a release
+      # of Xcode 27 or later. App Store Connect takes no build made with a beta (a build number
+      # ending in a letter, like 27A5218g).
+      - name: Check the Xcode version
+        run: |
+          xcodebuild -version
+          version="$(xcodebuild -version | awk '/^Xcode/ {print $2}')"
+          build="$(xcodebuild -version | awk '/^Build version/ {print $3}')"
+          [ "${version%%.*}" -ge 27 ] || { echo "Xcode $version: the App Store needs Xcode 27 or later"; exit 1; }
+          case "$build" in *[a-z]) echo "Xcode $version ($build) is a beta"; exit 1 ;; esac
 
       - name: Install xcodegen
         run: brew install xcodegen

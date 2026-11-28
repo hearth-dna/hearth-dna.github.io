@@ -148,7 +148,8 @@ run. It reads the same names as `.env.local`, from repository secrets:
 The keystore is written to a temporary file that exists for the length of the job. Without the
 secrets the workflow builds nothing and says which one is missing, so a fork can never run it.
 
-`.github/workflows/ios-release.yml` is the App Store counterpart, on a `macos-26` runner. It runs
+`.github/workflows/ios-release.yml` is the App Store counterpart, on an `xcode-27` runner (Apple needs the iOS 27 SDK from April
+2027; the job stops on an older or beta Xcode). It runs
 only on a tag or by hand. Standard runners are free for a public repository; on a private one a
 macOS minute is billed at ten times an ubuntu minute. The `publish` input picks how far a run goes:
 `none` (build and verify, keep the `.ipa`), `testflight` (`make ios-testflight`) or `app-store`

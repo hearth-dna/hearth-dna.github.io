@@ -33,6 +33,19 @@ final class SchemaTests: XCTestCase {
         XCTAssertEqual(try db.query("SELECT COUNT(*) AS n FROM meta").first?.int("n"), 3)
     }
 
+    /// A database switched to WAL has no log on disk until its first read, which is how a first
+    /// launch finds it: marking the files for backup must not fail on the missing ones.
+    func testExcludeFromBackupSkipsAMissingLog() throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).db").path
+        defer { for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: path + suffix) } }
+        let db = try Db(path: path)
+        defer { db.close() }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path + "-wal"))
+        try Db.excludeFromBackup(path: path)
+        let values = try URL(fileURLWithPath: path).resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(values.isExcludedFromBackup, true)
+    }
+
     /// A restore holds the database for as long as it takes, and iOS kills an app whose main thread
     /// waits that long: a query from another thread answers with the last committed rows instead.
     func testAQueryDoesNotWaitForAnotherThreadsTransaction() throws {
