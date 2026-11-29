@@ -1066,6 +1066,7 @@
   "charts.ref.high": "cao",
   "charts.ref.fever": "sốt",
   "charts.ref.fasting": "lúc đói",
+  "charts.overTime": "Biểu đồ theo thời gian",
   "peoplePage.birthDate": "Ngày sinh",
   "settingsPage.about": "Giới thiệu Hearth",
   "settingsPage.source": "Mã nguồn (AGPL-3.0)",

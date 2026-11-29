@@ -1066,6 +1066,7 @@
   "charts.ref.high": "hoog",
   "charts.ref.fever": "koorts",
   "charts.ref.fasting": "nuchter",
+  "charts.overTime": "Grafiek in de tijd",
   "peoplePage.birthDate": "Geboortedatum",
   "settingsPage.about": "Over Hearth",
   "settingsPage.source": "Broncode (AGPL-3.0)",

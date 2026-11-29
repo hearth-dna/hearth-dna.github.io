@@ -1066,6 +1066,7 @@
   "charts.ref.high": "hoch",
   "charts.ref.fever": "Fieber",
   "charts.ref.fasting": "nüchtern",
+  "charts.overTime": "Verlauf als Diagramm",
   "peoplePage.birthDate": "Geburtsdatum",
   "settingsPage.about": "Über Hearth",
   "settingsPage.source": "Quellcode (AGPL-3.0)",

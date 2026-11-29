@@ -1066,6 +1066,7 @@
   "charts.ref.high": "偏高",
   "charts.ref.fever": "发热",
   "charts.ref.fasting": "空腹",
+  "charts.overTime": "随时间变化的图表",
   "peoplePage.birthDate": "出生日期",
   "settingsPage.about": "关于 Hearth",
   "settingsPage.source": "源代码 (AGPL-3.0)",

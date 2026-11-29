@@ -8,7 +8,9 @@ describe('routes', () => {
     { name: 'family' },
     { name: 'health', person: '' },
     { name: 'health', person: 'p 2' },
-    { name: 'charts' },
+    { name: 'charts', person: '', metrics: [] },
+    { name: 'charts', person: 'p 6', metrics: ['m:blood-pressure:0', 'm:blood-pressure:1'] },
+    { name: 'charts', person: '', metrics: ['t:ferritin|ng/mL'] },
     { name: 'dna', person: '' },
     { name: 'dna', person: 'p 5' },
     { name: 'import', source: '', person: '' },
@@ -27,6 +29,10 @@ describe('routes', () => {
     expect(formatRoute({ name: 'person', id: 'abc' })).toBe('/people/abc')
     expect(formatRoute({ name: 'dna', person: 'abc' })).toBe('/dna/abc')
     expect(formatRoute({ name: 'import', source: 'csv', person: 'abc' })).toBe('/import/csv/abc')
+    expect(formatRoute({ name: 'charts', person: 'abc', metrics: ['m:weight'] })).toBe(
+      '/charts/abc/m%3Aweight',
+    )
+    expect(parseRoute('/charts/abc')).toBeNull()
     expect(parseRoute('/import/nonsense')).toBeNull()
   })
   it('accepts the root, trailing slashes and a query string', () => {

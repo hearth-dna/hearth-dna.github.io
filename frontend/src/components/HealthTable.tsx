@@ -1,6 +1,7 @@
 import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../app/context'
 import { ageYears } from '../charts/reference'
+import { entryMetricKeys, readings } from '../charts/series'
 import { deleteHealthEntries, setHealthConditions, setHealthWhen } from '../db/repo'
 import { exportHealthEntries } from '../export/openFormats'
 import { bodyHeat, teethHeat } from '../health/body'
@@ -110,7 +111,7 @@ export function HealthTable({
   onChange?: () => void
   onDeleteAttachment?: (a: Attachment) => void
 }) {
-  const { db, kb } = useApp()
+  const { db, kb, go } = useApp()
   const { lang } = useI18n()
   const t = useT()
   const detailsText = useDetailsText()
@@ -135,6 +136,13 @@ export function HealthTable({
     await setHealthWhen(db, e.id, date, time)
     onChange?.()
   }
+  // What has numbers to draw: "Chart over time" shows on an entry only when it leads somewhere.
+  const charted = useMemo(
+    () => new Set(entries.flatMap((e) => readings(kb, e).map((r) => `${e.personId} ${r.key}`))),
+    [kb, entries],
+  )
+  const chartKeys = (e: HealthEntry) =>
+    entryMetricKeys(kb, e).filter((k) => charted.has(`${e.personId} ${k}`))
   const counts = useMemo(() => {
     const byPerson = filterHealthLog(entries, { ...NO_FILTER, person: filter.person })
     const c = {} as Record<HealthKind, number>
@@ -346,6 +354,15 @@ export function HealthTable({
         />
       )}
       <div className="row">
+        {chartKeys(e).length > 0 && (
+          <button
+            type="button"
+            className="small"
+            onClick={() => go({ name: 'charts', person: e.personId, metrics: chartKeys(e) })}
+          >
+            {t('charts.overTime')}
+          </button>
+        )}
         {e.source && (
           <span className="badge" title={e.source}>
             {t('healthLog.transcribedBy', { model: e.source.split(':')[0] })}

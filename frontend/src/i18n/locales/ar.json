@@ -1066,6 +1066,7 @@
   "charts.ref.high": "مرتفع",
   "charts.ref.fever": "حمى",
   "charts.ref.fasting": "صائم",
+  "charts.overTime": "الرسم عبر الزمن",
   "peoplePage.birthDate": "تاريخ الميلاد",
   "settingsPage.about": "حول Hearth",
   "settingsPage.source": "الشيفرة المصدرية (AGPL-3.0)",

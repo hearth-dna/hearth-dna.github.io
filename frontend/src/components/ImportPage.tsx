@@ -116,7 +116,7 @@ export function ImportPage({ source, person: personId }: { source: ImportSource;
                 <button type="button" onClick={() => go({ name: 'health', person: person.id })}>
                   {t('importPage.openLog')}
                 </button>{' '}
-                <button type="button" onClick={() => go({ name: 'charts' })}>
+                <button type="button" onClick={() => go({ name: 'charts', person: '', metrics: [] })}>
                   {t('app.navCharts')}
                 </button>
               </>

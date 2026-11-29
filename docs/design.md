@@ -289,6 +289,10 @@ kb fields at tier 0, so the user gets a decision frame even without any LLM.
   (`kb/reviewed/ranges.json`: BMI categories, blood pressure, pulse by age, temperature, SpO₂,
   fasting glucose). The tooltip gives a child's percentile. BMI is its own metric, worked out from
   each weighing and the height at that time (`charts/series.ts`, `charts/reference.ts`).
+- **Charts: from an entry.** An opened health-log entry that has a number (a measurement, a lab
+  result, a rated symptom, or an unrated one of a symptom that has ratings) offers "Chart over
+  time". It opens Charts on that entry's metrics for its person over all time
+  (`/charts/<person>/<metric>…`, `entryMetricKeys`); the saved selection is left as it was.
 - **Shipped fifth (CSV timeline import):** "Import CSV…" in a person's health log takes a
   spreadsheet or a device export, one row per date with a column per measurement or one reading
   per row (name, value, unit). The user assigns every column (and, for the long shape, every

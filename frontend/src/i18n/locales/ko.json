@@ -1066,6 +1066,7 @@
   "charts.ref.high": "높음",
   "charts.ref.fever": "발열",
   "charts.ref.fasting": "공복",
+  "charts.overTime": "시간에 따른 차트",
   "peoplePage.birthDate": "생년월일",
   "settingsPage.about": "Hearth 소개",
   "settingsPage.source": "소스 코드 (AGPL-3.0)",
