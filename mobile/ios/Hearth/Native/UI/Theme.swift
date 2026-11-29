@@ -27,6 +27,14 @@ func severityColor(_ severity: Int) -> Color {
     return .primary
 }
 
+/// A chart line's colour by slot 1–8: the web's `--series-N`, light and dark.
+func seriesColor(_ slot: Int) -> Color {
+    let light: [UInt32] = [0x2a78d6, 0xeb6834, 0x1baf7a, 0xeda100, 0xe87ba4, 0x008300, 0x4a3aa7, 0xe34948]
+    let dark: [UInt32] = [0x3987e5, 0xd95926, 0x199e70, 0xc98500, 0xd55181, 0x008300, 0x9085e9, 0xe66767]
+    let i = ((slot - 1) % 8 + 8) % 8
+    return adaptive(light: light[i], dark: dark[i])
+}
+
 /// One colour per appearance, resolved by the system as it switches between light and dark.
 private func adaptive(light: UInt32, dark: UInt32) -> Color {
     Color(uiColor: UIColor { traits in

@@ -53,6 +53,36 @@ struct KbCondition: Equatable, Identifiable {
     var allNames: [String] { Array(names.values) + synonyms.values.flatMap { $0 } }
 }
 
+/// One month of a WHO growth curve: the LMS parameters (kb.ts `LmsRows`, without the month column).
+struct Lms: Equatable {
+    let l: Double
+    let m: Double
+    let s: Double
+}
+
+/// One growth indicator, monthly from month 0, for each sex (kb/build_growth.py).
+struct KbGrowthCurve: Equatable {
+    let boys: [Lms]
+    let girls: [Lms]
+}
+
+/// A dashed threshold of a reference range ("overweight"), named by `charts.ref.<label>`.
+struct KbRangeLine: Equatable {
+    let value: Double
+    let label: String
+}
+
+/// A reference range for one chart metric (kb/reviewed/ranges.json); ages in years, max exclusive.
+struct KbRange: Equatable {
+    let metric: String
+    var ageMin: Double?
+    var ageMax: Double?
+    let low: Double
+    let high: Double
+    var lines: [KbRangeLine] = []
+    var label = ""
+}
+
 /// The bundled knowledge base (frontend/public/kb.json, built by kb/build_kb.py) and the logic over
 /// it: a port of frontend/src/kb/kb.ts and sortFindings.ts. The file ships inside the app, copied to
 /// `Hearth/Resources/kb.json` by `make mobile-kb`; nothing is fetched.
@@ -62,6 +92,9 @@ struct Kb: Equatable {
     var topics: [KbTopic] = []
     var areas: [KbArea] = []
     var conditions: [KbCondition] = []
+    /// WHO growth curves by indicator: `wfa`, `lhfa`, `bfa`, `hcfa`.
+    var growth: [String: KbGrowthCurve] = [:]
+    var ranges: [KbRange] = []
 
     static let empty = Kb(version: "", entries: [])
 
@@ -108,8 +141,21 @@ struct Kb: Equatable {
             },
             topics: (file.topics ?? []).map { KbTopic(id: $0.id, category: $0.category ?? "") },
             areas: (file.areas ?? []).map { KbArea(id: $0.id, names: $0.names) },
-            conditions: (file.conditions ?? []).map { KbCondition(id: $0.id, names: $0.names, synonyms: $0.synonyms ?? [:]) }
+            conditions: (file.conditions ?? []).map { KbCondition(id: $0.id, names: $0.names, synonyms: $0.synonyms ?? [:]) },
+            growth: (file.growth?.indicators ?? [:]).mapValues { KbGrowthCurve(boys: lms($0.boys), girls: lms($0.girls)) },
+            ranges: (file.ranges ?? []).compactMap { r in
+                guard r.normal.count == 2 else { return nil }
+                return KbRange(
+                    metric: r.metric, ageMin: r.age_min, ageMax: r.age_max, low: r.normal[0], high: r.normal[1],
+                    lines: (r.lines ?? []).map { KbRangeLine(value: $0.value, label: $0.label) }, label: r.label ?? ""
+                )
+            }
         )
+    }
+
+    /// Rows of [age in months, L, M, S], one per month from 0.
+    private static func lms(_ rows: [[Double]]) -> [Lms] {
+        rows.compactMap { $0.count >= 4 ? Lms(l: $0[1], m: $0[2], s: $0[3]) : nil }
     }
 
     // The file's own field names, snake_case as build_kb.py writes them.
@@ -151,11 +197,36 @@ struct Kb: Equatable {
             let synonyms: [String: [String]]?
         }
 
+        struct Growth: Decodable {
+            struct Curve: Decodable {
+                let boys: [[Double]]
+                let girls: [[Double]]
+            }
+
+            let indicators: [String: Curve]
+        }
+
+        struct Range: Decodable {
+            struct Line: Decodable {
+                let value: Double
+                let label: String
+            }
+
+            let metric: String
+            let age_min: Double?
+            let age_max: Double?
+            let normal: [Double]
+            let lines: [Line]?
+            let label: String?
+        }
+
         let version: String?
         let entries: [Entry]
         let topics: [Topic]?
         let areas: [Area]?
         let conditions: [Condition]?
+        let growth: Growth?
+        let ranges: [Range]?
     }
 }
 

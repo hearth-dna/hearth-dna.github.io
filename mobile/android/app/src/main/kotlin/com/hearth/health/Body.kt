@@ -84,6 +84,6 @@ private val FROM = mapOf("adult" to 16.0, "teen" to 13.0, "child" to 9.0, "young
 /** The age group for an age in years; adult when unknown. */
 fun stageOf(age: Double?): String = if (age == null) "adult" else STAGES.firstOrNull { age >= FROM.getValue(it) } ?: "toddler"
 
-/** Age in years from a birth year alone (the phones keep no birth date), counted from mid-year. */
+/** Age in years from a birth year alone (the body map goes by the year), counted from mid-year. */
 fun ageFromYear(birthYear: Int?, today: LocalDate = LocalDate.now()): Double? =
     birthYear?.let { (today.toEpochDay() - LocalDate.of(it, 7, 1).toEpochDay()) / 365.25 }

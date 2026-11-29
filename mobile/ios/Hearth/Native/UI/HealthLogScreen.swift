@@ -24,6 +24,7 @@ struct HealthLogScreen: View {
     @State private var adding = false
     @State private var opened: HealthEntry?
     @State private var reading = false
+    @State private var charting = false
     /// A draft from the document reader, waiting for its sheet to close before the form opens.
     @State private var pendingDraft: Drafted?
     @State private var drafted: Drafted?
@@ -65,6 +66,9 @@ struct HealthLogScreen: View {
                     onSaved: reportFailures
                 )
             }
+            .sheet(isPresented: $charting) {
+                ChartsScreen(kb: Kb.bundled, persons: store.persons, entries: store.entries, focus: ChartsFocus())
+            }
             .sheet(item: $opened) { entry in
                 EntryDetailSheet(
                     entry: entry,
@@ -78,7 +82,8 @@ struct HealthLogScreen: View {
                         } catch {
                             notice = t("native.error", ["error": error.localizedDescription])
                         }
-                    }
+                    },
+                    charts: charts(for: entry)
                 ) {
                     opened = nil
                     do {
@@ -108,6 +113,19 @@ struct HealthLogScreen: View {
     }
 
     // MARK: - Derived state
+
+    /// Charts opened on an entry's metric for its person, when that leads to numbers to draw: an
+    /// unrated symptom still leads to the ratings of the same symptom.
+    private func charts(for entry: HealthEntry) -> ChartsScreen? {
+        let mine = store.entries.filter { $0.personId == entry.personId }
+        let charted = Set(mine.flatMap { ChartSeries.readings($0).map(\.key) })
+        let keys = ChartSeries.entryMetricKeys(entry).filter { charted.contains($0) }
+        if keys.isEmpty { return nil }
+        return ChartsScreen(
+            kb: Kb.bundled, persons: store.persons, entries: store.entries,
+            focus: ChartsFocus(person: entry.personId, metrics: keys)
+        )
+    }
 
     /// The person column and the person on each card only mean something in the Everyone scope.
     private var showPerson: Bool { filter.person.isEmpty }
@@ -186,6 +204,11 @@ struct HealthLogScreen: View {
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 SyncButton(backups: backups)
+                Button {
+                    charting = true
+                } label: {
+                    Label(t("charts.title"), systemImage: "chart.xyaxis.line")
+                }
                 displayMenu
                 Button {
                     adding = true

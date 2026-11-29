@@ -14,7 +14,7 @@ page is out of date.
 | SQL seam | `data/Sql.kt`: the interface `Db` implements on the phone and a JDBC SQLite implements in JVM tests | — (tests use an in-memory `Db`) |
 | Repository | `data/Repo.kt`: people, pedigree, genotypes, health log, attachments, consents, sharing log, meta; every write that changes rows bumps `meta.generation` | `Data/Repo.swift` |
 | Files beside the database | `data/Blobs.kt`: genome originals (`genome-<sha>.gz`), rebuilt genomes, attachments (`att-<sha>.bin`) | `Data/Blobs.swift` |
-| Pure logic | `genome/`, `kb/`, `family/`, `ask/`, `health/`, `documents/`, `attachments/`, `export/`: one file per `frontend/src` module, each tested like it | the same groups, capitalised |
+| Pure logic | `genome/`, `kb/`, `family/`, `ask/`, `health/`, `charts/`, `documents/`, `attachments/`, `export/`: one file per `frontend/src` module, each tested like it | the same groups, capitalised |
 | Backups | `backup/`: dump v2 read and write, v1 read, restore, `Dir` places (SAF, Drive, Dropbox), the scheduler | `Backup/` (plus iCloud) |
 | Network | `Egress.kt`, the only file that opens a connection (`EgressTest`) | `Egress.swift` (`EgressTests`) |
 | Strings | `i18n/Strings.kt`: the web JSON from assets, a language chosen in Settings | `I18n/Strings.swift` |
@@ -25,7 +25,7 @@ page is out of date.
 Five tabs, the web's top-level pages that fit a phone's bar, in the web's order (App.tsx):
 **People**, **Health**, **DNA**, **Ask**, **Settings**. The web's other pages (Lookup, Import, Charts,
 under "More" there) are not tabs here: Lookup opens from a marker on the DNA tab; Import's parts live
-in People (genome files) and Health (documents); Charts are not built yet (see "Not on the phones yet").
+in People (genome files) and Health (documents); Charts open over the Health tab (see "Charts" below).
 
 - **People** (PeoplePage.tsx): cards, table or pedigree tree; add and edit a person; parent links;
   import a DNA file for one person or several at once, behind the `import_genome` consent (and
@@ -162,6 +162,35 @@ The same features on both platforms, each drawn with its own platform's componen
   file picker, asks for the passphrase when the file is encrypted, merges the file, and reports
   what was restored.
 
+## Charts
+
+Charts (ChartsPage.tsx, `charts/`) open over the Health tab: from the chart button in its top bar
+with the last selection, or from "Chart over time" in an opened entry, on that entry's metrics for
+its person over all time (the remembered selection is then left alone). The entry offers it when
+it leads to numbers: a measurement, a lab result with a value, a rated symptom, or an unrated one
+of a symptom that has ratings (`entryMetricKeys`).
+
+- **Controls**: person chips in each person's fixed colour (`--series-1…8`, up to eight people),
+  the time range (3 months, 1 year, 5 years, all), a picker of the metrics that have readings,
+  grouped and searchable, and the "Reference values" switch.
+- **One chart per metric**, drawn by hand (Compose `Canvas`, SwiftUI `Canvas`) like the web's SVG:
+  a line and ringed markers per person, every chart on the same time range. Under each chart is
+  the reading at one time: the latest, until a tap on the chart (on Android also a drag across it)
+  picks another, which the chart marks with a dashed line. That text is also what a screen reader
+  is given.
+- **Reference values** as on the web (`charts/reference.ts`): WHO growth curves for a child's
+  weight, height, BMI and head circumference with the reading's percentile, and the curated
+  ranges. The curves need the birth date, which the phones read but only the web sets (the phones
+  edit the birth year); without it the ranges by age still work from the year.
+- **Pure logic**: `charts/Series.kt` and `charts/Reference.kt`, `Charts/ChartSeries.swift` and
+  `Charts/ChartReference.swift`, tested like the web's.
+
+Narrower than the web, because the phones do not carry the lab catalogue: a lab result is charted
+by its title and unit as printed (no unit conversion between labs, no printed range as a band), a
+symptom by its severity only (not its scale and count details), and there is no table view or
+choice of whose reference is drawn when several people share a chart (the first child with growth
+curves, else anyone with a range).
+
 Strings are the web keys. A string the web does not have yet is added to `frontend/src/i18n/en/`
 and all nineteen locales, never hard-coded in native code.
 
@@ -172,12 +201,11 @@ The web app has grown since the phones were last brought level (the last full sy
 database and in backups, so nothing is lost when a backup passes through a phone, but the phone does
 not show or edit it.
 
-- **Charts** (ChartsPage.tsx): time series of measurements, WHO growth curves, adult reference ranges
-  and BMI (`charts/`, `kb.growth`, `kb.ranges`).
 - **Lab results and the Import page** (ImportPage.tsx, LabReviewTable.tsx, TimelineImportDialog.tsx):
   the blood-test reader (`labs/`), the CSV timeline import with its column picker, and the analyte
   catalogue (`kb.analytes`, `kb.panels`, `kb.units`). A lab entry restored from a backup shows as a
-  plain entry; its reference range, flag and printed value are kept.
+  plain entry; its reference range, flag and printed value are kept. Charts therefore group lab
+  results by title and unit (see "Charts").
 - **Symptom details and sides**: of the structured details only the teeth are read and written
   (`details`, Teeth.kt / Teeth.swift); the others (stool form, cough type…) are kept as stored but
   not shown or asked for. The side is read (the body map counts and filters by it) but not asked

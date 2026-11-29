@@ -61,7 +61,8 @@ final class Repo {
                 sex: r.text("sex"),
                 birthYear: r.int("birth_year"),
                 notes: r.text("notes"),
-                createdAt: r.text("created_at")
+                createdAt: r.text("created_at"),
+                birthDate: r.text("birth_date")
             )
         }
     }

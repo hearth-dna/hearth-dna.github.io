@@ -43,6 +43,8 @@ struct Person: Identifiable, Hashable {
     let birthYear: Int?
     let notes: String
     let createdAt: String
+    /// YYYY-MM-DD, or "" when only the year is known. Set on the web; the growth curves need it.
+    var birthDate = ""
 }
 
 /// One dated entry in a person's health log; field for field the web's `HealthEntry`.
