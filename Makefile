@@ -3,7 +3,7 @@
 	frontend-preview-pages pages-site frontend-test frontend-fixtures frontend-lint pages-deploy \
 	kb-build \
 	mobile-assets mobile-i18n mobile-kb mobile-body android android-build android-install android-test android-lint android-logs android-clean \
-	android-keystore android-bundle android-verify android-publish _android-release-ready \
+	android-keystore android-bundle android-verify android-publish android-listing _android-release-ready \
 	ios ios-generate ios-build ios-test ios-clean ios-archive ios-ipa ios-verify ios-testflight \
 	ios-testflight-status ios-submit _ios-release-ready \
 	mobile-secrets
@@ -46,6 +46,8 @@ frontend-build-pages: ## Build the GitHub Pages bundle (adds the 404.html SPA fa
 
 # The repository link on the landing page and in Settings; the Pages workflow passes the real one.
 REPO_URL ?= \#
+# The address on the privacy page; the Pages workflow passes the real one, the placeholder stays in git.
+CONTACT_EMAIL ?= contact@hearth.example
 
 pages-site: frontend-build-pages ## Assemble the GitHub Pages site in .site/: landing at /, the app at /app/
 	rm -rf .site && mkdir -p .site
@@ -53,6 +55,7 @@ pages-site: frontend-build-pages ## Assemble the GitHub Pages site in .site/: la
 	cp -R $(FRONTEND_DIR)/dist .site/app
 	mv .site/app/404.html .site/404.html
 	perl -pi -e 's|\{\{REPO_URL\}\}|$(REPO_URL)|g' .site/*.html
+	CONTACT_EMAIL='$(CONTACT_EMAIL)' perl -pi -e 's|\{\{CONTACT_EMAIL\}\}|$$ENV{CONTACT_EMAIL}|g' .site/*.html
 
 frontend-preview-pages: pages-site ## Serve the assembled Pages site locally on :5181, as Pages does
 	node $(FRONTEND_DIR)/scripts/serve-site.mjs .site 5181
@@ -296,6 +299,13 @@ android-publish: ## Upload the AAB to Play (TRACK=internal by default)
 		SUPPLY_JSON_KEY=$(PLAY_SERVICE_ACCOUNT_JSON) \
 		bundle exec fastlane android upload \
 		aab:$(abspath $(ANDROID_AAB)) track:$(or $(TRACK),internal) $(if $(ROLLOUT),rollout:$(ROLLOUT),)
+
+android-listing: ## Upload the Play store listing (mobile/fastlane/metadata/android): texts and graphics, no build
+	$(call require_var,HEARTH_APPLICATION_ID,$(HEARTH_APPLICATION_ID))
+	$(call require_var,PLAY_SERVICE_ACCOUNT_JSON,$(PLAY_SERVICE_ACCOUNT_JSON))
+	cd $(MOBILE_DIR) && HEARTH_APPLICATION_ID=$(ANDROID_APP_ID) \
+		SUPPLY_JSON_KEY=$(PLAY_SERVICE_ACCOUNT_JSON) \
+		bundle exec fastlane android listing
 
 IOS_ARCHIVE := $(IOS_DIR)/build/Hearth.xcarchive
 IOS_IPA_DIR := $(IOS_DIR)/build/ipa
