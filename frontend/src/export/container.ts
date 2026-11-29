@@ -18,6 +18,12 @@ export interface Header {
   device: string
   exported_at: string
   encrypted: boolean
+  /**
+   * The other devices whose snapshots the writer had loaded, each with the generation of the newest
+   * one. A device that finds its own last write here knows the file lacks nothing of its own and
+   * does not write it again. Absent in files from before this was kept.
+   */
+  seen?: Record<string, number>
 }
 
 export interface GenomeEntry {

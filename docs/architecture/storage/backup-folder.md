@@ -184,6 +184,25 @@ record both sides have keeps this device's version, and a deletion does not trav
 is the union written back. No conflict copies, no
 prompt. Loading a plaintext snapshot needs no passphrase; an encrypted one waits for it.
 
+**Writing back only what is missing.** A device that loads a snapshot writes the union back only
+when the folder lacks something of its own. Each snapshot's header says which snapshots of the
+other devices its writer had loaded (`seen`: device → generation); a device that had no changes of
+its own and finds its last write there is level with the folder (`Saved.level`) and writes nothing.
+Without this every load was followed by a write, which the other device then loaded and wrote back
+in turn: two full transfers per device each time one came to the foreground, and two writers
+meeting in the same file. A snapshot from a version that does not write `seen` is answered the old
+way, with a write. (Web and iOS; Android still always writes back.)
+
+**Failures that pass.** A cloud drive's client replaces and holds files while it syncs, and a
+phone's first request after a wake often meets a dead connection. So a file call is tried again a
+few times (`backup/retry.ts`; `CloudDirs.send` on iOS, also for the provider's 429 and 5xx), a file
+that cannot be read is an error and never taken for "no backup yet" (which would let a write go
+over it), and a failed write is abandoned rather than closed half-written. A sync that still fails
+is tried again by itself after 5 s, 15 s, 45 s, 2 min, then every 5 min, eight times; what only the
+user can mend (a wrong passphrase, a sign-in that ran out) is not. On iOS a sync under way keeps
+running when the app is left (a background task), and a change still waiting out its quiet period
+is backed up at that moment.
+
 **Missing genomes.** A snapshot is never written with a manifest entry whose bytes are neither in
 the zip nor, for `external_genomes`, beside it. A file that lacks one anyway (a bad copy, a
 partial sync) still opens: the missing genome is left out and everything else restores. Loading
@@ -209,7 +228,8 @@ backup files in the folder (best effort, then tells the user to check the stick)
   can read the handle.
 - Files are the dump v2 envelope: AES-GCM, PBKDF2 600k (already in `dump.ts`). Header fields
   outside the ciphertext are format, version, generation, device id (random UUID, not a machine
-  identifier), export time and whether the payload is encrypted. No names, no counts.
+  identifier), export time, whether the payload is encrypted, and `seen`: the device ids and
+  generations of the snapshots the writer had loaded. No names, no counts.
 - Sidecar names are content hashes and carry no file names: the document's own name, its type and
   its size live only in the `attachment` row, inside the encrypted snapshot. Someone who finds the
   stick learns how many documents exist and their hashes — enough to confirm possession of a file

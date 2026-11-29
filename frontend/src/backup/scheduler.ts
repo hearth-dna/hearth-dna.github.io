@@ -20,6 +20,8 @@ import {
   fileName,
   genomesDirName,
   hasNewer,
+  holdsOurs,
+  mergeSeen,
   phoneCopyDelay,
   phoneCopyName,
   phoneShareName,
@@ -30,6 +32,7 @@ import {
   spareNames,
 } from './naming'
 import { openRepaired } from './repair'
+import { syncRetryDelay } from './retry'
 import { shareOrDownload } from './share'
 
 /**
@@ -133,6 +136,9 @@ class Backups {
   private phoneTimer: ReturnType<typeof setTimeout> | null = null
   /** When the phone copy first fell behind the database; caps how long a burst of edits defers it. */
   private phoneBehindSince: number | null = null
+  /** Tries again after a failed sync; `failures` counts them in a row and stretches the wait. */
+  private retryTimer: ReturnType<typeof setTimeout> | null = null
+  private failures = 0
   private busy = false
   private missing: Missing = []
   private elsewhere: Elsewhere[] = []
@@ -178,7 +184,24 @@ class Backups {
 
   private set(s: Status) {
     this.status = s
+    if (s.state === 'ready') this.failures = 0
     for (const l of this.listeners) l()
+  }
+
+  /**
+   * A sync failed. Most failures pass by themselves (a cloud drive's client busy with the file, a
+   * mount that was asleep), so it is tried again without the user, a little later each time.
+   */
+  private fail(name: string, e: unknown): void {
+    this.set({ state: 'error', name, message: e instanceof Error ? e.message : String(e) })
+    if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = null
+    const wait = syncRetryDelay(this.failures++)
+    if (wait === null) return
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null
+      if (this.status.state === 'error') void this.refresh()
+    }, wait)
   }
 
   get name(): string {
@@ -214,6 +237,8 @@ class Backups {
     } else if (this.saved) {
       this.saved.fileName = chosen
       this.saved.lastSeen = null
+      this.saved.level = null
+      this.saved.wrote = undefined
       await folder.save(this.profile, this.saved)
     }
     await this.refresh()
@@ -297,7 +322,7 @@ class Backups {
     try {
       current = await withTimeout(folder.currentHeader(this.dir, this.file), FOLDER_TIMEOUT_MS, name)
     } catch (e) {
-      return this.set({ state: 'error', name, message: e instanceof Error ? e.message : String(e) })
+      return this.fail(name, e)
     }
     // Follow the folder: with no passphrase here and an unencrypted backup there (the other device
     // chose not to use one), keep writing it unencrypted rather than stop syncing. Unticking
@@ -320,7 +345,7 @@ class Backups {
     }
     if (!this.plain && !this.passphrase()) return this.set({ state: 'needs-passphrase', name })
     await this.pruneMissing()
-    const dirty = await this.dirty(device, this.saved.lastSeen)
+    const dirty = await this.behind()
     // Counted from the database, never by listing the folder: refresh runs often and a cloud
     // mount is slow enough that a scan here would stall the whole card.
     const blobs = (await countAttachments(this.db)).blobs
@@ -383,7 +408,17 @@ class Backups {
     await setMeta(this.db, ELSEWHERE_KEY, list.length ? JSON.stringify(list) : null)
   }
 
-  /** Whether the database changed since this browser last wrote or loaded the snapshot `seen`. */
+  private async generation(): Promise<number> {
+    return Number((await getMeta(this.db, 'generation')) ?? 0)
+  }
+
+  /** Whether this browser has anything the folder may lack (`Saved.level`). */
+  private async behind(): Promise<boolean> {
+    const level = this.saved?.level
+    return level == null || (await this.generation()) > level
+  }
+
+  /** Whether the database changed since this browser last shared or loaded the snapshot `seen`. */
   private async dirty(device: string, seen: Seen | null | undefined): Promise<boolean> {
     const generation = Number((await getMeta(this.db, 'generation')) ?? 0)
     return !seen || seen.device !== device || generation > seen.generation
@@ -485,7 +520,7 @@ class Backups {
       await this.loadShared(shared, onProgress)
       return 'pulled'
     } catch (e) {
-      this.set({ state: 'error', name, message: e instanceof Error ? e.message : String(e) })
+      this.fail(name, e)
       return 'failed'
     } finally {
       this.busy = false
@@ -504,7 +539,7 @@ class Backups {
     if (!this.plain && !pass) return this.set({ state: 'needs-passphrase', name })
     const device = (await getMeta(this.db, 'device')) ?? ''
     // Nothing of ours the folder lacks (a pull just brought it level): no write, no new rotation.
-    if (this.saved.lastSeen && !(await this.dirty(device, this.saved.lastSeen))) return this.refresh()
+    if (!(await this.behind())) return this.refresh()
     this.busy = true
     this.set({ state: 'writing', name, step: 'building' })
     try {
@@ -512,17 +547,20 @@ class Backups {
       const dir = this.dir
       const key = this.plain ? undefined : pass
       // Genomes beside the snapshot, written once; after an edit this writes the journal alone.
-      const snap = await folderSnapshot(this.db, this.appVersion, key)
+      const snap = await folderSnapshot(this.db, this.appVersion, key, this.saved.merged)
       this.set({ state: 'writing', name, step: 'writing' })
       await mirrorGenomes(dir, this.db, this.profile, snap.files, key ?? null)
       await folder.writeSnapshot(dir, base, snap.bytes, location.origin)
-      this.saved.lastSeen = { device, generation: Number((await getMeta(this.db, 'generation')) ?? 0) }
+      // The generation the snapshot holds, not the one now: an edit made while it was written
+      // is not in it and goes out with the next.
+      this.saved.lastSeen = { device, generation: snap.generation }
+      this.saved.level = this.saved.wrote = snap.generation
       this.saved.lastAt = new Date().toISOString()
       await folder.save(this.profile, this.saved)
       this.set({ state: 'writing', name, step: 'attachments' })
       await this.mirror()
     } catch (e) {
-      this.set({ state: 'error', name, message: e instanceof Error ? e.message : String(e) })
+      this.fail(name, e)
       return
     } finally {
       this.busy = false
@@ -626,6 +664,8 @@ class Backups {
     if (!this.saved) throw new Error('no folder chosen')
     const base = this.file
     const dir = this.dir
+    const device = (await getMeta(this.db, 'device')) ?? ''
+    const wasLevel = !(await this.behind())
     const bytes = await dir.read(base)
     if (!bytes) throw new Error(`no ${base} in ${this.name}`)
     // A plaintext snapshot needs no passphrase; an encrypted one says so if it is missing.
@@ -644,7 +684,15 @@ class Backups {
     onProgress('restore.pullingAttachments')
     await pullAttachments(dir, this.db, this.profile, this.passphrase() || null)
     const header = readHeader(bytes)
-    if (header) this.saved.lastSeen = { device: header.device, generation: header.generation }
+    if (header) {
+      this.saved.lastSeen = { device: header.device, generation: header.generation }
+      this.saved.merged = mergeSeen(this.saved.merged, header, device)
+    }
+    // Level with the folder when this browser had nothing new and the snapshot already held its
+    // last write: then there is nothing to write back, and the other device has nothing to load
+    // again. (An edit made in the moment the load ran counts as synced until the next one.)
+    this.saved.level =
+      wasLevel && holdsOurs(header, device, this.saved.wrote) ? await this.generation() : null
     await folder.save(this.profile, this.saved)
     for (const l of this.pulledListeners) l()
     return r
@@ -671,7 +719,7 @@ class Backups {
     const dir = this.dir
     const pass = this.passphrase() || undefined
     for (const n of names) {
-      const bytes = await dir.read(n)
+      const bytes = await dir.read(n).catch(() => null)
       // Unreadable for now (the drive is still fetching it): the next sync tries again.
       if (!bytes) continue
       const header = readHeader(bytes)
@@ -684,6 +732,8 @@ class Backups {
       if (action === 'load') {
         try {
           await restoreBytes(this.db, bytes, pass, onProgress)
+          // What a phone shared is not in the folder's own snapshot until this browser writes it.
+          this.saved.level = null
         } catch {
           // Sealed with another passphrase, or damaged: shown on the card, tried again later.
           this.sharedLater.push(key)

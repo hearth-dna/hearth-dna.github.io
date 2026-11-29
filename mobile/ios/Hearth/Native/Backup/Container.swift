@@ -68,9 +68,12 @@ struct DumpHeader: Decodable, Equatable {
     let device: String?
     let generation: Int64?
     let encrypted: Bool?
+    /// The other devices whose snapshots the writer had loaded, each with the generation of the
+    /// newest one (container.ts `Header.seen`). Nil in files from before this was kept.
+    var seen: [String: Int64]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case format, version, device, generation, encrypted
+        case format, version, device, generation, encrypted, seen
         case exportedAt = "exported_at"
     }
 }

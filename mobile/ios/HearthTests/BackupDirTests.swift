@@ -56,6 +56,40 @@ final class BackupDirTests: XCTestCase {
         XCTAssertTrue(Backup.hasNewer(h, ourDevice: "me", lastSeen: Seen(device: "third", generation: 9)))
     }
 
+    func testALoadedSnapshotThatHoldsOurLastWriteIsNotWrittenBack() throws {
+        var theirs = header("phone", 9)
+        theirs.seen = ["me": 4, "third": 2, "old": 1]
+        XCTAssertTrue(Backup.holdsOurs(theirs, ourDevice: "me", wrote: 4))
+        XCTAssertTrue(Backup.holdsOurs(theirs, ourDevice: "me", wrote: 3))
+        // Written without having loaded our newest: the union goes back.
+        XCTAssertFalse(Backup.holdsOurs(theirs, ourDevice: "me", wrote: 5))
+        // A writer from before `seen` was kept, a device that never wrote, no snapshot at all.
+        XCTAssertFalse(Backup.holdsOurs(header("phone", 9), ourDevice: "me", wrote: 4))
+        XCTAssertFalse(Backup.holdsOurs(theirs, ourDevice: "me", wrote: nil))
+        XCTAssertFalse(Backup.holdsOurs(nil, ourDevice: "me", wrote: 4))
+        XCTAssertTrue(Backup.holdsOurs(header("me", 4), ourDevice: "me", wrote: 4))
+
+        XCTAssertEqual(Backup.mergeSeen(["old": 7], theirs, ourDevice: "me"), ["phone": 9, "third": 2, "old": 7])
+        XCTAssertEqual(Backup.mergeSeen(nil, header("phone", 3), ourDevice: "me"), ["phone": 3])
+
+        // The header a snapshot carries says what its writer had loaded, sealed or not.
+        var snap = try SnapshotWriter.build(SnapshotTests.loaded(), appVersion: "test", embed: false)
+        snap.header["seen"] = ["phone": Int64(9)]
+        for pass in [nil, "secret"] {
+            XCTAssertEqual(Backup.readHeaderPrefix(try SnapshotWriter.serialise(snap, passphrase: pass))?.seen, ["phone": 9])
+        }
+    }
+
+    func testTheCloudCallsWorthAnotherTry() {
+        XCTAssertTrue(CloudDirs.transient(URLError(.networkConnectionLost)))
+        XCTAssertFalse(CloudDirs.transient(URLError(.timedOut)))
+        XCTAssertFalse(CloudDirs.transient(URLError(.cancelled)))
+        XCTAssertTrue(CloudDirs.transient(status: 503, body: ""))
+        XCTAssertTrue(CloudDirs.transient(status: 403, body: #"{"reason":"userRateLimitExceeded"}"#))
+        XCTAssertFalse(CloudDirs.transient(status: 403, body: #"{"reason":"insufficientPermissions"}"#))
+        XCTAssertFalse(CloudDirs.transient(status: 404, body: ""))
+    }
+
     func testAFolderBackupRoundTripsWithGenomesAndSealedDocumentsBesideIt() throws {
         let a = try SnapshotTests.loaded()
         let e = try a.addHealthEntry(HealthEntry(

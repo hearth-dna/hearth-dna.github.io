@@ -1,5 +1,6 @@
 import { type Header, readHeader, readHeaderPrefix } from '../export/container'
 import { README, ROTATIONS, rotationPlan, type Seen } from './naming'
+import { absent, retried } from './retry'
 
 /**
  * Where backups go, behind one small interface: pick, remember, reconnect, read and write.
@@ -61,6 +62,16 @@ export interface Saved {
   fileName?: string
   /** Snapshots phones shared into the folder that this browser has already loaded (`sharedKey`). */
   loadedShared?: string[]
+  /**
+   * This browser's generation when the folder last held everything it has: after its own write, or
+   * after loading a snapshot that already had its last one. Null or absent: the folder may lack
+   * something of ours, so the next sync writes.
+   */
+  level?: number | null
+  /** The generation of the snapshot this browser last wrote here. */
+  wrote?: number
+  /** The newest snapshot of each device this browser has loaded, by device (`Header.seen`). */
+  merged?: Record<string, number>
 }
 
 // ---- remembered place (IndexedDB) ----------------------------------------------------------
@@ -183,29 +194,43 @@ function browserDir(dir: FileSystemDirectoryHandle): Dir {
       for await (const name of dir.keys()) out.push(name)
       return out
     },
+    // A file that is not there reads as null. Any other failure is the folder's (a cloud drive's
+    // client replacing or holding the file): tried again, then thrown, never taken for "no file",
+    // which would let a backup be written over one that could not be read.
     async read(name) {
       try {
-        const f = await (await dir.getFileHandle(name)).getFile()
-        return new Uint8Array(await f.arrayBuffer())
-      } catch {
-        return null
+        return await retried(async () => {
+          const f = await (await dir.getFileHandle(name)).getFile()
+          return new Uint8Array(await f.arrayBuffer())
+        })
+      } catch (e) {
+        if (absent(e)) return null
+        throw e
       }
     },
     async readHead(name, bytes) {
       try {
-        const f = await (await dir.getFileHandle(name)).getFile()
-        return new Uint8Array(await f.slice(0, bytes).arrayBuffer())
-      } catch {
-        return null
+        return await retried(async () => {
+          const f = await (await dir.getFileHandle(name)).getFile()
+          return new Uint8Array(await f.slice(0, bytes).arrayBuffer())
+        })
+      } catch (e) {
+        if (absent(e)) return null
+        throw e
       }
     },
     async write(name, bytes) {
-      const w = await (await dir.getFileHandle(name, { create: true })).createWritable()
-      try {
-        await w.write(bytes as BlobPart)
-      } finally {
+      await retried(async () => {
+        const w = await (await dir.getFileHandle(name, { create: true })).createWritable()
+        try {
+          await w.write(bytes as BlobPart)
+        } catch (e) {
+          // Closing would put the half-written file in place of the good one.
+          await w.abort().catch(() => {})
+          throw e
+        }
         await w.close()
-      }
+      })
     },
     remove: (name) => dir.removeEntry(name, { recursive: true }).catch(() => {}),
     async subdir(name, create = false) {

@@ -137,7 +137,13 @@ export async function folderSnapshot(
   db: Database,
   appVersion: string,
   passphrase?: string,
-): Promise<{ bytes: Uint8Array; files: GenomeFile[] }> {
+  seen: Record<string, number> = {},
+): Promise<{ bytes: Uint8Array; files: GenomeFile[]; generation: number }> {
   const c = await buildSnapshot(db, appVersion, false)
-  return { bytes: await serialiseContainer(c, passphrase || undefined), files: c.files }
+  c.header.seen = seen
+  return {
+    bytes: await serialiseContainer(c, passphrase || undefined),
+    files: c.files,
+    generation: c.header.generation,
+  }
 }

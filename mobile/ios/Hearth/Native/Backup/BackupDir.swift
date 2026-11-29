@@ -57,6 +57,27 @@ enum Backup {
         return lastSeen.device != device || (current.generation ?? 0) > lastSeen.generation
     }
 
+    /// A snapshot just loaded already holds everything this phone last wrote (generation `wrote`):
+    /// its writer had loaded that write, or a later one. Then the place lacks nothing of ours, and
+    /// writing the union back would only make the other device load it again (naming.ts).
+    static func holdsOurs(_ header: DumpHeader?, ourDevice: String, wrote: Int64?) -> Bool {
+        guard let header, let wrote else { return false }
+        let has = header.device == ourDevice ? header.generation : header.seen?[ourDevice]
+        guard let has else { return false }
+        return has >= wrote
+    }
+
+    /// What this phone has loaded, by device, after loading the snapshot with `header`.
+    static func mergeSeen(_ merged: [String: Int64]?, _ header: DumpHeader, ourDevice: String) -> [String: Int64] {
+        var out = merged ?? [:]
+        var theirs = header.seen ?? [:]
+        if let device = header.device { theirs[device] = header.generation ?? 0 }
+        for (device, generation) in theirs where !device.isEmpty && device != ourDevice && (out[device] ?? -1) < generation {
+            out[device] = generation
+        }
+        return out
+    }
+
     static func readme(_ url: String) -> String {
         [
             "This folder is written by Hearth, a local-first family genome browser.",

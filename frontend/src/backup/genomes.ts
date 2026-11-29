@@ -54,7 +54,7 @@ export async function genomeLoader(
   if (!sub) return async () => null
   const open = passphrase ? await opener(passphrase) : null
   return async (entry: GenomeEntry) => {
-    const raw = await sub.read(fileName(entry.path))
+    const raw = await sub.read(fileName(entry.path)).catch(() => null)
     if (!raw || !isEncrypted(raw)) return raw
     if (!open) throw new Error('the genome files in this folder are encrypted; enter the passphrase')
     return open(raw)

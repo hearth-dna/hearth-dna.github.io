@@ -157,6 +157,32 @@ export function hasNewer(current: Header | null, ourDevice: string, lastSeen: Se
   return !lastSeen || lastSeen.device !== current.device || current.generation > lastSeen.generation
 }
 
+/**
+ * A snapshot just loaded already holds everything this device last wrote (generation `wrote`): its
+ * writer had loaded that write, or a later one. Then the folder lacks nothing of ours and writing
+ * the union back would only make the other device load it again.
+ */
+export function holdsOurs(header: Header | null, ourDevice: string, wrote: number | undefined): boolean {
+  if (!header || wrote === undefined) return false
+  const has = header.device === ourDevice ? header.generation : header.seen?.[ourDevice]
+  return has !== undefined && has >= wrote
+}
+
+/** What this device has loaded, by device, after loading the snapshot with `header`. */
+export function mergeSeen(
+  merged: Record<string, number> | undefined,
+  header: Header,
+  ourDevice: string,
+): Record<string, number> {
+  const out = { ...merged }
+  for (const [device, generation] of [
+    ...Object.entries(header.seen ?? {}),
+    [header.device, header.generation],
+  ] as [string, number][])
+    if (device && device !== ourDevice && !(out[device] >= generation)) out[device] = generation
+  return out
+}
+
 export const README = (url: string) =>
   [
     'This folder is written by Hearth, a local-first family genome browser.',

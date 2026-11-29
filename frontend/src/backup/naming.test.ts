@@ -5,6 +5,8 @@ import {
   baseName,
   fileName,
   hasNewer,
+  holdsOurs,
+  mergeSeen,
   PHONE_COPY_MAX_MS,
   PHONE_COPY_QUIET_MS,
   phoneCopyDelay,
@@ -177,5 +179,24 @@ describe('the single-file copy for a phone', () => {
     expect(rotationPlan(names, baseName('default')).map((x) => x.from)).not.toContain(
       phoneCopyName('default'),
     )
+  })
+
+  it("knows when a loaded snapshot already holds this device's last write", () => {
+    const theirs = { ...header('phone', 9), seen: { me: 4, third: 2 } }
+    expect(holdsOurs(theirs, 'me', 4)).toBe(true)
+    expect(holdsOurs(theirs, 'me', 3)).toBe(true)
+    // Written without having loaded our newest: the union goes back.
+    expect(holdsOurs(theirs, 'me', 5)).toBe(false)
+    // A writer from before `seen` was kept, a device that never wrote, no snapshot at all.
+    expect(holdsOurs(header('phone', 9), 'me', 4)).toBe(false)
+    expect(holdsOurs(theirs, 'me', undefined)).toBe(false)
+    expect(holdsOurs(null, 'me', 4)).toBe(false)
+    expect(holdsOurs(header('me', 4), 'me', 4)).toBe(true)
+  })
+
+  it('remembers the newest snapshot loaded from each other device', () => {
+    const theirs = { ...header('phone', 9), seen: { me: 4, third: 2, old: 1 } }
+    expect(mergeSeen({ old: 7 }, theirs, 'me')).toEqual({ phone: 9, third: 2, old: 7 })
+    expect(mergeSeen(undefined, header('phone', 3), 'me')).toEqual({ phone: 3 })
   })
 })
