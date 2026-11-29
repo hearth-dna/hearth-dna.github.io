@@ -87,7 +87,8 @@ export async function pullAttachments(
   let missing = 0
   for (const [n, sha] of todo.entries()) {
     onStep?.(n, todo.length)
-    const raw = await sub.read(sidecarName(sha))
+    // One document the folder cannot give right now is left for the next pull.
+    const raw = await sub.read(sidecarName(sha)).catch(() => null)
     if (!raw) {
       missing++
       continue

@@ -130,6 +130,8 @@ struct NativeRootView: View {
                     .onChange(of: scenePhase) { _, phase in
                         // Back in the foreground: another device may have written to the backup meanwhile.
                         if phase == .active { opened.backups.refreshSoon() }
+                        // Leaving: a change still waiting out its quiet period is backed up now.
+                        if phase == .background { opened.backups.flush() }
                     }
                 } else {
                     FirstLaunchView {

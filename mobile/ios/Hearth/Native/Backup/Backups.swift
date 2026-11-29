@@ -1,4 +1,24 @@
 import Foundation
+import UIKit
+
+/// A little time from iOS to finish a sync when the user leaves the app in the middle of one:
+/// without it the app is suspended within seconds and the upload under way fails.
+final class BackgroundTime {
+    private let lock = NSLock()
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "hearth.backup") { [weak self] in self?.end() }
+    }
+
+    func end() {
+        lock.lock()
+        let ending = id
+        id = .invalid
+        lock.unlock()
+        if ending != .invalid { UIApplication.shared.endBackgroundTask(ending) }
+    }
+}
 
 /// Where backups go: a picked folder, iCloud Drive, a picked file, or a cloud drive the user signed
 /// in to.
@@ -37,6 +57,14 @@ struct SavedPlace: Codable, Equatable {
     var lastAt: String?
     /// Attached documents the place held after the last copy.
     var mirrored = 0
+    /// This phone's generation when the place last held everything it has: after its own write,
+    /// or after loading a snapshot that already had its last one. Nil: the place may lack
+    /// something of ours, so the next sync writes (folder.ts `Saved.level`).
+    var level: Int64?
+    /// The generation of the snapshot this phone last wrote there.
+    var wrote: Int64?
+    /// The newest snapshot of each device this phone has loaded, by device (`DumpHeader.seen`).
+    var merged: [String: Int64]?
 }
 
 /// What the Settings card and the sync button show (scheduler.ts `Status`).
@@ -66,6 +94,9 @@ final class Backups: ObservableObject {
     static let passphraseKey = "secret:hearth:default:backup-pass"
     private static let defaultsKey = "hearth.backup.default"
     private static let debounce: TimeInterval = 5
+    /// Waits between automatic syncs after a failed one; the last one repeats, eight tries in all.
+    private static let retryWaits: [TimeInterval] = [5, 15, 45, 120, 300]
+    private static let retries = 8
 
     @Published private(set) var status = BackupStatus.none
     /// Bumped after data from the place was loaded, so the screens reload.
@@ -83,6 +114,10 @@ final class Backups: ObservableObject {
     private var cachedTokens: [String: String] = [:]
     /// Main thread only.
     private var timer: DispatchWorkItem?
+    /// Main thread only: the next try after a failed sync.
+    private var retry: DispatchWorkItem?
+    /// Failed syncs in a row. The backup queue only.
+    private var failures = 0
 
     init(repo: Repo, cloud: Cloud?) {
         self.repo = repo
@@ -160,7 +195,7 @@ final class Backups: ObservableObject {
     /// Forgets the place and, if asked, deletes the snapshots and copies in it. Answers (snapshots,
     /// files) on the main thread.
     func forget(deleteFiles: Bool, done: @escaping (Int, Int) -> Void) {
-        queue.async {
+        work {
             var snapshots = 0
             var files = 0
             if let s = self.saved, deleteFiles {
@@ -242,51 +277,62 @@ final class Backups: ObservableObject {
         DispatchQueue.main.async { self.status = s }
     }
 
+    /// Runs `job` on the backup queue, with time from iOS to finish it if the app is left meanwhile.
+    private func work(_ job: @escaping () -> Void) {
+        let time = BackgroundTime()
+        queue.async {
+            job()
+            time.end()
+        }
+    }
+
     /// Back in the foreground, or asked by a screen: re-read the place and pull anything newer.
     func refreshSoon() {
-        queue.async { self.refresh() }
+        work { self.run(write: false) }
     }
 
     /// Brings in whatever the place has that this phone has not seen, then writes this phone's
     /// state back.
     func sync() {
-        cancelTimer()
-        queue.async {
-            if self.pullIfNewer() == .failed { return }
-            self.backup()
-        }
+        backupNow()
     }
 
     /// Writes a snapshot now, after loading anything newer the place holds.
     func backupNow(done: (() -> Void)? = nil) {
         cancelTimer()
-        queue.async {
-            self.backup()
+        work {
+            self.run(write: true)
             if let done { DispatchQueue.main.async(execute: done) }
         }
     }
 
+    /// The app is leaving the foreground: a backup still waiting out its quiet period goes now,
+    /// while iOS still gives it time. Main thread.
+    func flush() {
+        if timer != nil { backupNow() }
+    }
+
     /// Loads the place's snapshot now (union by id); for "Load from folder".
     func loadFromPlace(done: @escaping (Result<RestoreResult, Error>) -> Void) {
-        queue.async {
+        work {
             let result = Result { () throws -> RestoreResult in
                 guard let s = self.saved else { throw DbError(message: "no backup place chosen") }
                 self.publish(.writing(name: s.place.name, step: "loading"))
                 return try self.pull(self.dir(s.place))
             }
-            self.refresh()
+            self.run(write: false)
             DispatchQueue.main.async { done(result) }
         }
     }
 
     /// Fetches documents this phone has rows for but not bytes.
     func pullDocuments(done: @escaping (Result<(pulled: Int, missing: Int), Error>) -> Void) {
-        queue.async {
+        work {
             let result = Result { () throws -> (pulled: Int, missing: Int) in
                 guard let s = self.saved else { return (0, 0) }
                 return try Backup.pullAttachments(self.dir(s.place), self.repo, passphrase: self.key())
             }
-            self.refresh()
+            self.run(write: false)
             DispatchQueue.main.async { done(result) }
         }
     }
@@ -302,9 +348,10 @@ final class Backups: ObservableObject {
         return plain || pass.isEmpty ? nil : pass
     }
 
+    /// Whether this phone has anything the place may lack (`SavedPlace.level`).
     private func isDirty() -> Bool {
-        guard let seen = saved?.lastSeen else { return true }
-        return seen.device != device() || generation() > seen.generation
+        guard let level = saved?.level else { return true }
+        return generation() > level
     }
 
     private func granted(_ place: BackupPlace) -> Bool {
@@ -333,27 +380,55 @@ final class Backups: ObservableObject {
         }
     }
 
-    /// Re-derives the status from the place, and loads a newer snapshot when there is one.
-    private func refresh() {
+    /// A sync failed. Most failures pass by themselves (no network yet after a wake, a busy
+    /// provider), so it is tried again without the user, a little later each time. Not what only
+    /// the user can mend: a wrong passphrase, a file that is no backup, a sign-in that ran out.
+    private func fail(_ name: String, _ error: Error) {
+        publish(.error(name: name, message: message(error)))
+        if error is BackupError || error is SignInNeeded || failures >= Backups.retries { return }
+        let wait = Backups.retryWaits[min(failures, Backups.retryWaits.count - 1)]
+        failures += 1
+        DispatchQueue.main.async {
+            self.retry?.cancel()
+            let again = DispatchWorkItem { [weak self] in
+                guard let self, case .error = self.status else { return }
+                self.refreshSoon()
+            }
+            self.retry = again
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: again)
+        }
+    }
+
+    /// One pass over the place, the same for every sync: read the snapshot's header once, load the
+    /// snapshot when another device wrote a newer one, write this phone's state when the place
+    /// lacks some of it, and say where things stand. `write` false (a look at start or on coming
+    /// back to the foreground) leaves a write that nothing was loaded for to the quiet period.
+    private func run(write: Bool) {
         guard let s = saved else { return publish(.none) }
         let name = s.place.name
         guard granted(s.place) else { return publish(.reconnect(name)) }
-        let current: DumpHeader?
+        // One value for the whole pass: a cloud place lists its folder once.
+        let d = dir(s.place)
+        var updatedAt: String?
         do {
-            current = try Backup.currentHeader(dir(s.place))
+            let current = try Backup.currentHeader(d)
+            updatedAt = current?.exportedAt
+            // Follow the place: with no passphrase here and an unencrypted backup there, keep
+            // writing it unencrypted rather than stop syncing.
+            if let current, current.encrypted != true, passphrase().isEmpty, !s.plain { update { $0.plain = true } }
+            let newer = Backup.hasNewer(current, ourDevice: device(), lastSeen: s.lastSeen)
+            if newer && current?.encrypted == true && passphrase().isEmpty { return publish(.needsPassphrase(name)) }
+            if newer {
+                publish(.writing(name: name, step: "loading"))
+                _ = try pull(d)
+            }
+            if !plain && passphrase().isEmpty { return publish(.needsPassphrase(name)) }
+            // Nothing of ours the place lacks (a pull just brought it level): no write, no new rotation.
+            if (write || newer) && isDirty() { updatedAt = try self.write(d, name: name) }
         } catch {
-            return publish(.error(name: name, message: message(error)))
+            return fail(name, error)
         }
-        // Follow the place: with no passphrase here and an unencrypted backup there, keep writing
-        // it unencrypted rather than stop syncing.
-        if let current, current.encrypted != true, passphrase().isEmpty, !s.plain { update { $0.plain = true } }
-        let newer = Backup.hasNewer(current, ourDevice: device(), lastSeen: saved?.lastSeen)
-        if newer && current?.encrypted == true && passphrase().isEmpty { return publish(.needsPassphrase(name)) }
-        if newer {
-            if pullIfNewer() != .failed { backup() }
-            return
-        }
-        if !plain && passphrase().isEmpty { return publish(.needsPassphrase(name)) }
+        failures = 0
         let dirty = isDirty()
         let documents = (try? repo.db.query("SELECT DISTINCT sha256 FROM attachment").map { $0.text("sha256") }) ?? []
         let have = Set(repo.blobs.list())
@@ -362,70 +437,45 @@ final class Backups: ObservableObject {
         publish(.ready(
             name: name, pending: pending, dirty: dirty, lastAt: saved?.lastAt,
             attachmentsPending: single ? 0 : max(0, documents.count - (saved?.mirrored ?? 0)), attachmentsMissing: missing,
-            file: single ? name : Backup.snapshot, updatedAt: current?.exportedAt
+            file: single ? name : Backup.snapshot, updatedAt: updatedAt
         ))
         // Changes made while the place was unreachable go out without waiting for the next edit.
         if dirty && auto && !pending { DispatchQueue.main.async { self.request() } }
     }
 
-    private enum PullOutcome { case pulled, current, failed }
-
-    private func pullIfNewer() -> PullOutcome {
-        guard let s = saved else { return .current }
-        do {
-            let d = dir(s.place)
-            guard Backup.hasNewer(try Backup.currentHeader(d), ourDevice: device(), lastSeen: s.lastSeen) else { return .current }
-            publish(.writing(name: s.place.name, step: "loading"))
-            _ = try pull(d)
-            return .pulled
-        } catch {
-            publish(.error(name: s.place.name, message: message(error)))
-            return .failed
-        }
-    }
-
-    private func backup() {
-        guard let s = saved else { return }
-        let name = s.place.name
-        guard granted(s.place) else { return publish(.reconnect(name)) }
-        if pullIfNewer() == .failed { return }
-        let pass = passphrase()
-        if !plain && pass.isEmpty { return publish(.needsPassphrase(name)) }
-        // Nothing of ours the place lacks (a pull just brought it level): no write, no new rotation.
-        if saved?.lastSeen != nil && !isDirty() { return refresh() }
+    /// Writes this phone's state to the place; answers when the snapshot says it was written.
+    private func write(_ d: BackupDir, name: String) throws -> String? {
         publish(.writing(name: name, step: "building"))
-        do {
-            let d = dir(s.place)
-            let key = plain ? nil : pass
-            let bytes: Data
-            if d.single {
-                bytes = try SnapshotWriter.bytes(repo, appVersion: Backups.appVersion, passphrase: key)
-            } else {
-                // Genomes beside the snapshot, written once; after an edit only the journal goes.
-                let snap = try SnapshotWriter.build(repo, appVersion: Backups.appVersion, embed: false)
-                publish(.writing(name: name, step: "writing"))
-                try Backup.mirrorGenomes(d, repo, snap.files, passphrase: key)
-                bytes = try SnapshotWriter.serialise(snap, passphrase: key)
-            }
-            publish(.writing(name: name, step: "writing"))
-            try Backup.writeSnapshot(d, bytes, appURL: Backups.appURL)
-            let seen = Seen(device: device(), generation: generation())
-            update {
-                $0.lastSeen = seen
-                $0.lastAt = nowISO()
-            }
-            publish(.writing(name: name, step: "attachments"))
-            // Not fatal: the snapshot is written, and a refused file must not cost the user it.
-            if !d.single, let n = try? Backup.mirrorAttachments(d, repo, passphrase: key) { update { $0.mirrored = n } }
-        } catch {
-            return publish(.error(name: name, message: message(error)))
+        let key = self.key()
+        // A folder keeps the genomes beside the snapshot, written once; after an edit only the
+        // journal goes. A single file carries them inside.
+        var snap = try SnapshotWriter.build(repo, appVersion: Backups.appVersion, embed: d.single)
+        let merged: [String: Int64] = saved?.merged ?? [:]
+        snap.header["seen"] = merged
+        publish(.writing(name: name, step: "writing"))
+        if !d.single { try Backup.mirrorGenomes(d, repo, snap.files, passphrase: key) }
+        try Backup.writeSnapshot(d, try SnapshotWriter.serialise(snap, passphrase: key), appURL: Backups.appURL)
+        // The generation the snapshot holds, not the one now: an edit made while it was written
+        // is not in it and goes out with the next.
+        let written = snap.header["generation"] as? Int64 ?? generation()
+        let seen = Seen(device: device(), generation: written)
+        update {
+            $0.lastSeen = seen
+            $0.level = written
+            $0.wrote = written
+            $0.lastAt = nowISO()
         }
-        refresh()
+        publish(.writing(name: name, step: "attachments"))
+        // Not fatal: the snapshot is written, and a refused file must not cost the user it.
+        if !d.single, let n = try? Backup.mirrorAttachments(d, repo, passphrase: key) { update { $0.mirrored = n } }
+        return snap.header["exported_at"] as? String
     }
 
     /// Loads the place's snapshot. Folder genomes are fetched before the restore starts, so no
     /// network wait happens while the database is held.
     private func pull(_ d: BackupDir) throws -> RestoreResult {
+        let me = device()
+        let wasLevel = !isDirty()
         guard let bytes = try d.read(Backup.snapshot) else { throw DbError(message: "no \(Backup.snapshot) in \(d.name)") }
         let pass = passphrase().isEmpty ? nil : passphrase()
         let result: RestoreResult
@@ -444,9 +494,16 @@ final class Backups: ObservableObject {
             let ready = fetched
             result = try Restore.run(dump, into: repo, loadGenome: { ready[$0.path] })
         }
-        if let header, let device = header.device {
-            let seen = Seen(device: device, generation: header.generation ?? 0)
-            update { $0.lastSeen = seen }
+        // Level with the place when this phone had nothing new and the snapshot already held its
+        // last write: then there is nothing to write back, and the other device has nothing to
+        // load again.
+        let level: Int64? = wasLevel && Backup.holdsOurs(header, ourDevice: me, wrote: saved?.wrote) ? generation() : nil
+        update {
+            if let header, let device = header.device {
+                $0.lastSeen = Seen(device: device, generation: header.generation ?? 0)
+                $0.merged = Backup.mergeSeen($0.merged, header, ourDevice: me)
+            }
+            $0.level = level
         }
         // The records are in: the screens show them now, while the attached documents, which can
         // be hundreds of megabytes, are still on their way.

@@ -35,7 +35,9 @@ hearth-dump-<date>.hearth            ← zip, optionally inside the encryption e
 
 The v1 envelope is `HRTH1 | salt | nonce | ciphertext`. v2 is
 `HRTH2 | u16 header_len | header JSON | salt | nonce | ciphertext` where the header JSON is
-`{version:2, generation, device, exported_at, encrypted:true}` and nothing else. The same
+`{version:2, generation, device, exported_at, encrypted:true}`, plus `seen` in a folder snapshot
+(the device ids and generations of the snapshots its writer had loaded; `backup-folder.md`), and
+nothing else. The same
 header, with `encrypted:false`, is also the first entry of the zip so a plaintext file can be
 identified by reading its first bytes too. `readHeader(bytes)` handles both without a passphrase.
 
