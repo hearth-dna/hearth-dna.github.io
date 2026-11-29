@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "로그인하면 Hearth가 변경할 때마다 백업을 보관합니다. Google 드라이브에서는 선택한 폴더에, Dropbox에서는 전용 앱 폴더에 저장합니다.",
+  "backupCard.googleAccess": "폴더를 선택할 수 있도록 Google에서 Hearth가 드라이브의 모든 파일을 보고 수정할 수 있게 허용할지 묻습니다. 이 액세스 권한은 이 기기에만 남으며, Hearth는 그 폴더의 백업 파일만 읽고 씁니다.",
   "backupCard.cloudNote": "암호 문구가 있으면 클라우드의 사본이 암호화되고, 암호화하지 않으면 그 폴더를 열 수 있는 누구나 읽을 수 있습니다. Hearth는 이미 있는 백업을 따릅니다.",
   "consent.cloud_backup.title": "클라우드에 백업",
   "consent.cloud_backup.statement1": "Hearth는 유전 데이터를 포함한 모든 것의 암호화된 사본을 내가 선택한 클라우드 계정(Google Drive, Dropbox 또는 iCloud Drive)으로 보내며, 사본은 해당 제공업체의 약관에 따라 보관됩니다.",

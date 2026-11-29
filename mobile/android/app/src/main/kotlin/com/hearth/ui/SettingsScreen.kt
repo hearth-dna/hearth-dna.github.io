@@ -322,6 +322,7 @@ private fun BackupCard(repo: Repo, backups: Backups, cloud: Cloud?, say: (String
     val pickButtons: @Composable () -> Unit = {
         if (providers.isNotEmpty()) {
             Muted(t("backupCard.cloudHint"))
+            if ("google" in providers) Muted(t("backupCard.googleAccess"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (p in providers) Button(onClick = { choose(p) }) { Text(labels.getValue(p)) } }
         }
         Text(if (providers.isNotEmpty()) rich(t("backupCard.otherPlacesHint")) else rich(t("backupCard.pickHintAndroid")), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

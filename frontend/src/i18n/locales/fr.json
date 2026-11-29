@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "Connectez-vous, et Hearth y conserve une sauvegarde après chaque modification : sur Google Drive dans le dossier choisi, sur Dropbox dans son propre dossier d'application.",
+  "backupCard.googleAccess": "Google demandera d'autoriser Hearth à voir et modifier tous vos fichiers Drive, afin que vous puissiez choisir le dossier. L'accès reste sur cet appareil, et Hearth ne lit et n'écrit que ses fichiers de sauvegarde dans ce dossier.",
   "backupCard.cloudNote": "Avec une phrase secrète, la copie dans le cloud est chiffrée ; non chiffrée, toute personne pouvant ouvrir ce dossier peut la lire. Hearth suit la sauvegarde déjà présente.",
   "consent.cloud_backup.title": "Sauvegarde dans un espace cloud",
   "consent.cloud_backup.statement1": "Hearth enverra une copie chiffrée de tout, y compris les données génétiques, vers le compte cloud que je choisis (Google Drive, Dropbox ou iCloud Drive), où elle est conservée selon les conditions de ce fournisseur.",

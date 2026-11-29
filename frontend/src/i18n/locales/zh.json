@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "登录后，Hearth 会在每次更改后在那里保存备份：在 Google 云端硬盘中保存到你选择的文件夹，在 Dropbox 中保存到它自己的应用文件夹。",
+  "backupCard.googleAccess": "Google 会请你允许 Hearth 查看和修改你云端硬盘中的所有文件，以便你选择文件夹。这项访问权限只留在本设备上，Hearth 只读写该文件夹中自己的备份文件。",
   "backupCard.cloudNote": "设置密码短语后，云端的副本会被加密；不加密时，任何能打开该文件夹的人都能读取。Hearth 会沿用那里已有的备份方式。",
   "consent.cloud_backup.title": "备份到云端",
   "consent.cloud_backup.statement1": "Hearth 会把包括遗传数据在内的全部内容的加密副本发送到我选择的云账户（Google Drive、Dropbox 或 iCloud Drive），并按该服务商的条款保存。",

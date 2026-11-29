@@ -398,6 +398,9 @@ struct SettingsScreen: View {
     private var pickButtons: some View {
         if !providers.isEmpty {
             Text(t("backupCard.cloudHint")).font(.subheadline).foregroundStyle(.secondary)
+            if providers.contains("google") {
+                Text(t("backupCard.googleAccess")).font(.subheadline).foregroundStyle(.secondary)
+            }
             ForEach(providers, id: \.self) { p in
                 Button(label(p)) { choose(p) }
             }

@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "Đăng nhập, và Hearth sẽ giữ một bản sao lưu ở đó sau mỗi thay đổi: trên Google Drive trong thư mục bạn chọn, trên Dropbox trong thư mục ứng dụng riêng.",
+  "backupCard.googleAccess": "Google sẽ hỏi cho phép Hearth xem và chỉnh sửa tất cả tệp trên Drive của bạn, để bạn có thể chọn thư mục. Quyền truy cập này ở lại trên thiết bị này, và Hearth chỉ đọc và ghi các tệp sao lưu của mình trong thư mục đó.",
   "backupCard.cloudNote": "Có cụm mật khẩu thì bản sao trên đám mây được mã hóa; không mã hóa thì ai mở được thư mục đó cũng đọc được. Hearth làm theo bản sao lưu đã có ở đó.",
   "consent.cloud_backup.title": "Sao lưu lên đám mây",
   "consent.cloud_backup.statement1": "Hearth sẽ gửi một bản sao đã mã hóa của mọi thứ, kể cả dữ liệu di truyền, tới tài khoản đám mây tôi chọn (Google Drive, Dropbox hoặc iCloud Drive), nơi bản sao được lưu theo điều khoản của nhà cung cấp đó.",

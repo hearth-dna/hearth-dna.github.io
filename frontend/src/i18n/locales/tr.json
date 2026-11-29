@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "Oturum açın; Hearth her değişiklikten sonra orada bir yedek tutar: Google Drive'da seçtiğiniz klasörde, Dropbox'ta kendi uygulama klasöründe.",
+  "backupCard.googleAccess": "Google, klasörü seçebilmeniz için Hearth'in tüm Drive dosyalarınızı görmesine ve düzenlemesine izin vermenizi isteyecek. Erişim bu cihazda kalır ve Hearth yalnızca o klasördeki kendi yedek dosyalarını okur ve yazar.",
   "backupCard.cloudNote": "Parolayla buluttaki kopya şifrelenir; şifresiz saklanırsa o klasörü açabilen herkes okuyabilir. Hearth orada zaten bulunan yedeğe uyar.",
   "consent.cloud_backup.title": "Bulut depolamaya yedekleme",
   "consent.cloud_backup.statement1": "Hearth, genetik veriler dahil her şeyin şifreli bir kopyasını seçtiğim bulut hesabına (Google Drive, Dropbox veya iCloud Drive) gönderir; kopya orada o sağlayıcının koşullarına göre saklanır.",

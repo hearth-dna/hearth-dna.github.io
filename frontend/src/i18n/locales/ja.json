@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "サインインすると、Hearth は変更のたびにバックアップを保存します。Google ドライブでは選んだフォルダに、Dropbox では専用のアプリフォルダに保存します。",
+  "backupCard.googleAccess": "フォルダを選べるように、Google は Hearth がドライブのすべてのファイルの表示と編集への許可を求めます。このアクセス権はこのデバイスにとどまり、Hearth が読み書きするのはそのフォルダ内のバックアップファイルだけです。",
   "backupCard.cloudNote": "パスフレーズがあればクラウド上のコピーは暗号化されます。暗号化しない場合、そのフォルダを開ける人なら誰でも読めます。Hearth はそこにある既存のバックアップに合わせます。",
   "consent.cloud_backup.title": "クラウドへのバックアップ",
   "consent.cloud_backup.statement1": "Hearth は、遺伝データを含むすべての暗号化コピーを、私が選んだクラウドアカウント（Google Drive、Dropbox、iCloud Drive）に送り、そのプロバイダの規約のもとで保管されます。",

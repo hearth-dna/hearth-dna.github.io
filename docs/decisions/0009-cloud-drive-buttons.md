@@ -35,8 +35,8 @@ the picker, which stays for everything else (a USB drive, OneDrive, a local fold
 - **The user chooses the Drive folder.** After signing in, an in-app browser lists the Drive's
   folders (and can make one); backups go there, not to a fixed folder. Listing folders the app did
   not create needs the full `drive` scope, so Hearth *can* see the whole Drive; it reads and writes
-  only in the chosen folder. The narrower
-  `drive.file` was the first cut, rejected because it cannot show existing folders; Google's own
+  only in the chosen folder, and says so next to the button, before Google's own screen. The
+  narrower `drive.file` was the first cut, rejected because it cannot show existing folders; Google's own
   Picker keeps `drive.file` but does not run inside the app. Dropbox keeps an app folder. iCloud
   goes through the app's own ubiquity container, shown in iCloud Drive as `Hearth` — plain file
   I/O, no API.

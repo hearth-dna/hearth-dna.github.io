@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "سجّل الدخول، وسيحتفظ Hearth هناك بنسخة احتياطية بعد كل تغيير: في Google Drive داخل المجلد الذي تختاره، وفي Dropbox داخل مجلد التطبيق الخاص به.",
+  "backupCard.googleAccess": "سيطلب Google السماح لـ Hearth برؤية جميع ملفاتك في Drive وتعديلها لتتمكّن من اختيار المجلد. يبقى هذا الوصول على هذا الجهاز، ولا يقرأ Hearth ولا يكتب إلا ملفات النسخ الاحتياطي الخاصة به في ذلك المجلد.",
   "backupCard.cloudNote": "مع عبارة مرور تكون النسخة في السحابة مشفّرة؛ ومن دون تشفير يستطيع قراءتها كل من يمكنه فتح ذلك المجلد. يتبع Hearth النسخة الاحتياطية الموجودة هناك.",
   "consent.cloud_backup.title": "النسخ الاحتياطي إلى السحابة",
   "consent.cloud_backup.statement1": "سيرسل Hearth نسخة مشفّرة من كل شيء، بما في ذلك البيانات الجينية، إلى الحساب السحابي الذي أختاره (Google Drive أو Dropbox أو iCloud Drive)، حيث تُحفظ وفق شروط ذلك المزوّد.",

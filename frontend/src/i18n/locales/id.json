@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "Masuk, dan Hearth menyimpan cadangan di sana setelah setiap perubahan: di Google Drive pada folder yang Anda pilih, di Dropbox pada folder aplikasinya sendiri.",
+  "backupCard.googleAccess": "Google akan meminta izin agar Hearth dapat melihat dan mengedit semua file Drive Anda, supaya Anda bisa memilih folder. Akses itu tetap di perangkat ini, dan Hearth hanya membaca dan menulis file cadangannya di folder tersebut.",
   "backupCard.cloudNote": "Dengan frasa sandi, salinan di cloud terenkripsi; tanpa enkripsi, siapa pun yang dapat membuka folder itu dapat membacanya. Hearth mengikuti cadangan yang sudah ada di sana.",
   "consent.cloud_backup.title": "Mencadangkan ke penyimpanan cloud",
   "consent.cloud_backup.statement1": "Hearth akan mengirim salinan terenkripsi dari semuanya, termasuk data genetik, ke akun cloud yang saya pilih (Google Drive, Dropbox, atau iCloud Drive), dan disimpan di sana sesuai ketentuan penyedia tersebut.",

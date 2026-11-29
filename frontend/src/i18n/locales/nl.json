@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "Meld je aan, en Hearth bewaart daar na elke wijziging een back-up: in Google Drive in de map die je kiest, in Dropbox in de eigen app-map.",
+  "backupCard.googleAccess": "Google vraagt of Hearth al je Drive-bestanden mag zien en bewerken, zodat je de map kunt kiezen. De toegang blijft op dit apparaat, en Hearth leest en schrijft alleen zijn back-upbestanden in die map.",
   "backupCard.cloudNote": "Met een wachtzin is de kopie in de cloud versleuteld; onversleuteld kan iedereen die de map kan openen haar lezen. Hearth volgt de back-up die er al staat.",
   "consent.cloud_backup.title": "Back-up naar een cloudopslag",
   "consent.cloud_backup.statement1": "Hearth stuurt een versleutelde kopie van alles, ook genetische gegevens, naar het cloudaccount dat ik kies (Google Drive, Dropbox of iCloud Drive), waar die wordt bewaard onder de voorwaarden van die aanbieder.",

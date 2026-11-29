@@ -997,6 +997,7 @@
   "backupCard.dropbox": "Dropbox",
   "backupCard.icloud": "iCloud Drive",
   "backupCard.cloudHint": "سائن ان کریں، اور Hearth ہر تبدیلی کے بعد وہاں بیک اپ رکھے گا: Google Drive پر آپ کے منتخب کردہ فولڈر میں، Dropbox پر اپنے ایپ فولڈر میں۔",
+  "backupCard.googleAccess": "Google پوچھے گا کہ Hearth آپ کی تمام Drive فائلیں دیکھ اور بدل سکے، تاکہ آپ فولڈر منتخب کر سکیں۔ یہ رسائی اسی ڈیوائس پر رہتی ہے، اور Hearth اس فولڈر میں صرف اپنی بیک اپ فائلیں پڑھتا اور لکھتا ہے۔",
   "backupCard.cloudNote": "پاس فریز ہو تو کلاؤڈ کی کاپی خفیہ ہوتی ہے؛ بغیر خفیہ کیے، جو بھی وہ فولڈر کھول سکے وہ اسے پڑھ سکتا ہے۔ Hearth وہاں پہلے سے موجود بیک اپ کی پیروی کرتا ہے۔",
   "consent.cloud_backup.title": "کلاؤڈ پر بیک اپ",
   "consent.cloud_backup.statement1": "Hearth جینیاتی ڈیٹا سمیت ہر چیز کی خفیہ کردہ کاپی میرے منتخب کردہ کلاؤڈ اکاؤنٹ (Google Drive، Dropbox یا iCloud Drive) پر بھیجے گا، جہاں یہ اس فراہم کنندہ کی شرائط کے تحت رکھی جاتی ہے۔",
