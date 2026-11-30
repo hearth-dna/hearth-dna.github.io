@@ -21,4 +21,4 @@ PRIVATE BY DESIGN
 • Open source under the AGPL-3.0 licence.
 
 IMPORTANT
-Hearth is an informational tool, not a medical device. Nothing it shows is a diagnosis or treatment advice; talk to a qualified clinician before acting on anything you read here. A genome also reveals information about your relatives: import only your own DNA or that of people who have agreed.
+Hearth is an informational tool. It is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Talk to a qualified clinician before acting on anything you read here. A genome also reveals information about your relatives: import only your own DNA or that of people who have agreed.
