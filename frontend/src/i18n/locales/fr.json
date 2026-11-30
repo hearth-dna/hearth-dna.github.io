@@ -760,7 +760,7 @@
   "importPage.historyEntries": "{n} entrées, {from} – {to}, importées le {date}",
   "app.navImport": "Importer",
   "healthLog.conditions": "Affections",
-  "healthLog.conditionsSuggested": "suggérées :",
+  "healthLog.conditionsSuggested": "Suggérées",
   "healthLog.addCondition": "+ ajouter une affection…",
   "healthLog.unlinkCondition": "Délier cette affection",
   "healthLog.filterCondition": "Affection",

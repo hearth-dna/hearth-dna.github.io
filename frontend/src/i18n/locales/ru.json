@@ -760,7 +760,7 @@
   "importPage.historyEntries": "записей: {n}, {from} – {to}, импорт {date}",
   "app.navImport": "Импорт",
   "healthLog.conditions": "Заболевания",
-  "healthLog.conditionsSuggested": "предложено:",
+  "healthLog.conditionsSuggested": "Предложено",
   "healthLog.addCondition": "+ добавить заболевание…",
   "healthLog.unlinkCondition": "Отвязать это заболевание",
   "healthLog.filterCondition": "Заболевание",

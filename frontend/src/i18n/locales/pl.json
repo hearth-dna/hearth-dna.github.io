@@ -760,7 +760,7 @@
   "importPage.historyEntries": "wpisów: {n}, {from} – {to}, import {date}",
   "app.navImport": "Import",
   "healthLog.conditions": "Schorzenia",
-  "healthLog.conditionsSuggested": "sugerowane:",
+  "healthLog.conditionsSuggested": "Sugerowane",
   "healthLog.addCondition": "+ dodaj schorzenie…",
   "healthLog.unlinkCondition": "Odłącz to schorzenie",
   "healthLog.filterCondition": "Schorzenie",

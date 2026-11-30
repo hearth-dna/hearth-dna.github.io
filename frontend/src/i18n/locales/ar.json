@@ -760,7 +760,7 @@
   "importPage.historyEntries": "{n} إدخالات، {from} – {to}، استُوردت {date}",
   "app.navImport": "استيراد",
   "healthLog.conditions": "الحالات",
-  "healthLog.conditionsSuggested": "مقترحة:",
+  "healthLog.conditionsSuggested": "مقترحة",
   "healthLog.addCondition": "+ أضف حالة…",
   "healthLog.unlinkCondition": "إلغاء ربط هذه الحالة",
   "healthLog.filterCondition": "الحالة",

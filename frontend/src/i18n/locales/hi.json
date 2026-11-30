@@ -760,7 +760,7 @@
   "importPage.historyEntries": "{n} प्रविष्टियाँ, {from} – {to}, आयात {date}",
   "app.navImport": "आयात",
   "healthLog.conditions": "स्थितियाँ",
-  "healthLog.conditionsSuggested": "सुझाई गई:",
+  "healthLog.conditionsSuggested": "सुझाई गई",
   "healthLog.addCondition": "+ स्थिति जोड़ें…",
   "healthLog.unlinkCondition": "इस स्थिति से जोड़ हटाएँ",
   "healthLog.filterCondition": "स्थिति",

@@ -760,7 +760,7 @@
   "importPage.historyEntries": "{n} اندراجات، {from} – {to}، درآمد {date}",
   "app.navImport": "درآمد",
   "healthLog.conditions": "کیفیات",
-  "healthLog.conditionsSuggested": "تجویز کردہ:",
+  "healthLog.conditionsSuggested": "تجویز کردہ",
   "healthLog.addCondition": "+ کیفیت شامل کریں…",
   "healthLog.unlinkCondition": "اس کیفیت کا ربط ختم کریں",
   "healthLog.filterCondition": "کیفیت",

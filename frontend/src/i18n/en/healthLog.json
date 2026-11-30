@@ -32,7 +32,7 @@
   "healthLog.saveEntry": "Save entry",
   "healthLog.importCsv": "Import CSV…",
   "healthLog.conditions": "Conditions",
-  "healthLog.conditionsSuggested": "suggested:",
+  "healthLog.conditionsSuggested": "Suggested",
   "healthLog.addCondition": "+ add a condition…",
   "healthLog.unlinkCondition": "Unlink this condition",
   "healthLog.filterCondition": "Condition",

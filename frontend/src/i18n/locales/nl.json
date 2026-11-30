@@ -760,7 +760,7 @@
   "importPage.historyEntries": "{n} items, {from} – {to}, geïmporteerd {date}",
   "app.navImport": "Importeren",
   "healthLog.conditions": "Aandoeningen",
-  "healthLog.conditionsSuggested": "voorgesteld:",
+  "healthLog.conditionsSuggested": "Voorgesteld",
   "healthLog.addCondition": "+ aandoening toevoegen…",
   "healthLog.unlinkCondition": "Koppeling met deze aandoening verwijderen",
   "healthLog.filterCondition": "Aandoening",

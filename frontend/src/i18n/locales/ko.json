@@ -760,7 +760,7 @@
   "importPage.historyEntries": "항목 {n}개, {from} – {to}, {date}에 가져옴",
   "app.navImport": "가져오기",
   "healthLog.conditions": "질환",
-  "healthLog.conditionsSuggested": "추천:",
+  "healthLog.conditionsSuggested": "추천",
   "healthLog.addCondition": "+ 질환 추가…",
   "healthLog.unlinkCondition": "이 질환 연결 해제",
   "healthLog.filterCondition": "질환",

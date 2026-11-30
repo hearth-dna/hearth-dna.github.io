@@ -760,7 +760,7 @@
   "importPage.historyEntries": "{n} entri, {from} – {to}, diimpor {date}",
   "app.navImport": "Impor",
   "healthLog.conditions": "Kondisi",
-  "healthLog.conditionsSuggested": "disarankan:",
+  "healthLog.conditionsSuggested": "Disarankan",
   "healthLog.addCondition": "+ tambah kondisi…",
   "healthLog.unlinkCondition": "Lepaskan kondisi ini",
   "healthLog.filterCondition": "Kondisi",

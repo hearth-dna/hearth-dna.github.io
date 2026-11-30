@@ -760,7 +760,7 @@
   "importPage.historyEntries": "{n} registros, {from} – {to}, importados em {date}",
   "app.navImport": "Importar",
   "healthLog.conditions": "Condições",
-  "healthLog.conditionsSuggested": "sugeridas:",
+  "healthLog.conditionsSuggested": "Sugeridas",
   "healthLog.addCondition": "+ adicionar uma condição…",
   "healthLog.unlinkCondition": "Desvincular esta condição",
   "healthLog.filterCondition": "Condição",
