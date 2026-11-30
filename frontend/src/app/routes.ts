@@ -15,7 +15,11 @@ export type Page =
   | { name: 'family' }
   /** `person` is '' for the whole family. */
   | { name: 'health'; person: string }
-  | { name: 'charts' }
+  /**
+   * `/charts` is the last selection; `/charts/<person>/<metric>…` opens on those metrics (chart
+   * keys, `charts/series.ts`) for that person, as a health-log entry's "Chart over time" does.
+   */
+  | { name: 'charts'; person: string; metrics: string[] }
   /** `person` is '' for everyone with DNA. */
   | { name: 'dna'; person: string }
   /** `/import`, `/import/<source>`, `/import/<source>/<person>`; `person` '' for none chosen. */
@@ -38,6 +42,10 @@ export function parseRoute(path: string): Page | null {
     if (!IMPORT_SOURCES.includes(source) || rest.length > 1) return null
     return { name: 'import', source, person: rest[0] ?? '' }
   }
+  if (head === 'charts') {
+    if (id !== undefined && !rest.length) return null
+    return { name: 'charts', person: id === '-' ? '' : (id ?? ''), metrics: rest }
+  }
   if (rest.length) return null
   switch (head) {
     case '':
@@ -49,7 +57,6 @@ export function parseRoute(path: string): Page | null {
     case 'dna':
       return { name: 'dna', person: id ?? '' }
     case 'family':
-    case 'charts':
     case 'ask':
     case 'settings':
       return id === undefined ? { name: head } : null
@@ -73,6 +80,10 @@ export function formatRoute(p: Page): string {
         : p.source
           ? `/import/${p.source}`
           : '/import'
+    case 'charts':
+      return p.metrics.length
+        ? `/charts/${[p.person || '-', ...p.metrics].map(encodeURIComponent).join('/')}`
+        : '/charts'
     default:
       return `/${p.name}`
   }

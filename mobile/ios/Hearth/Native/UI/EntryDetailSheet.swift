@@ -12,12 +12,15 @@ struct EntryDetailSheet: View {
     /// An attachment's bytes, read when it is opened; nil when they are not on this device.
     let bytes: (Attachment) -> Data?
     let onRemoveAttachment: (Attachment) -> Void
+    /// Charts on this entry's metric for its person; nil when it has nothing to draw.
+    var charts: ChartsScreen?
     let onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingDelete = false
     @State private var viewing: ViewedAttachment?
     @State private var removing: Attachment?
+    @State private var charting = false
 
     var body: some View {
         NavigationStack {
@@ -50,6 +53,16 @@ struct EntryDetailSheet: View {
                     }
                     if !entry.tags.isEmpty {
                         LabeledContent(t("healthTable.colTags"), value: HealthLog.formatTags(entry.tags))
+                    }
+                }
+                if let charts {
+                    Section {
+                        Button {
+                            charting = true
+                        } label: {
+                            Label(t("charts.overTime"), systemImage: "chart.xyaxis.line")
+                        }
+                        .sheet(isPresented: $charting) { charts }
                     }
                 }
                 Section {

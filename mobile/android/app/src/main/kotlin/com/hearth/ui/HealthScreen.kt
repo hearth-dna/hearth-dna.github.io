@@ -78,6 +78,9 @@ import com.hearth.data.Person
 import com.hearth.attachments.attachmentBytes
 import com.hearth.backup.Backups
 import com.hearth.data.Repo
+import com.hearth.kb.Kb
+import com.hearth.charts.entryMetricKeys
+import com.hearth.charts.readings
 import com.hearth.documents.HealthDraft
 import com.hearth.health.HealthFilter
 import com.hearth.health.ageFromYear
@@ -120,7 +123,7 @@ val SortKey.labelKey: String
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun HealthScreen(repo: Repo, backups: Backups, onlyPerson: String = "") {
+fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") {
     val t = LocalStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -152,6 +155,7 @@ fun HealthScreen(repo: Repo, backups: Backups, onlyPerson: String = "") {
     var drafted by remember { mutableStateOf<Drafted?>(null) }
     var viewing by remember { mutableStateOf<Pair<Attachment, ByteArray>?>(null) }
     var menu by remember { mutableStateOf(false) }
+    var charts by remember { mutableStateOf<ChartsFocus?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val restore = rememberRestore(repo, { m -> scope.launch { snackbar.showSnackbar(m) } }) { reload() }
 
@@ -171,6 +175,8 @@ fun HealthScreen(repo: Repo, backups: Backups, onlyPerson: String = "") {
         val counted = filterHealthLog(entries, filter.copy(bodyPart = "", side = "", tooth = null), title)
         bodyHeat(counted) to teethHeat(counted)
     }
+    // What has numbers to draw: "Chart over time" shows on an entry only when it leads somewhere.
+    val charted = remember(entries) { entries.flatMap { e -> readings(e).map { "${e.personId} ${it.key}" } }.toSet() }
     // The figure is the shown person's sex and age: the one filtered to, or the only one.
     val one = persons.firstOrNull { it.id == filter.person } ?: persons.singleOrNull()
 
@@ -191,6 +197,9 @@ fun HealthScreen(repo: Repo, backups: Backups, onlyPerson: String = "") {
                 ),
                 actions = {
                     SyncAction(backups)
+                    if (persons.isNotEmpty()) {
+                        IconButton(onClick = { charts = ChartsFocus() }) { Icon(HearthIcons.Charts, contentDescription = t("charts.title")) }
+                    }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = null) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -337,8 +346,10 @@ fun HealthScreen(repo: Repo, backups: Backups, onlyPerson: String = "") {
     }
 
     openEntry?.let { e ->
+        val chartKeys = entryMetricKeys(e).filter { "${e.personId} $it" in charted }
         EntrySheet(
             entry = e,
+            onChart = if (chartKeys.isEmpty()) null else ({ charts = ChartsFocus(e.personId, chartKeys) }),
             person = name(e.personId),
             attachments = attachments[e.id].orEmpty(),
             hasBytes = { a -> repo.blobs.list().contains(Repo.attachmentBlobName(a.sha256)) },
@@ -369,6 +380,7 @@ fun HealthScreen(repo: Repo, backups: Backups, onlyPerson: String = "") {
         )
     }
     viewing?.let { (a, bytes) -> AttachmentViewer(a, bytes) { viewing = null } }
+    charts?.let { focus -> ChartsScreen(kb, persons, entries, focus) { charts = null } }
     val scopedPerson = filter.person.ifEmpty { if (persons.size == 1) persons[0].id else "" }
     if (adding || drafted != null) {
         val d = drafted

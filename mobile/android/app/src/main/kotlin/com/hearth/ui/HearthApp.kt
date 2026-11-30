@@ -219,7 +219,7 @@ private fun Tabs(repo: Repo, backups: Backups, cloud: Cloud?, language: String, 
                     tab = Tab.HEALTH
                 }
                 tab == Tab.PEOPLE -> PeopleScreen(repo, backups, onOpen = { open = it })
-                tab == Tab.HEALTH -> HealthScreen(repo, backups, healthScope)
+                tab == Tab.HEALTH -> HealthScreen(repo, kb, backups, healthScope)
                 tab == Tab.DNA && lookup != null -> FamilyScreen(repo, kb, start = lookup, onBack = { lookup = null })
                 tab == Tab.DNA -> DnaScreen(repo, kb, dnaFilters, onLookup = { lookup = it })
                 tab == Tab.ASK -> AskScreen(repo, kb)

@@ -81,6 +81,13 @@ fun kindColor(kind: HealthKind): Color {
     }
 }
 
+private val SERIES_LIGHT = listOf(0xFF2A78D6, 0xFFEB6834, 0xFF1BAF7A, 0xFFEDA100, 0xFFE87BA4, 0xFF008300, 0xFF4A3AA7, 0xFFE34948)
+private val SERIES_DARK = listOf(0xFF3987E5, 0xFFD95926, 0xFF199E70, 0xFFC98500, 0xFFD55181, 0xFF008300, 0xFF9085E9, 0xFFE66767)
+
+/** A chart line's colour by slot 1–8: the web's `--series-N`, light and dark. */
+@Composable
+fun seriesColor(slot: Int): Color = Color((if (isSystemInDarkTheme()) SERIES_DARK else SERIES_LIGHT)[(slot - 1).mod(8)])
+
 /** Severity 4 and up in amber, 7 and up in red, as on the web (`.mag`). */
 @Composable
 fun severityColor(n: Int): Color = when {

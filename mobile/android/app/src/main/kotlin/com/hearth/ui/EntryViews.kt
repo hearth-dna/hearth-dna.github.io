@@ -263,6 +263,8 @@ fun EntrySheet(
     onRemove: (Attachment) -> Unit,
     onDismiss: () -> Unit,
     onDelete: () -> Unit,
+    /** Opens Charts on this entry's metric for its person; null when it has nothing to draw. */
+    onChart: (() -> Unit)? = null,
 ) {
     val t = LocalStrings.current
     var confirm by remember { mutableStateOf(false) }
@@ -296,6 +298,13 @@ fun EntrySheet(
                             Text(v, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
+                }
+            }
+            if (onChart != null) {
+                OutlinedButton(onClick = onChart) {
+                    Icon(HearthIcons.Charts, contentDescription = null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(t("charts.overTime"))
                 }
             }
             if (entry.tags.isNotEmpty()) {

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Kb } from '../kb/kb'
 import type { HealthEntry, Person } from '../types'
-import { availableMetrics, buildPanels, colourSlot, niceTicks, pointTime } from './series'
+import { availableMetrics, buildPanels, colourSlot, entryMetricKeys, niceTicks, pointTime } from './series'
 
 const kb = JSON.parse(readFileSync(`${__dirname}/../../public/kb.json`, 'utf8')) as Kb
 
@@ -104,6 +104,27 @@ describe('availableMetrics', () => {
       ['s:stool:severity', 'symptom', '/10'],
     ])
     expect(ms[1].source).toEqual({ kind: 'symptom', preset: 'stool', title: 'Stool', field: 'bristol' })
+  })
+})
+
+describe('entryMetricKeys', () => {
+  it('names what an entry is charted as', () => {
+    expect(entryMetricKeys(kb, e({ kind: 'measurement', title: 'Weight', value: 70, unit: 'kg' }))).toEqual([
+      'm:weight',
+    ])
+    expect(
+      entryMetricKeys(
+        kb,
+        e({ kind: 'measurement', title: 'Blood pressure', value: 120, value2: 80, unit: 'mmHg' }),
+      ),
+    ).toEqual(['m:blood-pressure:0', 'm:blood-pressure:1'])
+    expect(entryMetricKeys(kb, e({ kind: 'diagnosis', title: 'Asthma' }))).toEqual([])
+  })
+  it('leads an unrated symptom to the ratings of the same symptom', () => {
+    expect(entryMetricKeys(kb, e({ kind: 'symptom', title: 'Headache' }))).toEqual(['s:headache:severity'])
+    expect(entryMetricKeys(kb, e({ kind: 'symptom', title: 'Headache', severity: 4 }))).toEqual([
+      's:headache:severity',
+    ])
   })
 })
 

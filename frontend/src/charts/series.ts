@@ -129,10 +129,13 @@ export function readings(kb: Kb, e: HealthEntry): Reading[] {
   ]
 }
 
+/** What a symptom's metrics are keyed by: its preset, else its title as typed. */
+const symptomId = (e: HealthEntry) => symptomPreset(e.title)?.id ?? e.title.trim().toLowerCase()
+
 /** A symptom's chartable numbers: its severity, and its scale and count details. */
 function symptomReadings(e: HealthEntry): Reading[] {
   const preset = symptomPreset(e.title)
-  const id = preset?.id ?? e.title.trim().toLowerCase()
+  const id = symptomId(e)
   const one = (field: string, value: number, unit: string): Reading => ({
     key: `s:${id}:${field}`,
     source: { kind: 'symptom', preset: preset?.id, title: e.title.trim(), field },
@@ -147,6 +150,16 @@ function symptomReadings(e: HealthEntry): Reading[] {
     if ((f.kind === 'scale' || f.kind === 'count') && typeof v === 'number') out.push(one(f.id, v, ''))
   }
   return out
+}
+
+/**
+ * The metrics a log entry's "Chart over time" opens: its own readings', and for a symptom its
+ * severity even when this one was not rated, so it still leads to the ones that were.
+ */
+export function entryMetricKeys(kb: Kb, e: HealthEntry): string[] {
+  const keys = readings(kb, e).map((r) => r.key)
+  const severity = `s:${symptomId(e)}:severity`
+  return e.kind === 'symptom' && !keys.includes(severity) ? [severity, ...keys] : keys
 }
 
 const DAY = 86_400_000

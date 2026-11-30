@@ -3,9 +3,9 @@ import { useI18n, useT } from '../i18n/context'
 import { conditionById, conditionName } from '../kb/conditions'
 
 /**
- * Which conditions (kb ids) a health-log entry belongs to. Linked ones are chips with ×; the
- * suggested ones are "+ name" chips that link on one click; any other condition can be added from
- * the list. Nothing is linked without a click.
+ * Which conditions (kb ids) a health-log entry belongs to. Linked ones are chips with ×; one list
+ * adds another, the suggested ones first under their own heading. Nothing is linked without a
+ * choice.
  */
 export function ConditionPicker({
   value,
@@ -25,7 +25,7 @@ export function ConditionPicker({
   }
   const offered = suggestions.filter((id) => !value.includes(id))
   const others = kb.conditions
-    .filter((c) => !value.includes(c.id))
+    .filter((c) => !value.includes(c.id) && !offered.includes(c.id))
     .map((c) => ({ id: c.id, name: conditionName(c, lang) }))
     .sort((a, b) => a.name.localeCompare(b.name, lang))
 
@@ -44,18 +44,21 @@ export function ConditionPicker({
             {name(id)} ×
           </button>
         ))}
-        {offered.length > 0 && <span className="muted">{t('healthLog.conditionsSuggested')}</span>}
-        {offered.map((id) => (
-          <button key={id} type="button" className="tag condition" onClick={() => onChange([...value, id])}>
-            + {name(id)}
-          </button>
-        ))}
         <select
           aria-label={t('healthLog.addCondition')}
           value=""
           onChange={(e) => e.target.value && onChange([...value, e.target.value])}
         >
           <option value="">{t('healthLog.addCondition')}</option>
+          {offered.length > 0 && (
+            <optgroup label={t('healthLog.conditionsSuggested')}>
+              {offered.map((id) => (
+                <option key={id} value={id}>
+                  {name(id)}
+                </option>
+              ))}
+            </optgroup>
+          )}
           {others.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}

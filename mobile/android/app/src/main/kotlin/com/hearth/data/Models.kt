@@ -10,6 +10,8 @@ data class Person(
     val birthYear: Int?,
     val notes: String,
     val createdAt: String,
+    /** YYYY-MM-DD, or "" when only the year is known. Set on the web; the growth curves need it. */
+    val birthDate: String = "",
 )
 
 /** The stored value of `health_log.kind`; the order is the web's `HEALTH_KIND_LABELS`. */

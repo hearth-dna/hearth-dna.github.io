@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { APP_VERSION, AppContext, type AppState } from './app/context'
-import { type Page, useRoute } from './app/routes'
+import { formatRoute, type Page, useRoute } from './app/routes'
 import { StartupLog, type StepState } from './app/startup'
 import { nextTheme, setTheme, useTheme } from './app/theme'
 import { archivePayload, openArchiveDb } from './archive/mode'
@@ -161,7 +161,12 @@ export function App() {
       icon: 'import',
       tab: true,
     },
-    { page: { name: 'charts' }, label: t('app.navCharts'), icon: 'charts', tab: true },
+    {
+      page: { name: 'charts', person: '', metrics: [] },
+      label: t('app.navCharts'),
+      icon: 'charts',
+      tab: true,
+    },
     { page: { name: 'ask' }, label: t('app.navAsk'), icon: 'ask', tab: true },
     { page: { name: 'settings' }, label: t('app.navSettings'), icon: 'settings', tab: false },
   ]
@@ -269,7 +274,9 @@ export function App() {
           <DnaPage person={page.person} onPerson={(person) => setPage({ name: 'dna', person })} />
         )}
         {page.name === 'import' && <ImportPage source={page.source} person={page.person} />}
-        {page.name === 'charts' && <ChartsPage />}
+        {page.name === 'charts' && (
+          <ChartsPage key={formatRoute(page)} person={page.person} metrics={page.metrics} />
+        )}
         {page.name === 'ask' && <AskPage />}
         {page.name === 'settings' && <SettingsPage />}
       </main>

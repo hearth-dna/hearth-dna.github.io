@@ -89,7 +89,7 @@ enum Anatomy {
         return stages.first { age >= from[$0]! } ?? "toddler"
     }
 
-    /// Age in years from a birth year alone (the phones keep no birth date), counted from mid-year.
+    /// Age in years from a birth year alone (the body map goes by the year), counted from mid-year.
     static func age(birthYear: Int?, today: Date = Date()) -> Double? {
         guard let birthYear,
               let mid = Calendar(identifier: .gregorian).date(from: DateComponents(year: birthYear, month: 7, day: 1))

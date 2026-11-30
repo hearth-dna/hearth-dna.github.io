@@ -47,12 +47,35 @@ data class KbCondition(val id: String, val names: Map<String, String>, val synon
 /** A topic and its category (`clinical` or `lifestyle`), which ranks the DNA tab. */
 data class KbTopic(val id: String, val category: String)
 
+/** One month of a WHO growth curve: the LMS parameters (kb.ts `LmsRows`, without the month column). */
+data class Lms(val l: Double, val m: Double, val s: Double)
+
+/** One growth indicator, monthly from month 0, for each sex (kb/build_growth.py). */
+data class KbGrowthCurve(val boys: List<Lms>, val girls: List<Lms>)
+
+/** A dashed threshold of a reference range ("overweight"), named by `charts.ref.<label>`. */
+data class KbRangeLine(val value: Double, val label: String)
+
+/** A reference range for one chart metric (kb/reviewed/ranges.json); ages in years, max exclusive. */
+data class KbRange(
+    val metric: String,
+    val ageMin: Double?,
+    val ageMax: Double?,
+    val low: Double,
+    val high: Double,
+    val lines: List<KbRangeLine> = emptyList(),
+    val label: String = "",
+)
+
 data class Kb(
     val version: String,
     val entries: List<KbEntry>,
     val topics: List<KbTopic> = emptyList(),
     val areas: List<KbArea> = emptyList(),
     val conditions: List<KbCondition> = emptyList(),
+    /** WHO growth curves by indicator: `wfa`, `lhfa`, `bfa`, `hcfa`. */
+    val growth: Map<String, KbGrowthCurve> = emptyMap(),
+    val ranges: List<KbRange> = emptyList(),
 ) {
     fun condition(id: String): KbCondition? = conditions.firstOrNull { it.id == id }
 
@@ -110,7 +133,31 @@ data class Kb(
                     )
                 }
             } ?: emptyList()
-            return Kb(o.optString("version"), entries, topics, areas, conditions)
+            fun lms(rows: org.json.JSONArray) = (0 until rows.length()).map { i ->
+                rows.getJSONArray(i).let { Lms(it.getDouble(1), it.getDouble(2), it.getDouble(3)) }
+            }
+            val growth = o.optJSONObject("growth")?.optJSONObject("indicators")?.let { g ->
+                g.keys().asSequence().associateWith { k ->
+                    g.getJSONObject(k).let { KbGrowthCurve(lms(it.getJSONArray("boys")), lms(it.getJSONArray("girls"))) }
+                }
+            } ?: emptyMap()
+            val ranges = o.optJSONArray("ranges")?.let { l ->
+                (0 until l.length()).map {
+                    val r = l.getJSONObject(it)
+                    val normal = r.getJSONArray("normal")
+                    val lines = r.optJSONArray("lines")
+                    KbRange(
+                        metric = r.getString("metric"),
+                        ageMin = if (r.has("age_min")) r.getDouble("age_min") else null,
+                        ageMax = if (r.has("age_max")) r.getDouble("age_max") else null,
+                        low = normal.getDouble(0),
+                        high = normal.getDouble(1),
+                        lines = lines?.let { ls -> (0 until ls.length()).map { i -> ls.getJSONObject(i).let { x -> KbRangeLine(x.getDouble("value"), x.getString("label")) } } } ?: emptyList(),
+                        label = r.optString("label"),
+                    )
+                }
+            } ?: emptyList()
+            return Kb(o.optString("version"), entries, topics, areas, conditions, growth, ranges)
         }
     }
 }

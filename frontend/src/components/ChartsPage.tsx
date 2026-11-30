@@ -53,17 +53,22 @@ export function metricLabel(kb: Kb, s: MetricSource, t: Translate, lang: string)
 /**
  * Charts: pick metrics and people, see each metric over time. One panel per metric (different
  * units never share an axis), one line per person in that person's fixed colour, all panels on
- * the same time range so they line up.
+ * the same time range so they line up. Opened from a health-log entry it starts on that entry's
+ * `metrics` for its `person`, over all time, and leaves the saved selection as it was.
  */
-export function ChartsPage() {
+export function ChartsPage({ person, metrics: focus }: { person: string; metrics: string[] }) {
   const { db, kb, persons } = useApp()
   const t = useT()
   const { lang } = useI18n()
   const [entries, setEntries] = useState<HealthEntry[] | null>(null)
+  const focused = focus.length > 0
   const [saved] = useState(loadSaved)
-  const [people, setPeople] = useState<string[] | null>(saved?.people ?? null)
-  const [metrics, setMetrics] = useState<string[] | null>(saved?.metrics ?? null)
-  const [range, setRange] = useState<Range>(saved?.range ?? 'all')
+  const [people, setPeople] = useState<string[] | null>(
+    // A link to someone since deleted shows everyone rather than no one.
+    focused ? (persons.some((p) => p.id === person) ? [person] : null) : (saved?.people ?? null),
+  )
+  const [metrics, setMetrics] = useState<string[] | null>(focused ? focus : (saved?.metrics ?? null))
+  const [range, setRange] = useState<Range>(focused ? 'all' : (saved?.range ?? 'all'))
   const [refs, setRefs] = useState(saved?.refs ?? true)
   /** Whose reference a panel with several people shows, by panel key. */
   const [refPerson, setRefPerson] = useState<Record<string, string>>({})
@@ -120,6 +125,7 @@ export function ChartsPage() {
     setMetrics(all.metrics)
     setRange(all.range)
     setRefs(all.refs)
+    if (focused) return
     try {
       localStorage.setItem(STORE, JSON.stringify(all))
     } catch {}

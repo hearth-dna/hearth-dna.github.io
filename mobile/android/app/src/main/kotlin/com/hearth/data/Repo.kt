@@ -28,6 +28,7 @@ class Repo(val sql: Sql, val blobs: Blobs) {
             birthYear = it.long("birth_year")?.toInt(),
             notes = it.str("notes"),
             createdAt = it.str("created_at"),
+            birthDate = it.str("birth_date"),
         )
     }
 
