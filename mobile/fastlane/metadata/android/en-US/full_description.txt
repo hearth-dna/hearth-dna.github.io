@@ -1,0 +1,24 @@
+Hearth keeps your family's health history and raw DNA files in one place: on your own phone. There is no account to create and no server that receives your data.
+
+HEALTH LOG
+• Record symptoms, measurements, lab results, diagnoses, medications, procedures and letters for each person in the family.
+• See entries as cards, as a table, or laid out on a body map and a tooth chart.
+• Photograph a paper document and have it read into the log with your own Google Gemini key.
+
+DNA
+• Import raw data from AncestryDNA, 23andMe, MyHeritage, FamilyTreeDNA, LivingDNA, Genotek VCF, or a generic text file.
+• Browse the markers the built-in knowledge base describes, grouped by area: heart, medication response, nutrition and more. Every entry cites its sources and says how strong the evidence is.
+• Look a marker up across the family and check that children's genotypes fit their parents'.
+
+ASK
+• Build a context pack from the records you choose and paste it into the assistant you already use. Hearth shows you the exact text first, replaces names with labels unless you switch them on, and sends nothing itself.
+
+PRIVATE BY DESIGN
+• Everything is stored in the app's private storage on your device.
+• No analytics, no advertising, no tracking.
+• Backups go where you choose: a folder, a file, or your own Google Drive or Dropbox, encrypted with your passphrase if you set one.
+• The same backup opens in Hearth on another phone and in the browser.
+• Open source under the AGPL-3.0 licence.
+
+IMPORTANT
+Hearth is an informational tool, not a medical device. Nothing it shows is a diagnosis or treatment advice; talk to a qualified clinician before acting on anything you read here. A genome also reveals information about your relatives: import only your own DNA or that of people who have agreed.

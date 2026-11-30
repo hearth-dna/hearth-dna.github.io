@@ -25,3 +25,8 @@ each and expects the same family:
 - `android.hearth` — `UPDATE_FIXTURES=1 ./gradlew :app:testDebugUnitTest --tests '*SnapshotTest'`
   in `mobile/android/`.
 - `ios.hearth` — the iOS `SnapshotTests` with `UPDATE_FIXTURES=1` in the scheme's environment.
+
+Not a golden file:
+
+- `demo.hearth` — the invented four-person family in the store screenshots
+  (`frontend/src/export/fixtures/demo.ts`, rewritten by `make frontend-fixtures`).

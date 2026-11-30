@@ -45,6 +45,19 @@ make android-publish TRACK=production ROLLOUT=0.1
 the placeholder id. `android-publish` uploads the binary only: the store listing, screenshots and
 description are never touched by a build push, so a routine release cannot overwrite them.
 
+The listing is its own step, and its source is in git:
+
+```bash
+make android-listing            # texts, icon, feature graphic and screenshots → Play; no build
+```
+
+It uploads `mobile/fastlane/metadata/android/<locale>/`: `title.txt`, `short_description.txt`,
+`full_description.txt` and `images/` (`icon.png` 512×512, `featureGraphic.png` 1024×500,
+`phoneScreenshots/`). The screenshots show the invented family in `mobile/fixtures/demo.hearth`
+(`frontend/src/export/fixtures/demo.ts`): restore it in a debug build and capture with
+`adb exec-out screencap -p`. Declarations (data safety, content rating, audience) have no API and
+are filled in by hand in the Console.
+
 Play publishing needs the app to exist and a service account that may release it:
 
 1. **App.** Play Console → Create app, with `HEARTH_APPLICATION_ID` as the package name. Once it
@@ -61,6 +74,7 @@ Play publishing needs the app to exist and a service account that may release it
 
 3. **Access.** Play Console → Users and permissions → Invite new users: the service account's
    email, this app only, with the two *Releases* permissions. It needs no Google Cloud role.
+   Add *Manage store presence* if `make android-listing` should work too.
 
 Point `PLAY_SERVICE_ACCOUNT_JSON` at the key file and keep it outside the repository.
 

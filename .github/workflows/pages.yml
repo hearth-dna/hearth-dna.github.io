@@ -58,7 +58,9 @@ jobs:
       - name: Build and assemble the site
         env:
           VITE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-        run: make pages-site REPO_URL="$VITE_REPO_URL"
+          # The contact address on the privacy page; unset, the placeholder is published.
+          HEARTH_CONTACT_EMAIL: ${{ secrets.HEARTH_CONTACT_EMAIL }}
+        run: make pages-site REPO_URL="$VITE_REPO_URL" ${HEARTH_CONTACT_EMAIL:+CONTACT_EMAIL="$HEARTH_CONTACT_EMAIL"}
 
       - uses: actions/upload-pages-artifact@v4
         with:

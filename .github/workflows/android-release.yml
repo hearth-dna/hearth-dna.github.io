@@ -16,6 +16,11 @@ on:
         default: ''
         type: choice
         options: ['', 'internal', 'alpha', 'beta', 'production']
+      listing:
+        description: 'Also upload the store listing (texts, icon, feature graphic, screenshots)'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: android-release-${{ github.ref }}
@@ -91,7 +96,7 @@ jobs:
 
       # fastlane, for the upload alone; the ubuntu image ships no bundler.
       - uses: ruby/setup-ruby@v1
-        if: inputs.track != ''
+        if: inputs.track != '' || inputs.listing
         with:
           ruby-version: '3.3'
 
@@ -110,6 +115,22 @@ jobs:
           cd .. && make android-publish \
             ANDROID_JAVA_HOME="$JAVA_HOME" \
             PLAY_SERVICE_ACCOUNT_JSON="$key" TRACK="${{ inputs.track }}"
+
+      # After the build upload, so the lane finds the release it hangs the listing on. The service
+      # account needs "Manage store presence" for this, on top of the two Releases permissions.
+      - name: Upload the store listing
+        if: inputs.listing
+        env:
+          HEARTH_APPLICATION_ID: ${{ secrets.HEARTH_APPLICATION_ID }}
+          PLAY_SERVICE_ACCOUNT_JSON_CONTENT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON_CONTENT" ] || {
+            echo "PLAY_SERVICE_ACCOUNT_JSON is not set — nothing uploaded."; exit 1; }
+          key="$(mktemp)"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON_CONTENT" > "$key"
+          trap 'rm -f "$key"' EXIT
+          cd mobile && bundle install --quiet
+          cd .. && make android-listing PLAY_SERVICE_ACCOUNT_JSON="$key"
 
       - name: Remove the keystore
         if: always()

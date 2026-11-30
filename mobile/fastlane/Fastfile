@@ -46,6 +46,26 @@ platform :android do
       json_key: ENV["SUPPLY_JSON_KEY"],
     )
   end
+
+  desc "Upload the store listing in fastlane/metadata/android: texts, icon, feature graphic, screenshots"
+  lane :listing do
+    # The mirror image of `upload`: the listing and nothing else. No binary and no new release.
+    # supply still wants a release to hang the upload on, so it is given the newest build the
+    # internal track already holds; that release is not changed.
+    newest = google_play_track_version_codes(
+      package_name: app_identifier, track: "internal", json_key: ENV["SUPPLY_JSON_KEY"]
+    ).max
+    supply(
+      package_name: app_identifier,
+      track: "internal",
+      version_code: newest,
+      metadata_path: File.expand_path("metadata/android", __dir__),
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_changelogs: true,
+      json_key: ENV["SUPPLY_JSON_KEY"],
+    )
+  end
 end
 
 platform :ios do
