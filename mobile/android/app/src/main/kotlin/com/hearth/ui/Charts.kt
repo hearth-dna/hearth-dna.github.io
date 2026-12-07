@@ -5,6 +5,11 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +64,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -74,15 +81,21 @@ import com.hearth.charts.Panel
 import com.hearth.charts.Point
 import com.hearth.charts.Pt
 import com.hearth.charts.Reference
+import com.hearth.charts.TimeWindow
 import com.hearth.charts.availableMetrics
 import com.hearth.charts.buildPanels
 import com.hearth.charts.colourSlot
 import com.hearth.charts.dateTicks
+import com.hearth.charts.fitWindow
 import com.hearth.charts.hasReference
+import com.hearth.charts.isZoomed
 import com.hearth.charts.niceTicks
+import com.hearth.charts.panWindow
 import com.hearth.charts.percentileOf
+import com.hearth.charts.pointsInView
 import com.hearth.charts.referenceFor
 import com.hearth.charts.valueRange
+import com.hearth.charts.zoomWindow
 import com.hearth.data.HealthEntry
 import com.hearth.data.Person
 import com.hearth.health.findPreset
@@ -146,7 +159,7 @@ private class ChartLine(val personId: String, val name: String, val colour: Colo
 /**
  * Charts (ChartsPage.tsx), over the Health tab: pick people, a time range and metrics, and see
  * each metric over time. One chart per metric, one line per person in that person's fixed colour,
- * every chart on the same time range. Opened from an entry it starts on that entry's metrics for
+ * every chart on the same time range, zoomed and moved together. Opened from an entry it starts on that entry's metrics for
  * its person, over all time, and leaves the remembered selection as it was.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -162,6 +175,8 @@ fun ChartsScreen(kb: Kb, persons: List<Person>, entries: List<HealthEntry>, focu
     var range by remember { mutableStateOf(saved?.range ?: ChartRange.ALL) }
     var refs by remember { mutableStateOf(saved?.refs ?: true) }
     var picking by remember { mutableStateOf(false) }
+    /** The part of the time range every chart is zoomed to; null shows all of it. */
+    var zoom by remember { mutableStateOf<TimeWindow?>(null) }
 
     val available = remember(entries, persons) { availableMetrics(entries, persons) }
     val withReadings = persons.filter { p -> available.any { p.id in it.personIds } }
@@ -171,6 +186,7 @@ fun ChartsScreen(kb: Kb, persons: List<Person>, entries: List<HealthEntry>, focu
     fun save(p: List<String> = chosenPeople, m: List<String> = chosenMetrics, r: ChartRange = range, f: Boolean = refs) {
         people = p
         metrics = m
+        if (r != range) zoom = null
         range = r
         refs = f
         if (!focused) prefs.edit().putString(CHARTS_KEY, Selection(p, m, r, f).toJson()).apply()
@@ -184,6 +200,12 @@ fun ChartsScreen(kb: Kb, persons: List<Person>, entries: List<HealthEntry>, focu
     // One time axis for every chart: the range, or for "all" the extent of what is shown.
     val ts = panels.flatMap { p -> p.series.flatMap { s -> s.points.map { it.t } } }
     val domain = if (span != null) now - span to now else if (ts.isEmpty()) now - DAY to now else ts.min() - DAY to ts.max() + DAY
+    // A window from before the selection changed is brought back inside what is shown now.
+    val view = zoom?.let { fitWindow(it, domain) } ?: domain
+    val zoomed = isZoomed(view, domain)
+    fun setView(next: TimeWindow) {
+        zoom = next.takeIf { isZoomed(it, domain) }
+    }
     val lines = chosenPeople.map { id ->
         ChartLine(id, persons.firstOrNull { it.id == id }?.displayName ?: id, seriesColor(colourSlot(persons, id)))
     }
@@ -233,6 +255,23 @@ fun ChartsScreen(kb: Kb, persons: List<Person>, entries: List<HealthEntry>, focu
                         items(ChartRange.entries) { r ->
                             FilterChip(selected = range == r, onClick = { save(r = r) }, label = { Text(t("charts.range.${r.id}")) })
                         }
+                        item {
+                            AssistChip(
+                                onClick = { setView(zoomWindow(view, domain, 2.0)) },
+                                enabled = zoomed,
+                                label = { Text("−") },
+                                modifier = Modifier.semantics { contentDescription = t("charts.zoomOut") },
+                            )
+                        }
+                        item {
+                            AssistChip(
+                                onClick = { setView(zoomWindow(view, domain, 0.5)) },
+                                enabled = panels.isNotEmpty() && view.second - view.first > DAY,
+                                label = { Text("+") },
+                                modifier = Modifier.semantics { contentDescription = t("charts.zoomIn") },
+                            )
+                        }
+                        item { AssistChip(onClick = { zoom = null }, enabled = zoomed, label = { Text(t("charts.zoomReset")) }) }
                     }
                 }
                 item(key = "what") {
@@ -255,7 +294,7 @@ fun ChartsScreen(kb: Kb, persons: List<Person>, entries: List<HealthEntry>, focu
                     val shown = lines.filter { l -> panel.series.any { it.personId == l.personId } }
                     // Whose reference is drawn: the first child with growth curves, else anyone with a range.
                     val candidates = if (refs && hasReference(kb, panel.key)) shown.mapNotNull { l ->
-                        persons.firstOrNull { it.id == l.personId }?.let { who -> who to referenceFor(kb, panel.key, who, domain.first.toDouble(), domain.second.toDouble()) }
+                        persons.firstOrNull { it.id == l.personId }?.let { who -> who to referenceFor(kb, panel.key, who, view.first.toDouble(), view.second.toDouble()) }
                     } else emptyList()
                     val pickedRef = candidates.minByOrNull { (_, r) -> if (r.reference?.growth == true) 0 else if (r.reference != null) 1 else if (r.missing != null) 2 else 3 }
                     val reference = pickedRef?.second?.reference
@@ -268,7 +307,7 @@ fun ChartsScreen(kb: Kb, persons: List<Person>, entries: List<HealthEntry>, focu
                         else -> t("charts.refRange", "name" to whose, "label" to if (reference.label.isEmpty()) "" else " (${t("charts.ref.${reference.label}")})")
                     }
                     Box(Modifier.padding(horizontal = 16.dp)) {
-                        TimeChart(panel, metricLabel(panel.source, t), shown, domain, reference, note) { personId, pt ->
+                        TimeChart(panel, metricLabel(panel.source, t), shown, view, domain, { setView(it) }, reference, note) { personId, pt ->
                             persons.firstOrNull { it.id == personId }?.takeIf { refs }?.let { percentileOf(kb, panel.key, it, pt.t.toDouble(), pt.value) }
                         }
                     }
@@ -330,8 +369,12 @@ private fun formatNumber(v: Double, locale: Locale): String =
 
 /**
  * One metric over time (TimeChart.tsx): a 2dp line and ringed markers per person, reference curves
- * or ranges shaded underneath, and under the chart the reading at the chosen time: the latest
- * until a tap or a drag across the chart picks another.
+ * or ranges shaded underneath, and under the chart the reading at the chosen time: the latest in
+ * view until a tap or a drag across the chart picks another.
+ *
+ * [domain] is the part of [full] in view. Two fingers ask for another through [onView]: spreading
+ * or pinching zooms around them, moving them together moves the window; a double tap shows
+ * everything again.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -339,7 +382,9 @@ private fun TimeChart(
     panel: Panel,
     title: String,
     lines: List<ChartLine>,
-    domain: Pair<Long, Long>,
+    domain: TimeWindow,
+    full: TimeWindow,
+    onView: (TimeWindow) -> Unit,
     reference: Reference?,
     note: String?,
     percentile: (String, Point) -> Double?,
@@ -349,14 +394,22 @@ private fun TimeChart(
     val zone = remember { ZoneId.systemDefault() }
     val byPerson = lines.associateBy { it.personId }
     val series = panel.series.filter { it.personId in byPerson }
-    val times = remember(series) { series.flatMap { s -> s.points.map { it.t } }.distinct().sorted() }
-    if (times.isEmpty()) return
-    var picked by remember(times) { mutableStateOf<Long?>(null) }
-    val at = picked ?: times.last()
+    val all = remember(series) { series.flatMap { s -> s.points.map { it.t } }.distinct().sorted() }
+    if (all.isEmpty()) return
     val (x0, x1) = domain
+    // What a tap can pick: the readings in view, or the nearest one when there is none.
+    val times = all.filter { it in x0..x1 }.ifEmpty { listOf(all.minBy { abs(it - (x0 + x1) / 2) }) }
+    var chosen by remember(all) { mutableStateOf<Long?>(null) }
+    // A reading picked before the window moved off it is no longer picked.
+    val picked = chosen?.takeIf { it in x0..x1 }
+    val at = picked ?: times.last()
+    // The pinch outlives the windows it asks for, so it reads the newest.
+    val window by rememberUpdatedState(domain)
+    val whole by rememberUpdatedState(full)
+    val ask by rememberUpdatedState(onView)
 
     val refPoints: List<Pt> = reference?.let { r -> r.bands.flatMap { it.lower + it.upper } + r.lines.flatMap { it.points } }.orEmpty()
-    val (lo, hi) = valueRange(series.flatMap { s -> s.points.map { it.value } } + refPoints.filter { it.t >= x0 && it.t <= x1 }.map { it.v })
+    val (lo, hi) = valueRange(series.flatMap { s -> pointsInView(s.points, domain).map { it.value } } + refPoints.filter { it.t >= x0 && it.t <= x1 }.map { it.v })
     val yTicks = niceTicks(lo, hi, 4).filter { it in lo..hi }
     val xTicks = remember(x0, x1) { dateTicks(x0, x1, 4, zone) }
     val long = x1 - x0 > 400 * DAY
@@ -407,16 +460,35 @@ private fun TimeChart(
                         val w = size.width - left - 12.dp.toPx()
                         fun pick(px: Float) {
                             val time = x0 + ((px - left) / w * (x1 - x0)).toLong()
-                            picked = times.minBy { abs(it - time) }
+                            chosen = times.minBy { abs(it - time) }
                         }
-                        detectTapGestures { pick(it.x) }
+                        detectTapGestures(onDoubleTap = { ask(whole) }) { pick(it.x) }
                     }
                     .pointerInput(times, x0, x1) {
                         val left = 44.dp.toPx()
                         val w = size.width - left - 12.dp.toPx()
                         detectHorizontalDragGestures { change, _ ->
                             val time = x0 + ((change.position.x - left) / w * (x1 - x0)).toLong()
-                            picked = times.minBy { abs(it - time) }
+                            chosen = times.minBy { abs(it - time) }
+                        }
+                    }
+                    // Last, so two fingers are taken before the drag above or the list's scroll sees them.
+                    .pointerInput(Unit) {
+                        val left = 44.dp.toPx()
+                        val w = size.width - left - 12.dp.toPx()
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            do {
+                                val event = awaitPointerEvent()
+                                if (event.changes.count { it.pressed } > 1) {
+                                    val (from, to) = window
+                                    val under = from + ((event.calculateCentroid(useCurrent = false).x - left) / w * (to - from)).toLong()
+                                    val spread = zoomWindow(window, whole, 1.0 / event.calculateZoom(), under)
+                                    val moved = (-event.calculatePan().x / w * (spread.second - spread.first)).toLong()
+                                    ask(panWindow(spread, whole, moved))
+                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                }
+                            } while (event.changes.any { it.pressed })
                         }
                     },
             ) {
@@ -466,14 +538,17 @@ private fun TimeChart(
                 }
                 for (s in series) {
                     val colour = byPerson.getValue(s.personId).colour
-                    if (s.points.size > 1) {
-                        drawPath(
-                            path(s.points.map { Pt(it.t.toDouble(), it.value) }),
-                            colour,
-                            style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                        )
+                    val drawn = pointsInView(s.points, domain)
+                    if (drawn.size > 1) {
+                        clipRect(left, top, left + w, top + h) {
+                            drawPath(
+                                path(drawn.map { Pt(it.t.toDouble(), it.value) }),
+                                colour,
+                                style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                            )
+                        }
                     }
-                    for (p in s.points) {
+                    for (p in drawn.filter { it.t in x0..x1 }) {
                         val centre = Offset(x(p.t.toDouble()), y(p.value))
                         val r = if (picked == p.t) 5.5.dp.toPx() else 4.dp.toPx()
                         drawCircle(card, r + 1.dp.toPx(), centre)

@@ -178,6 +178,11 @@ of a symptom that has ratings (`entryMetricKeys`).
   the reading at one time: the latest, until a tap on the chart (on Android also a drag across it)
   picks another, which the chart marks with a dashed line. That text is also what a screen reader
   is given.
+- **Zoom**, as on the web (`charts/zoom.ts`, ported as `Zoom.kt` and `ChartZoom.swift`): every
+  chart shows the same part of the time range. Two fingers on a chart zoom around themselves and,
+  moved together, move the window; a double tap shows everything again; the −, + and "Show all"
+  chips next to the time range do the same without a gesture. One finger still scrolls the page.
+  The value axis follows the readings in view, and a window is never shorter than a day.
 - **Reference values** as on the web (`charts/reference.ts`): WHO growth curves for a child's
   weight, height, BMI and head circumference with the reading's percentile, and the curated
   ranges. The curves need the birth date, which the phones read but only the web sets (the phones

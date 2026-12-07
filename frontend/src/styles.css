@@ -281,6 +281,9 @@ ul.picklist li > button, ul.picklist li > .small { flex: none; min-width: 5.5rem
 /* ---- Charts -------------------------------------------------------------------------------- */
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; overflow: visible; }
+/* The page scrolls up and down over a chart; sideways drags and pinches are the chart's (zoom). */
+.chart .plot { touch-action: pan-y; }
+.chart .plot.zoomed { cursor: grab; }
 .chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chart .grid line { stroke: var(--line); }
 .chart .axis text, .chart .label { fill: var(--muted); font-size: 11px; }

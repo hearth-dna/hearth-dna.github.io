@@ -37,5 +37,8 @@
   "charts.ref.high": "high",
   "charts.ref.fever": "fever",
   "charts.ref.fasting": "fasting",
-  "charts.overTime": "Chart over time"
+  "charts.overTime": "Chart over time",
+  "charts.zoomIn": "Zoom in",
+  "charts.zoomOut": "Zoom out",
+  "charts.zoomReset": "Show all"
 }
