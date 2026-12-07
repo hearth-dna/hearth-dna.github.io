@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { Pt, Reference } from '../charts/reference'
 import { niceTicks, type Panel, type Point } from '../charts/series'
+import { isZoomed, panWindow, pointsInView, type TimeWindow, zoomWindow } from '../charts/zoom'
 import { formatValue } from '../health/log'
 import { useI18n, useT } from '../i18n/context'
 
@@ -40,12 +41,18 @@ function dateTicks(from: number, to: number): number[] {
  * 2px lines, 8px markers with a surface ring, a ring around out-of-range readings, the printed
  * reference range as a band when every reading shares it, direct labels at the line ends for up
  * to four people, a crosshair tooltip (pointer or arrow keys), and a table view of the same data.
+ *
+ * `domain` is the part of `full` in view. Zooming asks for another through `onView`: pinch or
+ * Ctrl+wheel around the pointer, + and − on the keyboard; a mouse drag, a two-finger drag or a
+ * sideways wheel moves it; a double click or 0 shows everything again.
  */
 export function TimeChart({
   panel,
   series,
   title,
   domain,
+  full,
+  onView,
   reference,
   note,
   percentile,
@@ -54,7 +61,10 @@ export function TimeChart({
   panel: Panel
   series: ChartSeries[]
   title: string
-  domain: [number, number]
+  domain: TimeWindow
+  /** The whole time range `domain` is a part of. */
+  full: TimeWindow
+  onView: (view: TimeWindow) => void
   /** Reference curves or ranges for one person, drawn under the readings. */
   reference?: Reference | null
   /** One line under the title: what the reference is, or why there is none. */
@@ -67,8 +77,11 @@ export function TimeChart({
   const t = useT()
   const { lang } = useI18n()
   const box = useRef<HTMLDivElement>(null)
+  const plot = useRef<HTMLDivElement>(null)
+  /** Where each pressed pointer is (clientX), for dragging and pinching. */
+  const pointers = useRef(new Map<number, number>())
   const [width, setWidth] = useState(640)
-  const [hover, setHover] = useState<number | null>(null)
+  const [picked, setHover] = useState<number | null>(null)
   const [table, setTable] = useState(false)
 
   useEffect(() => {
@@ -84,7 +97,9 @@ export function TimeChart({
   const labelled = lines.length <= 4
   const right = labelled ? 96 : 12
   const [x0, x1] = domain
-  const values = lines.flatMap((s) => s.points.map((p) => p.value))
+  // A reading picked before the window moved off it is no longer picked.
+  const hover = picked !== null && picked >= x0 && picked <= x1 ? picked : null
+  const values = lines.flatMap((s) => pointsInView(s.points, domain).map((p) => p.value))
   const bandValues = [panel.band?.low, panel.band?.high].filter((v): v is number => v != null)
   const refPoints: Pt[] = reference
     ? [
@@ -117,14 +132,53 @@ export function TimeChart({
     () => [...new Set(lines.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b),
     [lines],
   )
+  const inView = times.filter((at) => at >= x0 && at <= x1)
   const nearest = (s: { points: Point[] }, at: number) =>
     s.points.reduce((a, b) => (Math.abs(b.t - at) < Math.abs(a.t - at) ? b : a))
-  const snap = (at: number) => times.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a), times[0])
+  const snap = (at: number) =>
+    inView.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a), inView[0])
 
-  // Direct labels at each line's last reading, nudged apart so they never overlap.
+  const timeAt = (clientX: number) => {
+    const left = plot.current?.getBoundingClientRect().left ?? 0
+    return x0 + ((clientX - left - M.left) / w) * (x1 - x0)
+  }
+  const zoomed = isZoomed(domain, full)
+  const zoom = (factor: number, anchor?: number) => onView(zoomWindow(domain, full, factor, anchor))
+  const panPx = (dx: number) => onView(panWindow(domain, full, (-dx / w) * (x1 - x0)))
+
+  // React listens to the wheel passively, and zooming has to keep the page from scrolling.
+  const wheel = useRef<(e: WheelEvent) => void>(() => {})
+  wheel.current = (e) => {
+    const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY)
+    // A trackpad pinch arrives as a wheel with Ctrl held.
+    if (e.ctrlKey || e.metaKey) zoom(Math.exp(e.deltaY * 0.01), timeAt(e.clientX))
+    else if (sideways && zoomed) panPx(-e.deltaX)
+    else return
+    e.preventDefault()
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the plot is replaced by the table and back
+  useEffect(() => {
+    const el = plot.current
+    if (!el) return
+    const on = (e: WheelEvent) => wheel.current(e)
+    el.addEventListener('wheel', on, { passive: false })
+    return () => el.removeEventListener('wheel', on)
+  }, [table])
+
+  // Direct labels where each line ends in the plot (its last reading, or where it runs off the
+  // right edge), nudged apart so they never overlap. A line with nothing in view has none.
   const labels = labelled
     ? lines
-        .map((s) => ({ s, y: y(s.points[s.points.length - 1].value) }))
+        .flatMap((s) => {
+          const i = s.points.findLastIndex((p) => p.t <= x1)
+          const last = s.points[i]
+          const next = s.points[i + 1]
+          if (!last || (last.t < x0 && !next)) return []
+          const end = next
+            ? last.value + ((next.value - last.value) * (x1 - last.t)) / (next.t - last.t)
+            : last.value
+          return [{ s, y: Math.min(M.top + h, Math.max(M.top, y(end))) }]
+        })
         .sort((a, b) => a.y - b.y)
         .reduce<{ s: (typeof lines)[number]; y: number }[]>((out, l) => {
           const prev = out[out.length - 1]
@@ -208,32 +262,65 @@ export function TimeChart({
           <div
             // A slider over the readings: arrow keys move the crosshair and the value is read out.
             role="slider"
-            aria-label={t('charts.aria', { title, n: times.length })}
+            ref={plot}
+            className={zoomed ? 'plot zoomed' : 'plot'}
+            aria-label={t('charts.aria', { title, n: inView.length })}
             aria-valuemin={0}
-            aria-valuemax={Math.max(0, times.length - 1)}
-            aria-valuenow={hover === null ? 0 : times.indexOf(hover)}
+            aria-valuemax={Math.max(0, inView.length - 1)}
+            aria-valuenow={hover === null ? 0 : inView.indexOf(hover)}
             aria-valuetext={hover === null ? t('charts.ariaHint') : spoken(hover)}
             tabIndex={0}
-            onPointerMove={(e) => {
-              const r = e.currentTarget.getBoundingClientRect()
-              const at = x0 + ((e.clientX - r.left - M.left) / w) * (x1 - x0)
-              setHover(times.length ? snap(at) : null)
+            onPointerDown={(e) => {
+              if (e.pointerType === 'mouse' && e.button !== 0) return
+              e.currentTarget.setPointerCapture(e.pointerId)
+              pointers.current.set(e.pointerId, e.clientX)
             }}
+            onPointerMove={(e) => {
+              const down = pointers.current
+              const was = down.get(e.pointerId)
+              if (was === undefined || (down.size === 1 && e.pointerType === 'touch')) {
+                // No button held, or one finger: the crosshair follows.
+                setHover(inView.length ? snap(timeAt(e.clientX)) : null)
+                return
+              }
+              const before = [...down.values()]
+              down.set(e.pointerId, e.clientX)
+              const after = [...down.values()]
+              const mid = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+              const spread = (xs: number[]) => Math.max(...xs) - Math.min(...xs)
+              setHover(null)
+              // Two fingers: the time under them stays under them as they spread and move.
+              const pinched =
+                down.size > 1 && spread(before) > 0 && spread(after) > 0
+                  ? zoomWindow(domain, full, spread(before) / spread(after), timeAt(mid(before)))
+                  : domain
+              const dt = ((mid(before) - mid(after)) / w) * (pinched[1] - pinched[0])
+              onView(panWindow(pinched, full, dt))
+            }}
+            onPointerUp={(e) => pointers.current.delete(e.pointerId)}
+            onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
             onPointerLeave={() => setHover(null)}
             onBlur={() => setHover(null)}
+            onDoubleClick={() => onView(full)}
             onKeyDown={(e) => {
+              if (e.key === '+' || e.key === '=') return zoom(0.5, hover ?? undefined)
+              if (e.key === '-') return zoom(2, hover ?? undefined)
+              if (e.key === '0') return onView(full)
               if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
               e.preventDefault()
-              const i = hover === null ? (e.key === 'ArrowLeft' ? times.length : -1) : times.indexOf(hover)
-              setHover(times[Math.min(times.length - 1, Math.max(0, i + (e.key === 'ArrowLeft' ? -1 : 1)))])
+              const i = hover === null ? (e.key === 'ArrowLeft' ? inView.length : -1) : inView.indexOf(hover)
+              setHover(
+                inView[Math.min(inView.length - 1, Math.max(0, i + (e.key === 'ArrowLeft' ? -1 : 1)))] ??
+                  null,
+              )
             }}
           >
             <svg height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} aria-hidden="true">
+              <clipPath id={`clip-${panel.key}`}>
+                <rect x={M.left} y={M.top} width={w} height={h} />
+              </clipPath>
               {reference && (
                 <g className="ref">
-                  <clipPath id={`clip-${panel.key}`}>
-                    <rect x={M.left} y={M.top} width={w} height={h} />
-                  </clipPath>
                   <g clipPath={`url(#clip-${panel.key})`}>
                     {reference.bands.map((b, i) => (
                       <path
@@ -318,6 +405,7 @@ export function TimeChart({
                   <g key={s.personId}>
                     {s.points.length > 1 && (
                       <polyline
+                        clipPath={`url(#clip-${panel.key})`}
                         fill="none"
                         stroke={colour}
                         strokeWidth={2}
@@ -326,28 +414,30 @@ export function TimeChart({
                         points={s.points.map((p) => `${x(p.t)},${y(p.value)}`).join(' ')}
                       />
                     )}
-                    {s.points.map((p) => (
-                      <g key={p.entry.id + p.value}>
-                        {p.entry.flag && (
+                    {s.points
+                      .filter((p) => p.t >= x0 && p.t <= x1)
+                      .map((p) => (
+                        <g key={p.entry.id + p.value}>
+                          {p.entry.flag && (
+                            <circle
+                              cx={x(p.t)}
+                              cy={y(p.value)}
+                              r={7.5}
+                              fill="none"
+                              stroke="var(--fg)"
+                              strokeWidth={1.5}
+                            />
+                          )}
                           <circle
                             cx={x(p.t)}
                             cy={y(p.value)}
-                            r={7.5}
-                            fill="none"
-                            stroke="var(--fg)"
-                            strokeWidth={1.5}
+                            r={hover === p.t ? 5.5 : 4}
+                            fill={colour}
+                            stroke="var(--card)"
+                            strokeWidth={2}
                           />
-                        )}
-                        <circle
-                          cx={x(p.t)}
-                          cy={y(p.value)}
-                          r={hover === p.t ? 5.5 : 4}
-                          fill={colour}
-                          stroke="var(--card)"
-                          strokeWidth={2}
-                        />
-                      </g>
-                    ))}
+                        </g>
+                      ))}
                   </g>
                 )
               })}

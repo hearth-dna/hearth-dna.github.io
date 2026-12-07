@@ -282,6 +282,11 @@ kb fields at tier 0, so the user gets a decision frame even without any LLM.
   printed reference range is a band when every reading shares it. Pure grouping and conversion in
   `charts/series.ts`; hand-drawn SVG in `components/TimeChart.tsx` with a crosshair tooltip, arrow
   keys (a slider over the readings) and a table view.
+- **Charts: zoom.** Every panel shows the same part of the time range, zoomed and moved together
+  (`charts/zoom.ts`, pure): pinch or Ctrl+wheel zooms around the pointer, a mouse drag, a
+  two-finger drag or a sideways wheel moves the window, a double click shows everything again;
+  −, + and "Show all" buttons and the +, − and 0 keys do the same. The value axis follows the
+  readings in view; a window is never shorter than a day; picking another time range resets it.
 - **Charts: reference values.** A "Reference values" switch draws, under one person's readings:
   the WHO growth curves for a child's weight, length/height, BMI and head circumference (P3–P97,
   P15–P85 and the median, from WHO's LMS tables, `kb/reviewed/growth/who.json`; they need the

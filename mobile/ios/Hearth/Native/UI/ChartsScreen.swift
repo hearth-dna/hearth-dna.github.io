@@ -78,7 +78,7 @@ private func chartDate(_ ms: Double, _ style: Date.FormatStyle) -> String {
 
 /// Charts (ChartsPage.tsx), over the Health tab: pick people, a time range and metrics, and see
 /// each metric over time. One chart per metric, one line per person in that person's fixed colour,
-/// every chart on the same time range. Opened from an entry it starts on that entry's metrics for
+/// every chart on the same time range, zoomed and moved together. Opened from an entry it starts on that entry's metrics for
 /// its person, over all time, and leaves the remembered selection as it was.
 struct ChartsScreen: View {
     let kb: Kb
@@ -92,6 +92,8 @@ struct ChartsScreen: View {
     @State private var range: ChartRange
     @State private var refs: Bool
     @State private var picking = false
+    /// The part of the time range every chart is zoomed to; nil shows all of it.
+    @State private var zoom: ChartWindow?
     /// When the screen opened: the end of every fixed time range.
     @State private var now = Date().timeIntervalSince1970 * 1000
 
@@ -117,8 +119,9 @@ struct ChartsScreen: View {
         var chosenPeople: [String] = []
         var chosenMetrics: [String] = []
         var panels: [ChartPanel] = []
-        var from = 0.0
-        var to = 0.0
+        /// The whole time range, and the part of it in view.
+        var full = ChartWindow(from: 0, to: 0)
+        var view = ChartWindow(from: 0, to: 0)
     }
 
     private func model() -> Model {
@@ -137,13 +140,17 @@ struct ChartsScreen: View {
         // One time axis for every chart: the range, or for "all" the extent of what is shown.
         let ts = m.panels.flatMap { $0.series.flatMap { $0.points.map(\.t) } }
         if let span {
-            m.from = now - span
-            m.to = now
+            m.full = ChartWindow(from: now - span, to: now)
         } else {
-            m.from = (ts.min() ?? now) - ChartSeries.day
-            m.to = (ts.max() ?? now) + ChartSeries.day
+            m.full = ChartWindow(from: (ts.min() ?? now) - ChartSeries.day, to: (ts.max() ?? now) + ChartSeries.day)
         }
+        // A window from before the selection changed is brought back inside what is shown now.
+        m.view = zoom.map { ChartZoom.fit($0, m.full) } ?? m.full
         return m
+    }
+
+    private func setView(_ next: ChartWindow, _ m: Model) {
+        zoom = ChartZoom.isZoomed(next, m.full) ? next : nil
     }
 
     private func save(_ m: Model, people: [String]? = nil, metrics: [String]? = nil, range: ChartRange? = nil, refs: Bool? = nil) {
@@ -153,6 +160,7 @@ struct ChartsScreen: View {
         )
         self.people = next.people
         self.metrics = next.metrics
+        if next.range != self.range { zoom = nil }
         self.range = next.range
         self.refs = next.refs
         if focus.metrics.isEmpty { next.store() }
@@ -240,6 +248,15 @@ struct ChartsScreen: View {
                 ForEach(ChartRange.allCases, id: \.self) { r in
                     Chip(label: t("charts.range.\(r.rawValue)"), selected: range == r) { save(m, range: r) }
                 }
+                let zoomed = ChartZoom.isZoomed(m.view, m.full)
+                Chip(label: "−", selected: false) { setView(ChartZoom.zoom(m.view, m.full, 2), m) }
+                    .accessibilityLabel(t("charts.zoomOut"))
+                    .disabled(!zoomed)
+                Chip(label: "+", selected: false) { setView(ChartZoom.zoom(m.view, m.full, 0.5), m) }
+                    .accessibilityLabel(t("charts.zoomIn"))
+                    .disabled(m.panels.isEmpty || m.view.span <= ChartSeries.day)
+                Chip(label: t("charts.zoomReset"), selected: false) { zoom = nil }
+                    .disabled(!zoomed)
             }
             .padding(.horizontal)
         }
@@ -262,7 +279,7 @@ struct ChartsScreen: View {
         if refs && ChartRef.hasReference(kb, panel.key) {
             for l in shown {
                 guard let who = persons.first(where: { $0.id == l.personId }) else { continue }
-                let r = ChartRef.referenceFor(kb, panel.key, who, m.from, m.to)
+                let r = ChartRef.referenceFor(kb, panel.key, who, m.view.from, m.view.to)
                 let rank = r.reference?.growth == true ? 0 : r.reference != nil ? 1 : r.missing != nil ? 2 : 3
                 if best == nil || rank < (best?.rank ?? 0) { best = (who, r.reference, r.missing, rank) }
             }
@@ -289,8 +306,10 @@ struct ChartsScreen: View {
             panel: panel,
             title: metricLabel(panel.source),
             lines: shown,
-            from: m.from,
-            to: m.to,
+            from: m.view.from,
+            to: m.view.to,
+            full: m.full,
+            onView: { setView($0, m) },
             reference: best?.reference,
             note: note,
             percentile: { personId, point in
@@ -371,13 +390,19 @@ private struct MetricPickerSheet: View {
 
 /// One metric over time (TimeChart.tsx): a 2pt line and ringed markers per person, reference
 /// curves or ranges shaded underneath, and under the chart the reading at the chosen time: the
-/// latest until a tap on the chart picks another.
+/// latest in view until a tap on the chart picks another.
+///
+/// `from`–`to` is the part of `full` in view. Two fingers ask for another through `onView`:
+/// spreading or pinching zooms around them, moving them together moves the window; a double tap
+/// shows everything again.
 struct TimeChartView: View {
     let panel: ChartPanel
     let title: String
     let lines: [ChartLine]
     let from: Double
     let to: Double
+    let full: ChartWindow
+    let onView: (ChartWindow) -> Void
     let reference: ChartReference?
     let note: String?
     /// A reading's growth percentile, for the readout.
@@ -420,10 +445,16 @@ struct TimeChartView: View {
 
     private func drawn() -> Drawn? {
         let series = panel.series.filter { s in lines.contains { $0.personId == s.personId } }
-        let times = Array(Set(series.flatMap { $0.points.map(\.t) })).sorted()
+        let all = Array(Set(series.flatMap { $0.points.map(\.t) })).sorted()
+        // What a tap can pick: the readings in view, or the nearest one when there is none.
+        var times = all.filter { $0 >= from && $0 <= to }
+        if times.isEmpty, let nearest = all.min(by: { abs($0 - (from + to) / 2) < abs($1 - (from + to) / 2) }) {
+            times = [nearest]
+        }
         guard let latest = times.last else { return nil }
         let at = picked.flatMap { times.contains($0) ? $0 : nil } ?? latest
-        var values = series.flatMap { $0.points.map(\.value) }
+        let view = ChartWindow(from: from, to: to)
+        var values = series.flatMap { ChartZoom.pointsInView($0.points, view).map(\.value) }
         if let reference {
             let points = reference.bands.flatMap { $0.lower + $0.upper } + reference.lines.flatMap(\.points)
             values += points.filter { $0.t >= from && $0.t <= to }.map(\.v)
@@ -460,15 +491,16 @@ struct TimeChartView: View {
             if let note {
                 Text(note).font(.caption).foregroundStyle(.secondary)
             }
-            GeometryReader { geo in
-                Canvas { context, size in
-                    draw(d, &context, size)
-                }
-                .contentShape(Rectangle())
-                .gesture(SpatialTapGesture().onEnded { tap in
-                    pick(tap.location.x, width: geo.size.width, d)
-                })
+            Canvas { context, size in
+                draw(d, &context, size)
             }
+            .overlay(
+                ChartTouches(
+                    onTap: { x, width in pick(x, width: width, d) },
+                    onDoubleTap: { onView(full) },
+                    onPinch: { scale, before, after, width in pinch(scale, before, after, width: width) }
+                )
+            )
             .frame(height: TimeChartView.height)
             .accessibilityElement()
             .accessibilityLabel(spoken)
@@ -494,6 +526,17 @@ struct TimeChartView: View {
         guard w > 0 else { return }
         let time = from + Double((px - TimeChartView.left) / w) * (to - from)
         picked = d.times.min { abs($0 - time) < abs($1 - time) }
+    }
+
+    /// Two fingers that spread by `scale` while their middle went from `before` to `after`: the
+    /// time under them stays under them.
+    private func pinch(_ scale: CGFloat, _ before: CGFloat, _ after: CGFloat, width: CGFloat) {
+        let w = width - TimeChartView.left - TimeChartView.right
+        guard w > 0, scale > 0 else { return }
+        let view = ChartWindow(from: from, to: to)
+        let under = from + Double((before - TimeChartView.left) / w) * view.span
+        let spread = ChartZoom.zoom(view, full, Double(1 / scale), anchor: under)
+        onView(ChartZoom.pan(spread, full, Double((before - after) / w) * spread.span))
     }
 
     private func draw(_ d: Drawn, _ context: inout GraphicsContext, _ size: CGSize) {
@@ -563,22 +606,25 @@ struct TimeChartView: View {
         for v in ChartSeries.dateTicks(from, to, 4) {
             context.draw(label(chartDate(v, tickStyle)), at: CGPoint(x: x(v), y: size.height), anchor: .bottom)
         }
-        if let picked, d.times.contains(picked) {
+        if let picked, d.times.contains(picked), picked >= from, picked <= to {
             var cross = Path()
             cross.move(to: CGPoint(x: x(picked), y: top))
             cross.addLine(to: CGPoint(x: x(picked), y: top + h))
             context.stroke(cross, with: .color(muted), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
         }
+        var plot = context
+        plot.clip(to: Path(CGRect(x: left, y: top, width: w, height: h)))
         for s in d.series {
             let colour = lines.first { $0.personId == s.personId }?.colour ?? muted
-            if s.points.count > 1 {
-                context.stroke(
-                    path(s.points.map { RefPoint(t: $0.t, v: $0.value) }),
+            let drawn = ChartZoom.pointsInView(s.points, ChartWindow(from: from, to: to))
+            if drawn.count > 1 {
+                plot.stroke(
+                    path(drawn.map { RefPoint(t: $0.t, v: $0.value) }),
                     with: .color(colour),
                     style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
                 )
             }
-            for p in s.points {
+            for p in drawn where p.t >= from && p.t <= to {
                 let r: CGFloat = picked == p.t ? 5.5 : 4
                 let c = CGPoint(x: x(p.t), y: y(p.value))
                 func dot(_ radius: CGFloat) -> Path {
@@ -587,6 +633,62 @@ struct TimeChartView: View {
                 context.fill(dot(r + 1), with: .color(card))
                 context.fill(dot(r), with: .color(colour))
             }
+        }
+    }
+}
+
+/// The chart's touches, taken by UIKit so the page under it still scrolls with one finger: a tap
+/// (x, width), a double tap, and two fingers (how far they spread since the last report, where
+/// their middle was and is, width).
+private struct ChartTouches: UIViewRepresentable {
+    let onTap: (CGFloat, CGFloat) -> Void
+    let onDoubleTap: () -> Void
+    let onPinch: (CGFloat, CGFloat, CGFloat, CGFloat) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        let double = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTapped))
+        double.numberOfTapsRequired = 2
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+        tap.require(toFail: double)
+        let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinched(_:)))
+        for recogniser in [double, tap, pinch] { view.addGestureRecognizer(recogniser) }
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        context.coordinator.touches = self
+    }
+
+    final class Coordinator: NSObject {
+        var touches: ChartTouches
+        /// Where the middle of the two fingers was at the last report.
+        private var middle: CGFloat = 0
+
+        init(_ touches: ChartTouches) {
+            self.touches = touches
+        }
+
+        @objc func tapped(_ tap: UITapGestureRecognizer) {
+            guard let view = tap.view else { return }
+            touches.onTap(tap.location(in: view).x, view.bounds.width)
+        }
+
+        @objc func doubleTapped() {
+            touches.onDoubleTap()
+        }
+
+        @objc func pinched(_ pinch: UIPinchGestureRecognizer) {
+            guard let view = pinch.view, pinch.numberOfTouches > 1 else { return }
+            let x = pinch.location(in: view).x
+            if pinch.state == .changed {
+                touches.onPinch(pinch.scale, middle, x, view.bounds.width)
+            }
+            // Each report is measured from the one before.
+            middle = x
+            pinch.scale = 1
         }
     }
 }

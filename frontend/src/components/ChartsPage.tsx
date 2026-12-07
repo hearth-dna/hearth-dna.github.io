@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../app/context'
 import { hasReference, percentileOf, referenceFor } from '../charts/reference'
 import { availableMetrics, buildPanels, colourSlot, type Metric, type MetricSource } from '../charts/series'
+import { fitWindow, isZoomed, type TimeWindow, zoomWindow } from '../charts/zoom'
 import { listFamilyHealthLog } from '../db/repo'
 import { findPreset } from '../health/presets'
 import { type Translate, useI18n, useT } from '../i18n/context'
@@ -53,7 +54,7 @@ export function metricLabel(kb: Kb, s: MetricSource, t: Translate, lang: string)
 /**
  * Charts: pick metrics and people, see each metric over time. One panel per metric (different
  * units never share an axis), one line per person in that person's fixed colour, all panels on
- * the same time range so they line up. Opened from a health-log entry it starts on that entry's
+ * the same time range so they line up, and zoomed and moved together. Opened from a health-log entry it starts on that entry's
  * `metrics` for its `person`, over all time, and leaves the saved selection as it was.
  */
 export function ChartsPage({ person, metrics: focus }: { person: string; metrics: string[] }) {
@@ -73,6 +74,8 @@ export function ChartsPage({ person, metrics: focus }: { person: string; metrics
   /** Whose reference a panel with several people shows, by panel key. */
   const [refPerson, setRefPerson] = useState<Record<string, string>>({})
   const [query, setQuery] = useState('')
+  /** The part of the time range every panel is zoomed to; null shows all of it. */
+  const [zoom, setZoom] = useState<TimeWindow | null>(null)
 
   useEffect(() => {
     listFamilyHealthLog(db).then(setEntries)
@@ -110,6 +113,10 @@ export function ChartsPage({ person, metrics: focus }: { person: string; metrics
   const ts = panels.flatMap((p) => p.series.flatMap((s) => s.points.map((x) => x.t)))
   const domain: [number, number] =
     span === null ? [Math.min(...ts) - DAY, Math.max(...ts) + DAY] : [now - span, now]
+  // A window from before the selection changed is brought back inside what is shown now.
+  const view = zoom && panels.length ? fitWindow(zoom, domain) : domain
+  const zoomed = isZoomed(view, domain)
+  const setView = (next: TimeWindow) => setZoom(isZoomed(next, domain) ? next : null)
 
   const label = (m: Pick<Metric, 'source'>) => metricLabel(kb, m.source, t, lang)
   const series = chosenPeople.map((id) => ({
@@ -124,6 +131,7 @@ export function ChartsPage({ person, metrics: focus }: { person: string; metrics
     setPeople(all.people)
     setMetrics(all.metrics)
     setRange(all.range)
+    if (next.range) setZoom(null)
     setRefs(all.refs)
     if (focused) return
     try {
@@ -204,16 +212,45 @@ export function ChartsPage({ person, metrics: focus }: { person: string; metrics
             <input type="checkbox" checked={refs} onChange={(e) => save({ refs: e.target.checked })} />
             <span>{t('charts.showReference')}</span>
           </label>
-          <label className="field">
-            {t('charts.range')}
-            <select value={range} onChange={(e) => save({ range: e.target.value as Range })}>
-              {(Object.keys(RANGES) as Range[]).map((r) => (
-                <option key={r} value={r}>
-                  {t(`charts.range.${r}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="field">
+            <label htmlFor="charts-range">{t('charts.range')}</label>
+            <div className="row inline">
+              <select
+                id="charts-range"
+                value={range}
+                onChange={(e) => save({ range: e.target.value as Range })}
+              >
+                {(Object.keys(RANGES) as Range[]).map((r) => (
+                  <option key={r} value={r}>
+                    {t(`charts.range.${r}`)}
+                  </option>
+                ))}
+              </select>
+              <div className="segmented">
+                <button
+                  type="button"
+                  aria-label={t('charts.zoomOut')}
+                  title={t('charts.zoomOut')}
+                  disabled={!zoomed}
+                  onClick={() => setView(zoomWindow(view, domain, 2))}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  aria-label={t('charts.zoomIn')}
+                  title={t('charts.zoomIn')}
+                  disabled={!panels.length || view[1] - view[0] <= DAY}
+                  onClick={() => setView(zoomWindow(view, domain, 0.5))}
+                >
+                  +
+                </button>
+                <button type="button" disabled={!zoomed} onClick={() => setZoom(null)}>
+                  {t('charts.zoomReset')}
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       {panels.length === 0 ? (
@@ -226,7 +263,7 @@ export function ChartsPage({ person, metrics: focus }: { person: string; metrics
           const refs_ = withRef
             ? shown.flatMap((s) => {
                 const who = persons.find((x) => x.id === s.personId)
-                return who ? [{ id: s.personId, who, ref: referenceFor(kb, p.key, who, domain) }] : []
+                return who ? [{ id: s.personId, who, ref: referenceFor(kb, p.key, who, view) }] : []
               })
             : []
           const rank = (r: (typeof refs_)[number]) =>
@@ -254,7 +291,9 @@ export function ChartsPage({ person, metrics: focus }: { person: string; metrics
               key={p.key}
               panel={p}
               title={label(p)}
-              domain={domain}
+              domain={view}
+              full={domain}
+              onView={setView}
               series={shown}
               reference={ref?.reference}
               note={note}
