@@ -162,6 +162,8 @@ class Backups {
     } catch {
       this.elsewhere = []
     }
+    // The folder is known before it answers: show it, and that it is being read, from the start.
+    if (this.saved) this.checking(this.name)
     db.onChange(() => this.request())
     // Back in the foreground: another device may have written meanwhile.
     document.addEventListener('visibilitychange', () => {
@@ -186,6 +188,15 @@ class Backups {
     this.status = s
     if (s.state === 'ready') this.failures = 0
     for (const l of this.listeners) l()
+  }
+
+  /**
+   * The folder is about to be read with nothing to show for it yet (at start, or after a failure):
+   * say so, rather than look like no folder was chosen or leave the old error up for the wait.
+   */
+  private checking(name: string): void {
+    if (this.status.state === 'none' || this.status.state === 'error')
+      this.set({ state: 'writing', name, step: 'loading' })
   }
 
   /**
@@ -318,6 +329,7 @@ class Backups {
     if ((await folder.permission(this.saved.place)) !== 'granted')
       return this.set({ state: 'reconnect', name })
     const device = (await getMeta(this.db, 'device')) ?? ''
+    this.checking(name)
     let current: Awaited<ReturnType<typeof folder.currentHeader>>
     try {
       current = await withTimeout(folder.currentHeader(this.dir, this.file), FOLDER_TIMEOUT_MS, name)
@@ -509,11 +521,13 @@ class Backups {
     if (!this.saved) return 'current'
     const name = this.name
     this.busy = true
+    this.checking(name)
     try {
       const device = (await getMeta(this.db, 'device')) ?? ''
-      const current = await folder.currentHeader(this.dir, this.file)
+      // A folder that hangs here would leave `busy` set, and every later sync a silent no-op.
+      const current = await withTimeout(folder.currentHeader(this.dir, this.file), FOLDER_TIMEOUT_MS, name)
       const newer = hasNewer(current, device, this.saved.lastSeen)
-      const shared = await this.sharedNames()
+      const shared = await withTimeout(this.sharedNames(), FOLDER_TIMEOUT_MS, name)
       if (!newer && !shared.length) return 'current'
       this.set({ state: 'writing', name, step: 'loading' })
       if (newer) await this.pull(onProgress)

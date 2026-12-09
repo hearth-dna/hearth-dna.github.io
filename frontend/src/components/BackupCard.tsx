@@ -37,7 +37,8 @@ export function BackupCard() {
   // A finished autosave should be visible too, not only one started from the button.
   const [wasWriting, setWasWriting] = useState(false)
   useEffect(() => {
-    if (writing) setWasWriting(true)
+    // Reading the folder (at start, on a retry) is not a backup; only a write is announced.
+    if (writing) status.step !== 'loading' && setWasWriting(true)
     else if (wasWriting && status.state === 'ready') {
       setWasWriting(false)
       setMsg(t('backupCard.done', { name: status.name, time: status.lastAt ? clock(status.lastAt) : '' }))
