@@ -394,6 +394,9 @@ const HEALTH_INSERT_COLS = [
   'created_at',
 ]
 
+/** What an edit never changes. */
+const HEALTH_FIXED_COLS = ['id', 'person_id', 'created_at']
+
 /** Defaults and normalisation shared by one entry and a batch. */
 function newHealthEntry(e: HealthEntryInput): HealthEntry {
   const entry: HealthEntry = {
@@ -417,6 +420,11 @@ function newHealthEntry(e: HealthEntryInput): HealthEntry {
     details: {},
     ...e,
   }
+  return normalised(entry)
+}
+
+/** The spellings a stored entry keeps, whether it is new or edited. */
+function normalised(entry: HealthEntry): HealthEntry {
   entry.bodyPart = entry.bodyPart.trim().toLowerCase()
   if (!entry.bodyPart) entry.side = ''
   entry.tags = parseTags(formatTags(entry.tags))
@@ -470,6 +478,16 @@ export async function addHealthEntries(db: Database, es: HealthEntryInput[]): Pr
     es.map((e) => healthRow(newHealthEntry(e))),
   )
   return es.length
+}
+
+/** Saves an edited entry over the stored one, whole; its id, person and creation time stay. */
+export async function updateHealthEntry(db: Database, e: HealthEntry): Promise<void> {
+  const cols = HEALTH_INSERT_COLS.filter((c) => !HEALTH_FIXED_COLS.includes(c))
+  const row = healthRow(normalised({ ...e }))
+  await db.exec(`UPDATE health_log SET ${cols.map((c) => `${c}=?`).join(',')} WHERE id=?`, [
+    ...cols.map((c) => row[HEALTH_INSERT_COLS.indexOf(c)]),
+    e.id,
+  ])
 }
 
 /** Replace the conditions an entry is linked to; with the date, the fields edited in place. */

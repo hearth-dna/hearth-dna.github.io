@@ -94,6 +94,24 @@ export function formatValue(
   return e.unit ? `${n} ${e.unit}` : n
 }
 
+/**
+ * An entry after its number was corrected by hand. A lab reading's printed text ('<1') no longer
+ * stands for it and its high/low flag follows the reference range again; the same number changes
+ * nothing.
+ */
+export function withValue(e: HealthEntry, value: number | null): HealthEntry {
+  if (value === e.value) return e
+  const flag =
+    value === null
+      ? ''
+      : e.refLow !== null && value < e.refLow
+        ? 'L'
+        : e.refHigh !== null && value > e.refHigh
+          ? 'H'
+          : ''
+  return { ...e, value, valueText: '', flag }
+}
+
 /** Body part with its side: `knees`, `knees, left`, `knees, both sides`. */
 export function where(e: Pick<HealthEntry, 'bodyPart' | 'side'>): string {
   if (!e.bodyPart || !e.side) return e.bodyPart

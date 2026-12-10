@@ -2,11 +2,18 @@ import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../app/context'
 import { addAttachment, requestPersistence } from '../attachments/store'
 import { grantConsent, hasConsent } from '../consent/consent'
-import { addHealthEntry } from '../db/repo'
+import { addHealthEntry, updateHealthEntry } from '../db/repo'
 import type { HealthDraft } from '../documents/draft'
-import { parseTags } from '../health/log'
+import { formatTags, parseTags, withValue } from '../health/log'
 import { nowTime, today } from '../health/now'
-import { type DetailValue, defaultBodyPart, detailFieldsOf, findPreset, presetsFor } from '../health/presets'
+import {
+  type DetailValue,
+  defaultBodyPart,
+  detailFieldsOf,
+  findPreset,
+  presetOf,
+  presetsFor,
+} from '../health/presets'
 import { useT } from '../i18n/context'
 import { suggestConditions } from '../kb/conditions'
 import {
@@ -59,8 +66,34 @@ const blank = (kind: HealthKind | null) => ({
   details: {} as Record<string, DetailValue>,
 })
 
+const text = (n: number | null) => (n === null ? '' : String(n))
+
+/** A stored entry as the form holds it. */
+const formOf = (e: HealthEntry): ReturnType<typeof blank> => ({
+  date: e.date,
+  time: e.time,
+  kind: e.kind,
+  title: e.title,
+  body: e.body,
+  source: e.source,
+  bodyPart: e.bodyPart,
+  side: e.side,
+  severity: text(e.severity),
+  tags: formatTags(e.tags),
+  value: text(e.value),
+  value2: text(e.value2),
+  unit: e.unit,
+  preset: presetOf(e)?.id ?? '',
+  conditions: e.conditions,
+  details: e.details,
+})
+
 /**
- * Add one health-log entry. The user first picks what it is (symptom, measurement, lab result,
+ * Add one health-log entry, or change a saved one (`edit`): the same fields, filled in, with the
+ * person and the type fixed, and whatever the form does not show (a lab reading's reference range)
+ * kept as it was.
+ *
+ * Adding: The user first picks what it is (symptom, measurement, lab result,
  * medication…); the form then shows only the fields that make sense for that type, with that
  * type's presets as one-click chips. On the family page a person picker comes first. Saving for a
  * person the first time asks for the document consent (design §13.1).
@@ -69,6 +102,7 @@ export function HealthEntryForm({
   persons,
   personId: initialPerson,
   draft,
+  edit,
   entries = [],
   tagSuggestions,
   onSaved,
@@ -78,6 +112,8 @@ export function HealthEntryForm({
   personId: string
   /** Prefill from a document reader; skips the type picker. `files` are its pages, to keep. */
   draft?: { draft: HealthDraft; source: string; files?: File[] }
+  /** The saved entry to change; files picked here are added to the ones it has. */
+  edit?: { entry: HealthEntry; attached: number }
   /** The log, newest first: a preset starts where this person usually puts it (`defaultBodyPart`). */
   entries?: HealthEntry[]
   tagSuggestions: string[]
@@ -89,7 +125,11 @@ export function HealthEntryForm({
   const [personId, setPersonId] = useState(initialPerson)
   const [consented, setConsented] = useState<boolean | null>(null)
   const [form, setForm] = useState(() =>
-    draft ? { ...blank(null), ...draft.draft, source: draft.source } : blank(null),
+    edit
+      ? formOf(edit.entry)
+      : draft
+        ? { ...blank(null), ...draft.draft, source: draft.source }
+        : blank(null),
   )
   const [staged, setStaged] = useState<File[]>(draft?.files ?? [])
   const [failed, setFailed] = useState<string[]>([])
@@ -114,7 +154,8 @@ export function HealthEntryForm({
       }),
     [kb, form.title, form.body, form.tags, form.preset],
   )
-  const fields = kind ? FIELDS[kind] : {}
+  // A saved reading keeps its number editable whatever its type: a lab value read wrong off paper.
+  const fields = kind ? { ...FIELDS[kind], ...(edit && edit.entry.value !== null && { value: true }) } : {}
   const preset = findPreset(form.preset)
   const pair = kind === 'measurement' ? preset?.pair : undefined
   const numeric = (s: string) => s.trim() !== '' && Number.isFinite(Number(s))
@@ -146,31 +187,34 @@ export function HealthEntryForm({
 
   const save = async () => {
     if (!valid || !kind) return
-    const entry = await addHealthEntry(db, {
-      personId,
+    // Only what the form shows for this type; the rest is a new entry's default or the saved value.
+    const shown = {
       date: form.date,
       time: form.time,
-      kind,
       title: form.title.trim(),
       body: form.body,
-      source: form.source,
-      bodyPart: fields.bodyPart ? form.bodyPart.trim() : '',
-      side: fields.bodyPart ? form.side : '',
-      severity: fields.severity && form.severity !== '' ? Number(form.severity) : null,
       tags: parseTags(form.tags),
-      value: fields.value ? Number(form.value) : null,
-      value2: pair ? Number(form.value2) : null,
-      unit: fields.value ? form.unit.trim() : '',
       conditions: form.conditions,
-      details: detailFields ? form.details : {},
-    })
+      ...(fields.bodyPart && { bodyPart: form.bodyPart.trim(), side: form.side }),
+      ...(fields.severity && { severity: form.severity !== '' ? Number(form.severity) : null }),
+      ...(fields.value && { value2: pair ? Number(form.value2) : null, unit: form.unit.trim() }),
+      ...(detailFields && { details: form.details }),
+    }
+    const value = fields.value ? Number(form.value) : null
+    let entry: HealthEntry
+    if (edit) {
+      entry = { ...withValue(edit.entry, value), ...shown }
+      await updateHealthEntry(db, entry)
+    } else {
+      entry = await addHealthEntry(db, { personId, kind, source: form.source, value, ...shown })
+    }
     if (staged.length > 0) {
       await requestPersistence(db)
       const bad: string[] = []
       for (const [i, file] of staged.entries()) {
         // A file that will not store must not cost the user the text they just typed.
         try {
-          await addAttachment(db, entry.id, personId, file, i)
+          await addAttachment(db, entry.id, personId, file, (edit?.attached ?? 0) + i)
         } catch {
           bad.push(file.name)
         }
@@ -184,7 +228,7 @@ export function HealthEntryForm({
     onSaved()
   }
 
-  const personPicker = persons.length > 1 && (
+  const personPicker = !edit && persons.length > 1 && (
     <label className="field">
       {t('healthPage.colPerson')}
       <select value={personId} onChange={(e) => setPersonId(e.target.value)}>
@@ -244,8 +288,10 @@ export function HealthEntryForm({
   return (
     <div className="card inset">
       <div className="row">
-        <h3 className="m-0">{t('healthForm.newEntry', { kind: t(`kind.${kind}`) })}</h3>
-        {!draft && (
+        <h3 className="m-0">
+          {t(edit ? 'healthForm.editEntry' : 'healthForm.newEntry', { kind: t(`kind.${kind}`) })}
+        </h3>
+        {!draft && !edit && (
           <button
             type="button"
             className="small"
@@ -255,7 +301,7 @@ export function HealthEntryForm({
           </button>
         )}
       </div>
-      {presets.length > 0 && (
+      {!edit && presets.length > 0 && (
         <div className="row presets">
           {presets.map((p) => (
             <button
@@ -433,10 +479,10 @@ export function HealthEntryForm({
           {t('attachments.saveFailed', { name })}
         </p>
       ))}
-      {form.source && <p className="muted">{t('healthLog.transcribedNotice')}</p>}
+      {form.source && !edit && <p className="muted">{t('healthLog.transcribedNotice')}</p>}
       <div className="row mt-3">
         <button type="button" className="primary" disabled={!valid || consented !== true} onClick={save}>
-          {t('healthLog.saveEntry')}
+          {t(edit ? 'common.save' : 'healthLog.saveEntry')}
         </button>
         <button type="button" onClick={onCancel}>
           {t('common.cancel')}

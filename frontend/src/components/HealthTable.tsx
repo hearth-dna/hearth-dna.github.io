@@ -30,6 +30,7 @@ import { AttachmentList } from './AttachmentList'
 import { stageOf } from './bodyWarp'
 import { ConditionPicker } from './ConditionPicker'
 import { useDetailsText } from './DetailFields'
+import { HealthEntryForm } from './HealthEntryForm'
 import { EditWhen } from './WhenInputs'
 
 const KINDS = Object.keys(HEALTH_KIND_LABELS) as HealthKind[]
@@ -86,7 +87,8 @@ const severityClass = (n: number) => (n >= 7 ? 'mag hi' : n >= 4 ? 'mag mid' : '
  * (person, body part, tag, condition, minimum severity, date range with quick periods) whose active
  * filters show as removable chips, and a sort control. Cards are grouped under day headings when
  * sorted by date; table columns sort on click. An entry opens to show its full text, attachments
- * and the conditions it is linked to, which can be changed there (`onChange` then reloads the log).
+ * and the conditions it is linked to, which can be changed there, and an Edit button that swaps the
+ * entry for the form it was added with (`onChange` then reloads the log).
  * The filter lives in the parent so other widgets (the measurement summary) can set it.
  */
 export function HealthTable({
@@ -117,6 +119,7 @@ export function HealthTable({
   const detailsText = useDetailsText()
   const [sort, setSort] = useState<{ key: HealthSortKey; dir: SortDir }>({ key: 'date', dir: 'desc' })
   const [open, setOpen] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState<View>(loadView)
@@ -334,7 +337,23 @@ export function HealthTable({
         📎{attachments[e.id].length}
       </span>
     ) : null
-  const detail = (e: HealthEntry) => (
+  const editForm = (e: HealthEntry) => (
+    <div className="hl-detail">
+      <HealthEntryForm
+        persons={persons}
+        personId={e.personId}
+        edit={{ entry: e, attached: attachments?.[e.id]?.length ?? 0 }}
+        tagSuggestions={tags}
+        onCancel={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null)
+          onChange?.()
+        }}
+      />
+    </div>
+  )
+  const detail = (e: HealthEntry) => (editing === e.id ? editForm(e) : detailView(e))
+  const detailView = (e: HealthEntry) => (
     <div className="hl-detail">
       {e.body ? <pre className="pack">{e.body}</pre> : <p className="muted">{t('healthTable.noText')}</p>}
       {onChange && (
@@ -367,6 +386,11 @@ export function HealthTable({
           <span className="badge" title={e.source}>
             {t('healthLog.transcribedBy', { model: e.source.split(':')[0] })}
           </span>
+        )}
+        {onChange && (
+          <button type="button" className="small" onClick={() => setEditing(e.id)}>
+            {t('common.edit')}
+          </button>
         )}
         {onDelete && (
           <button type="button" className="small danger" onClick={() => onDelete(e)}>
