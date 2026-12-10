@@ -20,6 +20,7 @@ import {
   sortHealthLog,
   when,
   where,
+  withValue,
 } from './log'
 import { today } from './now'
 import {
@@ -376,5 +377,18 @@ describe('card view helpers', () => {
       ['2026-09-12', ['c']],
     ])
     expect(groupByDate([])).toEqual([])
+  })
+})
+
+describe('withValue', () => {
+  const lab = { value: 0.5, valueText: '<1', flag: '', refLow: 1, refHigh: 5 } as HealthEntry
+  it('leaves an entry whose number did not change as it is', () => {
+    expect(withValue(lab, 0.5)).toBe(lab)
+  })
+  it('drops the printed text and flags against the reference range', () => {
+    expect(withValue(lab, 0.8)).toMatchObject({ value: 0.8, valueText: '', flag: 'L' })
+    expect(withValue(lab, 6)).toMatchObject({ value: 6, flag: 'H' })
+    expect(withValue({ ...lab, flag: 'H' }, 3)).toMatchObject({ value: 3, flag: '' })
+    expect(withValue({ ...lab, refLow: null, refHigh: null }, 9).flag).toBe('')
   })
 })

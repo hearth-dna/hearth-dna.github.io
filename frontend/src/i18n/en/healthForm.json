@@ -2,6 +2,7 @@
   "healthForm.pickPerson": "whose entry?",
   "healthForm.whatToAdd": "What do you want to add?",
   "healthForm.newEntry": "New entry: {kind}",
+  "healthForm.editEntry": "Edit entry: {kind}",
   "healthForm.changeType": "change type",
   "healthForm.hint.symptom": "How you feel: where, how bad, since when",
   "healthForm.hint.measurement": "A number you took: temperature, pressure, weight",
