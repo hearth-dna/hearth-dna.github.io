@@ -41,8 +41,9 @@ private const val CUSTOM = "*"
 
 /**
  * One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
- * or for a treatment or checkup they had: teeth cleaning, an eye exam. Pick from both lists (the
- * ones this person already records come first; the pick decides symptom or procedure) or type
+ * for what they are down with (a cold, "feeling unwell"), or for a treatment or checkup they had.
+ * Pick from the three lists (the ones this person already records come first; the pick decides
+ * symptom, illness or procedure) or type
  * another and say which it is, optionally rate a symptom and add a note, save. Date and time are
  * now. The symptom's structured details and anything else (another date, the side of the body)
  * belong in the full form.
@@ -53,7 +54,7 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
     val scope = rememberCoroutineScope()
     var personId by remember(initialPerson) { mutableStateOf(initialPerson) }
     val order = remember(entries, personId) {
-        presetOrder(listOf(HealthKind.SYMPTOM, HealthKind.PROCEDURE), entries.filter { personId.isEmpty() || it.personId == personId })
+        presetOrder(listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.PROCEDURE), entries.filter { personId.isEmpty() || it.personId == personId })
     }
     var choice by remember { mutableStateOf(NONE) }
     var typed by remember { mutableStateOf("") }
@@ -110,7 +111,7 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
         if (choice == CUSTOM) {
             OutlinedTextField(typed, { typed = it }, placeholder = { Text(t("quickSymptom.placeholder")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (preset == null) {
-                val kinds = listOf(HealthKind.SYMPTOM, HealthKind.PROCEDURE)
+                val kinds = listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.PROCEDURE)
                 Picker(t("healthLog.kind"), custom.id, kinds.map { it.id to t("kind.${it.id}") }, modifier = Modifier.fillMaxWidth()) { id -> custom = kinds.first { it.id == id } }
             }
         }

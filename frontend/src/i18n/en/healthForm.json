@@ -47,7 +47,7 @@
   "healthForm.time": "Time",
   "healthForm.now": "Now",
   "healthForm.nowHint": "Set date and time to right now",
-  "healthForm.hint.recovery": "A symptom is gone: which one and when",
+  "healthForm.hint.recovery": "A symptom or an illness is over: which one and when",
   "healthForm.title.recovery": "What is gone",
   "healthForm.details.recovery": "Details (what helped, how it went)",
   "healthForm.bodyPlaceholder.recovery": "Gone after a week of rest and warm drinks.",
@@ -56,5 +56,10 @@
   "healthForm.details.procedure": "Details (who did it, where, what was found)",
   "healthForm.bodyPlaceholder.procedure": "Routine visit, nothing found. Next one in six months.",
   "healthForm.titlePlaceholder.recovery": "e.g. Cough",
-  "healthForm.titlePlaceholder.procedure": "e.g. Teeth cleaning"
+  "healthForm.titlePlaceholder.procedure": "e.g. Teeth cleaning",
+  "healthForm.hint.illness": "What you are down with, as exactly as you know: \"feeling unwell\", a cold, the flu",
+  "healthForm.title.illness": "Illness",
+  "healthForm.titlePlaceholder.illness": "e.g. Cold or flu",
+  "healthForm.details.illness": "Details (how it started, who else is ill, what the doctor said)",
+  "healthForm.bodyPlaceholder.illness": "Started with a sore throat on Monday; half the class is off sick."
 }

@@ -23,7 +23,7 @@ import {
 } from '../health/log'
 import { today } from '../health/now'
 import { detailFieldsOf, entryTitle, presetOf } from '../health/presets'
-import { recoveredAfter } from '../health/recovery'
+import { healthCourses } from '../health/recovery'
 import { useI18n, useT } from '../i18n/context'
 import { conditionById, conditionName, suggestConditions } from '../kb/conditions'
 import { type Attachment, HEALTH_KIND_LABELS, type HealthEntry, type HealthKind, type Person } from '../types'
@@ -145,14 +145,8 @@ export function HealthTable({
     () => new Set(entryReadings(kb, entries).map((r) => `${r.entry.personId} ${r.key}`)),
     [kb, entries],
   )
-  // How long the symptom had lasted, said on its recovery (not for one gone the day it began).
-  const lasted = useMemo(
-    () =>
-      new Map(
-        entries.filter((e) => e.kind === 'recovery').map((e) => [e.id, recoveredAfter(e, entries)] as const),
-      ),
-    [entries],
-  )
+  // How long the symptom or illness had lasted, said on its recovery (not for one gone the day it began).
+  const lasted = useMemo(() => healthCourses(entries, today()).lasted, [entries])
   const lastedText = (e: HealthEntry) => {
     const n = lasted.get(e.id)
     return n ? t('recovery.lasted', { n }) : ''

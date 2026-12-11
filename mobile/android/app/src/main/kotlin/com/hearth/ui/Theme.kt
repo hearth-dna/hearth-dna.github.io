@@ -70,6 +70,7 @@ fun kindColor(kind: HealthKind): Color {
     val dark = isSystemInDarkTheme()
     return when (kind) {
         HealthKind.SYMPTOM -> if (dark) Color(0xFFE58A78) else Color(0xFFB4432F)
+        HealthKind.ILLNESS -> if (dark) Color(0xFF9AA8EA) else Color(0xFF4A5AA8)
         HealthKind.RECOVERY -> if (dark) Color(0xFFB7D267) else Color(0xFF5C7A14)
         HealthKind.MEASUREMENT -> if (dark) Color(0xFF7FB2E5) else Color(0xFF2F6FA8)
         HealthKind.LAB -> if (dark) Color(0xFFB99BE0) else Color(0xFF7A4FB0)

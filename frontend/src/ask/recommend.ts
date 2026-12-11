@@ -66,6 +66,7 @@ const HEALTH_PLAN: Record<Intent['type'], [HealthKind, number, number][]> = {
   ],
   symptoms: [
     ['symptom', 10, 90],
+    ['illness', 5, 365],
     ['recovery', 5, 90],
     ['measurement', 15, 30],
     ['medication', 5, 90],
@@ -74,6 +75,7 @@ const HEALTH_PLAN: Record<Intent['type'], [HealthKind, number, number][]> = {
   family: [['diagnosis', 5, 3650]],
   doctor: [
     ['symptom', 8, 60],
+    ['illness', 5, 365],
     ['recovery', 4, 60],
     ['diagnosis', 5, 3650],
     ['medication', 8, 365],

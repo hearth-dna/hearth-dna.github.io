@@ -8,7 +8,7 @@ import { useT } from '../i18n/context'
 import type { Attachment, HealthEntry, Person } from '../types'
 import { HealthEntryForm } from './HealthEntryForm'
 import { HealthTable } from './HealthTable'
-import { OngoingSymptoms } from './OngoingSymptoms'
+import { OngoingBar } from './OngoingBar'
 import { QuickMeasurement } from './QuickMeasurement'
 import { QuickSymptom } from './QuickSymptom'
 
@@ -61,7 +61,7 @@ export function HealthLog({ person }: { person: Person }) {
         </button>
       </div>
       <p className="muted intro">{t('healthLog.intro')}</p>
-      <OngoingSymptoms entries={entries} persons={[person]} onSaved={reload} />
+      <OngoingBar entries={entries} persons={[person]} onSaved={reload} />
       <QuickMeasurement persons={[person]} personId={person.id} entries={entries} onSaved={reload} />
       <QuickSymptom persons={[person]} personId={person.id} entries={entries} onSaved={reload} />
       {adding && (

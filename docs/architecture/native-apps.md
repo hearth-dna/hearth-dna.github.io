@@ -45,8 +45,10 @@ in People (genome files) and Health (documents); Charts open over the Health tab
 - **Health**: the log below, plus a quick measurement row and a quick symptom row (a symptom or
   a procedure such as teeth cleaning, an optional 1–10 rating for a symptom and an optional note; of
   the structured details only the teeth of a dental entry, on the tooth chart, see below),
-  both folded to their label until tapped; a recovery (the day a symptom was gone) is added through
-  the add form, the web's list of ongoing symptoms and its Recovered button are not on the phones yet; the log as cards, a table, or the **body map** over
+  both folded to their label until tapped; the quick symptom row takes an illness too (a cold, "feeling unwell"). A recovery (the day a
+  symptom or an illness was over) is added through the add form: the web's list of what is still
+  going on, its Recovered button and the grouping of symptoms under an illness are not on the
+  phones yet; the log as cards, a table, or the **body map** over
   cards (BodyMap.tsx: the same figures, male or female and by age group, read from
   `mobile/body-figures.json`, which `mobileFigures.test.ts` keeps equal to what the web draws; a tap
   zooms in on a part and filters to it and its side, the mouth shows the teeth); attachments (kept in the app, viewed in

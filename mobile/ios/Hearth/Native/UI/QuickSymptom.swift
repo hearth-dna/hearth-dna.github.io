@@ -30,7 +30,7 @@ struct QuickSymptom: View {
 
     private var order: [HealthPreset] {
         HealthPresets.presetOrder(
-            [.symptom, .procedure], store.entries.filter { personId.isEmpty || $0.personId == personId }
+            [.symptom, .illness, .procedure], store.entries.filter { personId.isEmpty || $0.personId == personId }
         )
     }
 
@@ -75,7 +75,7 @@ struct QuickSymptom: View {
                 TextField(t("quickSymptom.placeholder"), text: $typed).textFieldStyle(.roundedBorder)
                 if preset == nil {
                     Picker(t("healthLog.kind"), selection: $custom) {
-                        ForEach([HealthKind.symptom, .procedure]) { k in Text(t("kind.\(k.rawValue)")).tag(k) }
+                        ForEach([HealthKind.symptom, .illness, .procedure]) { k in Text(t("kind.\(k.rawValue)")).tag(k) }
                     }
                     .pickerStyle(.segmented)
                 }

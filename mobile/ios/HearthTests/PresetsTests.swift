@@ -22,12 +22,13 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthPresets.measurements.map(\.id), try webIds("m"))
         XCTAssertEqual(HealthPresets.symptoms.map(\.id), try webIds("s"))
         XCTAssertEqual(HealthPresets.procedures.map(\.id), try webIds("proc"))
+        XCTAssertEqual(HealthPresets.illnesses.map(\.id), try webIds("ill"))
     }
 
     func testHasTheWebsSymptomAndProcedureSynonyms() throws {
         let data = try Data(contentsOf: PresetsTests.healthDir.appendingPathComponent("synonyms.json"))
         let web = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: [String]])
-        for p in HealthPresets.symptoms + HealthPresets.procedures + HealthPresets.events.filter({ $0.kind == .symptom }) {
+        for p in HealthPresets.symptoms + HealthPresets.illnesses + HealthPresets.procedures + HealthPresets.events.filter({ $0.kind == .symptom }) {
             XCTAssertEqual(p.synonyms, web[p.id] ?? [], p.id)
         }
     }
