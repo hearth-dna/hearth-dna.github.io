@@ -46,5 +46,15 @@
   "healthForm.bodyPlaceholder.other": "Anything you want to remember about this day.",
   "healthForm.time": "Time",
   "healthForm.now": "Now",
-  "healthForm.nowHint": "Set date and time to right now"
+  "healthForm.nowHint": "Set date and time to right now",
+  "healthForm.hint.recovery": "A symptom is gone: which one and when",
+  "healthForm.title.recovery": "What is gone",
+  "healthForm.details.recovery": "Details (what helped, how it went)",
+  "healthForm.bodyPlaceholder.recovery": "Gone after a week of rest and warm drinks.",
+  "healthForm.hint.procedure": "A treatment or checkup you had done",
+  "healthForm.title.procedure": "Procedure or checkup",
+  "healthForm.details.procedure": "Details (who did it, where, what was found)",
+  "healthForm.bodyPlaceholder.procedure": "Routine visit, nothing found. Next one in six months.",
+  "healthForm.titlePlaceholder.recovery": "e.g. Cough",
+  "healthForm.titlePlaceholder.procedure": "e.g. Teeth cleaning"
 }

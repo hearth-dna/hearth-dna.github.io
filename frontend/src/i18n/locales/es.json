@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Menos de 4",
   "bodyMap.tooth": "diente {n}",
   "bodyMap.teethHint": "Toque un diente para ver solo sus entradas.",
-  "bodyMap.noTeeth": "Aún ninguna entrada indica un diente: los síntomas y tratamientos dentales pueden hacerlo."
+  "bodyMap.noTeeth": "Aún ninguna entrada indica un diente: los síntomas y tratamientos dentales pueden hacerlo.",
+  "kind.recovery": "Recuperación",
+  "healthForm.hint.recovery": "Un síntoma ha desaparecido: cuál y cuándo",
+  "healthForm.title.recovery": "Qué ha desaparecido",
+  "healthForm.details.recovery": "Detalles (qué ayudó, cómo evolucionó)",
+  "healthForm.bodyPlaceholder.recovery": "Desapareció tras una semana de reposo y bebidas calientes.",
+  "healthForm.hint.procedure": "Un tratamiento o una revisión que le hicieron",
+  "healthForm.title.procedure": "Procedimiento o revisión",
+  "healthForm.details.procedure": "Detalles (quién lo hizo, dónde, qué se encontró)",
+  "healthForm.bodyPlaceholder.procedure": "Visita de rutina, sin hallazgos. La próxima en seis meses.",
+  "recovery.ongoing": "Sigue presente:",
+  "recovery.since": "desde {date}",
+  "recovery.recovered": "Recuperado",
+  "recovery.lasted": "duró {n} d",
+  "healthForm.titlePlaceholder.recovery": "p. ej. Tos",
+  "healthForm.titlePlaceholder.procedure": "p. ej. Limpieza dental"
 }

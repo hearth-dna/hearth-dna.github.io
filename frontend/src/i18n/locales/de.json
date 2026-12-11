@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Unter 4",
   "bodyMap.tooth": "Zahn {n}",
   "bodyMap.teethHint": "Tippen Sie auf einen Zahn, um nur seine Einträge zu zeigen.",
-  "bodyMap.noTeeth": "Noch kein Eintrag nennt einen Zahn: Zahnsymptome und -behandlungen können das."
+  "bodyMap.noTeeth": "Noch kein Eintrag nennt einen Zahn: Zahnsymptome und -behandlungen können das.",
+  "kind.recovery": "Genesung",
+  "healthForm.hint.recovery": "Ein Symptom ist weg: welches und wann",
+  "healthForm.title.recovery": "Was vorbei ist",
+  "healthForm.details.recovery": "Details (was geholfen hat, wie es verlief)",
+  "healthForm.bodyPlaceholder.recovery": "Nach einer Woche Ruhe und warmen Getränken vorbei.",
+  "healthForm.hint.procedure": "Eine Behandlung oder Untersuchung, die Sie hatten",
+  "healthForm.title.procedure": "Behandlung oder Untersuchung",
+  "healthForm.details.procedure": "Details (wer, wo, was gefunden wurde)",
+  "healthForm.bodyPlaceholder.procedure": "Routinetermin, kein Befund. Nächster in sechs Monaten.",
+  "recovery.ongoing": "Dauert noch an:",
+  "recovery.since": "seit {date}",
+  "recovery.recovered": "Vorbei",
+  "recovery.lasted": "Dauer: {n} T.",
+  "healthForm.titlePlaceholder.recovery": "z. B. Husten",
+  "healthForm.titlePlaceholder.procedure": "z. B. Professionelle Zahnreinigung"
 }

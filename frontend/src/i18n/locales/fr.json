@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Moins de 4 ans",
   "bodyMap.tooth": "dent {n}",
   "bodyMap.teethHint": "Touchez une dent pour n’afficher que ses entrées.",
-  "bodyMap.noTeeth": "Aucune entrée n’indique encore de dent : les symptômes et soins dentaires le peuvent."
+  "bodyMap.noTeeth": "Aucune entrée n’indique encore de dent : les symptômes et soins dentaires le peuvent.",
+  "kind.recovery": "Guérison",
+  "healthForm.hint.recovery": "Un symptôme a disparu : lequel et quand",
+  "healthForm.title.recovery": "Ce qui a disparu",
+  "healthForm.details.recovery": "Détails (ce qui a aidé, comment cela a évolué)",
+  "healthForm.bodyPlaceholder.recovery": "Disparu après une semaine de repos et de boissons chaudes.",
+  "healthForm.hint.procedure": "Un soin ou un examen que vous avez eu",
+  "healthForm.title.procedure": "Soin ou examen",
+  "healthForm.details.procedure": "Détails (qui l’a fait, où, ce qui a été trouvé)",
+  "healthForm.bodyPlaceholder.procedure": "Visite de routine, rien à signaler. Prochaine dans six mois.",
+  "recovery.ongoing": "Toujours en cours :",
+  "recovery.since": "depuis le {date}",
+  "recovery.recovered": "Guéri",
+  "recovery.lasted": "a duré {n} j",
+  "healthForm.titlePlaceholder.recovery": "ex. Toux",
+  "healthForm.titlePlaceholder.procedure": "ex. Détartrage"
 }

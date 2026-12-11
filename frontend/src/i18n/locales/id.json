@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Di bawah 4",
   "bodyMap.tooth": "gigi {n}",
   "bodyMap.teethHint": "Ketuk gigi untuk hanya menampilkan catatannya.",
-  "bodyMap.noTeeth": "Belum ada catatan yang menyebut gigi: gejala dan perawatan gigi bisa."
+  "bodyMap.noTeeth": "Belum ada catatan yang menyebut gigi: gejala dan perawatan gigi bisa.",
+  "kind.recovery": "Pemulihan",
+  "healthForm.hint.recovery": "Sebuah gejala sudah hilang: yang mana dan kapan",
+  "healthForm.title.recovery": "Apa yang sudah hilang",
+  "healthForm.details.recovery": "Detail (apa yang membantu, bagaimana perjalanannya)",
+  "healthForm.bodyPlaceholder.recovery": "Hilang setelah seminggu istirahat dan minuman hangat.",
+  "healthForm.hint.procedure": "Tindakan atau pemeriksaan yang Anda jalani",
+  "healthForm.title.procedure": "Tindakan atau pemeriksaan",
+  "healthForm.details.procedure": "Detail (siapa yang melakukan, di mana, apa yang ditemukan)",
+  "healthForm.bodyPlaceholder.procedure": "Kunjungan rutin, tidak ada temuan. Berikutnya enam bulan lagi.",
+  "recovery.ongoing": "Masih berlangsung:",
+  "recovery.since": "sejak {date}",
+  "recovery.recovered": "Sudah sembuh",
+  "recovery.lasted": "berlangsung {n} hari",
+  "healthForm.titlePlaceholder.recovery": "misalnya Batuk",
+  "healthForm.titlePlaceholder.procedure": "misalnya Pembersihan karang gigi"
 }

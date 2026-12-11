@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "৪ বছরের কম",
   "bodyMap.tooth": "দাঁত {n}",
   "bodyMap.teethHint": "শুধু তার এন্ট্রি দেখাতে একটি দাঁতে ট্যাপ করুন।",
-  "bodyMap.noTeeth": "এখনও কোনো এন্ট্রিতে দাঁত উল্লেখ নেই: দাঁতের উপসর্গ ও চিকিৎসায় তা দেওয়া যায়।"
+  "bodyMap.noTeeth": "এখনও কোনো এন্ট্রিতে দাঁত উল্লেখ নেই: দাঁতের উপসর্গ ও চিকিৎসায় তা দেওয়া যায়।",
+  "kind.recovery": "আরোগ্য",
+  "healthForm.hint.recovery": "একটি উপসর্গ সেরে গেছে: কোনটি এবং কখন",
+  "healthForm.title.recovery": "কী সেরে গেছে",
+  "healthForm.details.recovery": "বিবরণ (কীসে উপকার হয়েছে, কেমন গেছে)",
+  "healthForm.bodyPlaceholder.recovery": "এক সপ্তাহ বিশ্রাম ও গরম পানীয়ের পর সেরে গেছে।",
+  "healthForm.hint.procedure": "আপনার করানো কোনো চিকিৎসা বা পরীক্ষা",
+  "healthForm.title.procedure": "চিকিৎসা-প্রক্রিয়া বা পরীক্ষা",
+  "healthForm.details.procedure": "বিবরণ (কে করেছেন, কোথায়, কী পাওয়া গেছে)",
+  "healthForm.bodyPlaceholder.procedure": "নিয়মিত পরীক্ষা, কিছু পাওয়া যায়নি। পরেরটি ছয় মাস পর।",
+  "recovery.ongoing": "এখনও চলছে:",
+  "recovery.since": "{date} থেকে",
+  "recovery.recovered": "সেরে গেছে",
+  "recovery.lasted": "{n} দিন ছিল",
+  "healthForm.titlePlaceholder.recovery": "যেমন কাশি",
+  "healthForm.titlePlaceholder.procedure": "যেমন দাঁত পরিষ্কার"
 }

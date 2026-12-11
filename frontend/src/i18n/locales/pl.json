@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Poniżej 4",
   "bodyMap.tooth": "ząb {n}",
   "bodyMap.teethHint": "Dotknij zęba, aby pokazać tylko jego wpisy.",
-  "bodyMap.noTeeth": "Żaden wpis nie wskazuje jeszcze zęba: mogą to zrobić objawy i zabiegi stomatologiczne."
+  "bodyMap.noTeeth": "Żaden wpis nie wskazuje jeszcze zęba: mogą to zrobić objawy i zabiegi stomatologiczne.",
+  "kind.recovery": "Wyzdrowienie",
+  "healthForm.hint.recovery": "Objaw ustąpił: który i kiedy",
+  "healthForm.title.recovery": "Co ustąpiło",
+  "healthForm.details.recovery": "Szczegóły (co pomogło, jak przebiegało)",
+  "healthForm.bodyPlaceholder.recovery": "Ustąpiło po tygodniu odpoczynku i ciepłych napojów.",
+  "healthForm.hint.procedure": "Zabieg lub badanie kontrolne, które u Ciebie wykonano",
+  "healthForm.title.procedure": "Zabieg lub badanie kontrolne",
+  "healthForm.details.procedure": "Szczegóły (kto wykonał, gdzie, co stwierdzono)",
+  "healthForm.bodyPlaceholder.procedure": "Wizyta kontrolna, bez zmian. Następna za pół roku.",
+  "recovery.ongoing": "Nadal trwa:",
+  "recovery.since": "od {date}",
+  "recovery.recovered": "Ustąpiło",
+  "recovery.lasted": "trwało {n} d.",
+  "healthForm.titlePlaceholder.recovery": "np. Kaszel",
+  "healthForm.titlePlaceholder.procedure": "np. Czyszczenie zębów"
 }

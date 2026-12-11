@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "أقل من 4",
   "bodyMap.tooth": "السن {n}",
   "bodyMap.teethHint": "اضغط على سن لعرض سجلاته فقط.",
-  "bodyMap.noTeeth": "لا يذكر أي سجل سنًّا بعد: يمكن ذلك في أعراض الأسنان وعلاجاتها."
+  "bodyMap.noTeeth": "لا يذكر أي سجل سنًّا بعد: يمكن ذلك في أعراض الأسنان وعلاجاتها.",
+  "kind.recovery": "تعافٍ",
+  "healthForm.hint.recovery": "زال أحد الأعراض: أيّها ومتى",
+  "healthForm.title.recovery": "ما الذي زال",
+  "healthForm.details.recovery": "التفاصيل (ما الذي ساعد، كيف سارت الأمور)",
+  "healthForm.bodyPlaceholder.recovery": "زال بعد أسبوع من الراحة والمشروبات الدافئة.",
+  "healthForm.hint.procedure": "علاج أو فحص أُجري لك",
+  "healthForm.title.procedure": "إجراء أو فحص",
+  "healthForm.details.procedure": "التفاصيل (من أجراه، أين، ما الذي وُجد)",
+  "healthForm.bodyPlaceholder.procedure": "زيارة روتينية، لا شيء يُذكر. القادمة بعد ستة أشهر.",
+  "recovery.ongoing": "ما زال مستمراً:",
+  "recovery.since": "منذ {date}",
+  "recovery.recovered": "تعافى",
+  "recovery.lasted": "استمر {n} يوماً",
+  "healthForm.titlePlaceholder.recovery": "مثلاً كحّة",
+  "healthForm.titlePlaceholder.procedure": "مثلاً تنظيف الأسنان"
 }

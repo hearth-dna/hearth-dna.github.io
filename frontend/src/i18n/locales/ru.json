@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "До 4 лет",
   "bodyMap.tooth": "зуб {n}",
   "bodyMap.teethHint": "Нажмите на зуб, чтобы показать только его записи.",
-  "bodyMap.noTeeth": "Пока ни одна запись не указывает зуб: это можно сделать в зубных симптомах и процедурах."
+  "bodyMap.noTeeth": "Пока ни одна запись не указывает зуб: это можно сделать в зубных симптомах и процедурах.",
+  "kind.recovery": "Выздоровление",
+  "healthForm.hint.recovery": "Симптом прошёл: какой и когда",
+  "healthForm.title.recovery": "Что прошло",
+  "healthForm.details.recovery": "Подробности (что помогло, как проходило)",
+  "healthForm.bodyPlaceholder.recovery": "Прошло после недели покоя и тёплого питья.",
+  "healthForm.hint.procedure": "Процедура или осмотр, которые вам провели",
+  "healthForm.title.procedure": "Процедура или осмотр",
+  "healthForm.details.procedure": "Подробности (кто проводил, где, что обнаружили)",
+  "healthForm.bodyPlaceholder.procedure": "Плановый визит, ничего не нашли. Следующий через полгода.",
+  "recovery.ongoing": "Ещё продолжается:",
+  "recovery.since": "с {date}",
+  "recovery.recovered": "Прошло",
+  "recovery.lasted": "длилось {n} дн.",
+  "healthForm.titlePlaceholder.recovery": "напр. Кашель",
+  "healthForm.titlePlaceholder.procedure": "напр. Чистка зубов"
 }

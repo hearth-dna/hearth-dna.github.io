@@ -6,7 +6,7 @@ import Foundation
 
 /// What an entry is. The raw values are what the `kind` column stores.
 enum HealthKind: String, CaseIterable, Identifiable {
-    case symptom, measurement, lab, imaging, diagnosis, medication, procedure, letter, other
+    case symptom, recovery, measurement, lab, imaging, diagnosis, medication, procedure, letter, other
 
     var id: String { rawValue }
 
@@ -15,6 +15,7 @@ enum HealthKind: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .symptom: return "Symptom"
+        case .recovery: return "Recovery"
         case .measurement: return "Measurement"
         case .lab: return "Lab result"
         case .imaging: return "Imaging report"

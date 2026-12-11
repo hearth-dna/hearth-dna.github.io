@@ -400,6 +400,9 @@ export const symptomPreset = (title: string): HealthPreset | undefined => {
   return p && SYMPTOM_PRESETS.includes(p) ? p : undefined
 }
 
+/** What tells one symptom from another in a person's log: its preset, else its title as typed. */
+export const symptomKey = (title: string) => symptomPreset(title)?.id ?? title.trim().toLowerCase()
+
 /** The structured details a saved symptom or procedure has, from the preset it names; [] for none. */
 export const detailFieldsOf = (e: { kind: string; title: string }): DetailField[] =>
   (e.kind === 'symptom' ? symptomPreset(e.title) : e.kind === 'procedure' ? presetOf(e) : undefined)

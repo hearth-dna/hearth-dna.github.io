@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "4 से कम",
   "bodyMap.tooth": "दाँत {n}",
   "bodyMap.teethHint": "सिर्फ़ उसकी प्रविष्टियाँ देखने के लिए किसी दाँत पर टैप करें।",
-  "bodyMap.noTeeth": "अभी किसी प्रविष्टि में दाँत नहीं है: दाँत के लक्षण और इलाज में यह दिया जा सकता है।"
+  "bodyMap.noTeeth": "अभी किसी प्रविष्टि में दाँत नहीं है: दाँत के लक्षण और इलाज में यह दिया जा सकता है।",
+  "kind.recovery": "स्वास्थ्य लाभ",
+  "healthForm.hint.recovery": "कोई लक्षण ठीक हो गया: कौन-सा और कब",
+  "healthForm.title.recovery": "क्या ठीक हुआ",
+  "healthForm.details.recovery": "विवरण (किससे आराम मिला, कैसा रहा)",
+  "healthForm.bodyPlaceholder.recovery": "एक हफ़्ते के आराम और गर्म पेय के बाद ठीक हो गया।",
+  "healthForm.hint.procedure": "कोई इलाज या जाँच जो आपने करवाई",
+  "healthForm.title.procedure": "प्रक्रिया या जाँच",
+  "healthForm.details.procedure": "विवरण (किसने की, कहाँ, क्या मिला)",
+  "healthForm.bodyPlaceholder.procedure": "नियमित जाँच, कुछ नहीं मिला। अगली छह महीने बाद।",
+  "recovery.ongoing": "अभी जारी है:",
+  "recovery.since": "{date} से",
+  "recovery.recovered": "ठीक हो गया",
+  "recovery.lasted": "{n} दिन चला",
+  "healthForm.titlePlaceholder.recovery": "जैसे खाँसी",
+  "healthForm.titlePlaceholder.procedure": "जैसे दाँतों की सफ़ाई"
 }
