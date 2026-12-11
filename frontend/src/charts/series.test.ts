@@ -107,6 +107,27 @@ describe('availableMetrics', () => {
   })
 })
 
+describe('a recovery', () => {
+  const rated = e({ date: '2026-03-01', kind: 'symptom', title: 'Cough', severity: 6 })
+  const gone = e({ date: '2026-03-08', kind: 'recovery', title: 'кашель' })
+
+  it("brings the symptom's severity line down to zero", () => {
+    const [p] = buildPanels(kb, [rated, gone], {
+      metrics: ['s:cough:severity'],
+      people: ['mum'],
+      from: null,
+      to: null,
+    })
+    expect(p.series[0].points.map((x) => x.value)).toEqual([6, 0])
+    expect(entryMetricKeys(kb, gone)).toEqual(['s:cough:severity'])
+  })
+
+  it("is no chart of its own when the symptom was never rated, or was someone else's", () => {
+    expect(availableMetrics(kb, [e({ kind: 'symptom', title: 'Cough' }), gone])).toEqual([])
+    expect(availableMetrics(kb, [{ ...rated, personId: 'dad' }, gone]).map((m) => m.count)).toEqual([1])
+  })
+})
+
 describe('entryMetricKeys', () => {
   it('names what an entry is charted as', () => {
     expect(entryMetricKeys(kb, e({ kind: 'measurement', title: 'Weight', value: 70, unit: 'kg' }))).toEqual([

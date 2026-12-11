@@ -253,8 +253,13 @@ kb fields at tier 0, so the user gets a decision frame even without any LLM.
   symptoms and treatments (toothache, bleeding gums, teething, a filling, an extraction…) the teeth,
   picked on a tooth chart of both jaws and stored as FDI numbers (`teeth: "16 26 55"`), where milk
   teeth have their own numbers (51–85, `health/teeth.ts`). The log's Quick
-  symptom bar records one in a tap. Severity and the numeric details are chartable, and Ask packs
-  carry them in words. The log's **Body** view lays the entries on a front and back figure, each
+  symptom bar records one in a tap. A **recovery** is an entry of its own kind, titled with the
+  symptom it ends (`health/recovery.ts`): nothing links the two but the person and the name, so the
+  log stays a plain dated list. Symptoms recorded in the last 30 days with no recovery since are
+  listed above the log as still going on, each with a Recovered button that saves the recovery as
+  of now; another day goes through the add form, which offers the same symptoms. The recovery says
+  how many days the symptom lasted and puts a zero on its severity chart. Severity and the numeric
+  details are chartable, and Ask packs carry them in words. The log's **Body** view lays the entries on a front and back figure, each
   part (each side of a paired one) coloured by how many of the entries the other filters leave name
   it (`health/body.ts`, `BodyMap.tsx`, `bodyFigure.ts`; the drawn body is react-native-body-highlighter's, MIT, its notice in `bodyOutline.ts`; a male or female body by the person's sex, and for a child the adult drawing reshaped for their age group by `bodyWarp.ts`: a larger head, shorter legs, a narrower build); picking a part zooms in on it and filters the log to it and
   that side. Parts with no place on the figure (skin, whole body, typed ones) are buttons beside it. Zoomed into the mouth, the teeth dental entries name (`details.teeth`) get the same heat on the

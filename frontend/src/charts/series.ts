@@ -1,4 +1,4 @@
-import { MEASUREMENT_PRESETS, symptomPreset } from '../health/presets'
+import { MEASUREMENT_PRESETS, symptomKey, symptomPreset } from '../health/presets'
 import type { Kb } from '../kb/kb'
 import { labCatalogue, normaliseUnit, recogniseAnalyte, toCanonical } from '../labs/normalise'
 import type { KbAnalyte } from '../labs/types'
@@ -16,7 +16,7 @@ export type MetricSource =
   | { kind: 'lab'; analyte: string }
   | { kind: 'preset'; preset: string; part?: 0 | 1 }
   | { kind: 'custom'; title: string }
-  /** A symptom's severity or one of its numeric details (Bristol type, times a day). */
+  /** A symptom's severity (0 on the day of a recovery) or one of its numeric details (Bristol type, times a day). */
   | { kind: 'symptom'; preset?: string; title: string; field: string }
   /** Worked out from other readings: BMI from a weight and the height at that time. */
   | { kind: 'derived'; id: 'bmi' }
@@ -95,8 +95,8 @@ function labReading(kb: Kb, e: HealthEntry, value: number): Reading | null {
 }
 
 /** Every chartable number in an entry: none, one, or two (a blood pressure pair). */
-export function readings(kb: Kb, e: HealthEntry): Reading[] {
-  if (e.kind === 'symptom') return symptomReadings(e)
+function readings(kb: Kb, e: HealthEntry): Reading[] {
+  if (e.kind === 'symptom' || e.kind === 'recovery') return symptomReadings(e)
   if (e.value === null || !Number.isFinite(e.value)) return []
   if (e.kind === 'lab') {
     const r = labReading(kb, e, e.value)
@@ -129,13 +129,13 @@ export function readings(kb: Kb, e: HealthEntry): Reading[] {
   ]
 }
 
-/** What a symptom's metrics are keyed by: its preset, else its title as typed. */
-const symptomId = (e: HealthEntry) => symptomPreset(e.title)?.id ?? e.title.trim().toLowerCase()
-
-/** A symptom's chartable numbers: its severity, and its scale and count details. */
+/**
+ * A symptom's chartable numbers: its severity, and its scale and count details. A recovery is the
+ * symptom's severity at zero, so the line comes down on the day it was gone.
+ */
 function symptomReadings(e: HealthEntry): Reading[] {
   const preset = symptomPreset(e.title)
-  const id = symptomId(e)
+  const id = symptomKey(e.title)
   const one = (field: string, value: number, unit: string): Reading => ({
     key: `s:${id}:${field}`,
     source: { kind: 'symptom', preset: preset?.id, title: e.title.trim(), field },
@@ -144,6 +144,7 @@ function symptomReadings(e: HealthEntry): Reading[] {
     value,
     entry: e,
   })
+  if (e.kind === 'recovery') return [one('severity', 0, '/10')]
   const out = e.severity === null ? [] : [one('severity', e.severity, '/10')]
   for (const f of preset?.details ?? []) {
     const v = e.details[f.id]
@@ -158,7 +159,7 @@ function symptomReadings(e: HealthEntry): Reading[] {
  */
 export function entryMetricKeys(kb: Kb, e: HealthEntry): string[] {
   const keys = readings(kb, e).map((r) => r.key)
-  const severity = `s:${symptomId(e)}:severity`
+  const severity = `s:${symptomKey(e.title)}:severity`
   return e.kind === 'symptom' && !keys.includes(severity) ? [severity, ...keys] : keys
 }
 
@@ -215,9 +216,20 @@ export function bmiReadings(entries: HealthEntry[], persons: Person[]): Reading[
   return out
 }
 
+/**
+ * The entries' own readings that have a line to be on: a recovery's zero only ends a severity the
+ * person rated at least once, so it is dropped when it would be a chart of its own.
+ */
+export function entryReadings(kb: Kb, entries: HealthEntry[]): Reading[] {
+  const all = entries.flatMap((e) => readings(kb, e))
+  const line = (r: Reading) => `${r.entry.personId} ${r.key}`
+  const rated = new Set(all.filter((r) => r.entry.kind !== 'recovery').map(line))
+  return all.filter((r) => r.entry.kind !== 'recovery' || rated.has(line(r)))
+}
+
 /** Every reading the charts know: each entry's own, then the derived ones (BMI). */
 const allReadings = (kb: Kb, entries: HealthEntry[], persons: Person[]) => [
-  ...entries.flatMap((e) => readings(kb, e)),
+  ...entryReadings(kb, entries),
   ...bmiReadings(entries, persons),
 ]
 

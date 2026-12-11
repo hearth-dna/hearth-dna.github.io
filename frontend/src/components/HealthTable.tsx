@@ -1,7 +1,7 @@
 import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../app/context'
 import { ageYears } from '../charts/reference'
-import { entryMetricKeys, readings } from '../charts/series'
+import { entryMetricKeys, entryReadings } from '../charts/series'
 import { deleteHealthEntries, setHealthConditions, setHealthWhen } from '../db/repo'
 import { exportHealthEntries } from '../export/openFormats'
 import { bodyHeat, teethHeat } from '../health/body'
@@ -23,6 +23,7 @@ import {
 } from '../health/log'
 import { today } from '../health/now'
 import { detailFieldsOf, entryTitle, presetOf } from '../health/presets'
+import { recoveredAfter } from '../health/recovery'
 import { useI18n, useT } from '../i18n/context'
 import { conditionById, conditionName, suggestConditions } from '../kb/conditions'
 import { type Attachment, HEALTH_KIND_LABELS, type HealthEntry, type HealthKind, type Person } from '../types'
@@ -141,9 +142,21 @@ export function HealthTable({
   }
   // What has numbers to draw: "Chart over time" shows on an entry only when it leads somewhere.
   const charted = useMemo(
-    () => new Set(entries.flatMap((e) => readings(kb, e).map((r) => `${e.personId} ${r.key}`))),
+    () => new Set(entryReadings(kb, entries).map((r) => `${r.entry.personId} ${r.key}`)),
     [kb, entries],
   )
+  // How long the symptom had lasted, said on its recovery (not for one gone the day it began).
+  const lasted = useMemo(
+    () =>
+      new Map(
+        entries.filter((e) => e.kind === 'recovery').map((e) => [e.id, recoveredAfter(e, entries)] as const),
+      ),
+    [entries],
+  )
+  const lastedText = (e: HealthEntry) => {
+    const n = lasted.get(e.id)
+    return n ? t('recovery.lasted', { n }) : ''
+  }
   const chartKeys = (e: HealthEntry) =>
     entryMetricKeys(kb, e).filter((k) => charted.has(`${e.personId} ${k}`))
   const counts = useMemo(() => {
@@ -425,6 +438,7 @@ export function HealthTable({
           </span>
         )}
         {(e.bodyPart ||
+          lastedText(e) ||
           e.severity !== null ||
           e.body ||
           Object.keys(e.details).length > 0 ||
@@ -437,6 +451,7 @@ export function HealthTable({
               </span>
             )}
             {Object.keys(e.details).length > 0 && <span>{detailsText(detailFieldsOf(e), e.details)}</span>}
+            {lastedText(e) && <span>{lastedText(e)}</span>}
             {e.severity !== null && (
               <span>
                 {t('healthLog.severity')} <span className={severityClass(e.severity)}>{e.severity}/10</span>
@@ -796,6 +811,7 @@ export function HealthTable({
                     </td>
                     <td className="nowrap">
                       {formatValue(e)}
+                      {lastedText(e) && <span className="muted">{lastedText(e)}</span>}
                       {Object.keys(e.details).length > 0 && (
                         <span className="muted">{detailsText(detailFieldsOf(e), e.details)}</span>
                       )}

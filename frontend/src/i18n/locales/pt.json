@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Menos de 4",
   "bodyMap.tooth": "dente {n}",
   "bodyMap.teethHint": "Toque num dente para mostrar só os registros dele.",
-  "bodyMap.noTeeth": "Nenhum registro indica um dente ainda: sintomas e tratamentos dentários podem."
+  "bodyMap.noTeeth": "Nenhum registro indica um dente ainda: sintomas e tratamentos dentários podem.",
+  "kind.recovery": "Recuperação",
+  "healthForm.hint.recovery": "Um sintoma passou: qual e quando",
+  "healthForm.title.recovery": "O que passou",
+  "healthForm.details.recovery": "Detalhes (o que ajudou, como evoluiu)",
+  "healthForm.bodyPlaceholder.recovery": "Passou após uma semana de repouso e bebidas quentes.",
+  "healthForm.hint.procedure": "Um tratamento ou exame que fez",
+  "healthForm.title.procedure": "Procedimento ou exame",
+  "healthForm.details.procedure": "Detalhes (quem fez, onde, o que foi encontrado)",
+  "healthForm.bodyPlaceholder.procedure": "Consulta de rotina, nada encontrado. A próxima daqui a seis meses.",
+  "recovery.ongoing": "Ainda em curso:",
+  "recovery.since": "desde {date}",
+  "recovery.recovered": "Recuperado",
+  "recovery.lasted": "durou {n} d",
+  "healthForm.titlePlaceholder.recovery": "ex. Tosse",
+  "healthForm.titlePlaceholder.procedure": "ex. Limpeza dentária"
 }

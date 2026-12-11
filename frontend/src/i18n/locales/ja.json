@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "4歳未満",
   "bodyMap.tooth": "歯 {n}",
   "bodyMap.teethHint": "歯をタップすると、その歯の記録だけを表示します。",
-  "bodyMap.noTeeth": "まだ歯を指定した記録はありません。歯の症状と治療で指定できます。"
+  "bodyMap.noTeeth": "まだ歯を指定した記録はありません。歯の症状と治療で指定できます。",
+  "kind.recovery": "回復",
+  "healthForm.hint.recovery": "症状がなくなった：どれが、いつ",
+  "healthForm.title.recovery": "なくなった症状",
+  "healthForm.details.recovery": "詳細（何が効いたか、どのような経過だったか）",
+  "healthForm.bodyPlaceholder.recovery": "一週間の安静と温かい飲み物でなくなった。",
+  "healthForm.hint.procedure": "受けた治療や検診",
+  "healthForm.title.procedure": "処置または検診",
+  "healthForm.details.procedure": "詳細（誰が、どこで、何が見つかったか）",
+  "healthForm.bodyPlaceholder.procedure": "定期検診、異常なし。次回は半年後。",
+  "recovery.ongoing": "継続中：",
+  "recovery.since": "{date} から",
+  "recovery.recovered": "回復した",
+  "recovery.lasted": "{n} 日間続いた",
+  "healthForm.titlePlaceholder.recovery": "例：咳",
+  "healthForm.titlePlaceholder.procedure": "例：歯のクリーニング"
 }

@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "4岁以下",
   "bodyMap.tooth": "牙齿 {n}",
   "bodyMap.teethHint": "点按牙齿即可只显示该牙齿的记录。",
-  "bodyMap.noTeeth": "还没有记录指明牙齿：牙齿症状和治疗可以指明。"
+  "bodyMap.noTeeth": "还没有记录指明牙齿：牙齿症状和治疗可以指明。",
+  "kind.recovery": "康复",
+  "healthForm.hint.recovery": "某个症状消失了：哪一个、什么时候",
+  "healthForm.title.recovery": "什么消失了",
+  "healthForm.details.recovery": "详情（什么有帮助、过程如何）",
+  "healthForm.bodyPlaceholder.recovery": "休息一周并多喝温水后消失。",
+  "healthForm.hint.procedure": "您做过的治疗或检查",
+  "healthForm.title.procedure": "治疗或检查",
+  "healthForm.details.procedure": "详情（谁做的、在哪里、发现了什么）",
+  "healthForm.bodyPlaceholder.procedure": "例行检查，未发现异常。半年后复查。",
+  "recovery.ongoing": "仍在持续：",
+  "recovery.since": "自 {date} 起",
+  "recovery.recovered": "已康复",
+  "recovery.lasted": "持续 {n} 天",
+  "healthForm.titlePlaceholder.recovery": "例如：咳嗽",
+  "healthForm.titlePlaceholder.procedure": "例如：洗牙"
 }

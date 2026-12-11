@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Dưới 4 tuổi",
   "bodyMap.tooth": "răng {n}",
   "bodyMap.teethHint": "Chạm vào một răng để chỉ hiện các mục của nó.",
-  "bodyMap.noTeeth": "Chưa có mục nào ghi răng: triệu chứng và điều trị răng có thể ghi."
+  "bodyMap.noTeeth": "Chưa có mục nào ghi răng: triệu chứng và điều trị răng có thể ghi.",
+  "kind.recovery": "Hồi phục",
+  "healthForm.hint.recovery": "Một triệu chứng đã hết: triệu chứng nào và khi nào",
+  "healthForm.title.recovery": "Điều gì đã hết",
+  "healthForm.details.recovery": "Chi tiết (điều gì giúp ích, diễn biến ra sao)",
+  "healthForm.bodyPlaceholder.recovery": "Hết sau một tuần nghỉ ngơi và uống nước ấm.",
+  "healthForm.hint.procedure": "Một thủ thuật hoặc lần khám bạn đã làm",
+  "healthForm.title.procedure": "Thủ thuật hoặc khám",
+  "healthForm.details.procedure": "Chi tiết (ai làm, ở đâu, phát hiện gì)",
+  "healthForm.bodyPlaceholder.procedure": "Khám định kỳ, không phát hiện gì. Lần tới sau sáu tháng.",
+  "recovery.ongoing": "Vẫn đang diễn ra:",
+  "recovery.since": "từ {date}",
+  "recovery.recovered": "Đã hết",
+  "recovery.lasted": "kéo dài {n} ngày",
+  "healthForm.titlePlaceholder.recovery": "ví dụ Ho",
+  "healthForm.titlePlaceholder.procedure": "ví dụ Cạo vôi răng"
 }

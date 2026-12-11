@@ -163,5 +163,6 @@
   "preset.cold-sore": "Cold sore",
   "preset.watery-eyes": "Watery eyes",
   "preset.blocked-ears": "Blocked ears",
-  "preset.hot-flushes": "Hot flushes"
+  "preset.hot-flushes": "Hot flushes",
+  "kind.recovery": "Recovery"
 }

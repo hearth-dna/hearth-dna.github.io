@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Sotto i 4",
   "bodyMap.tooth": "dente {n}",
   "bodyMap.teethHint": "Tocca un dente per mostrare solo le sue voci.",
-  "bodyMap.noTeeth": "Nessuna voce indica ancora un dente: i sintomi e i trattamenti dentali possono farlo."
+  "bodyMap.noTeeth": "Nessuna voce indica ancora un dente: i sintomi e i trattamenti dentali possono farlo.",
+  "kind.recovery": "Guarigione",
+  "healthForm.hint.recovery": "Un sintomo è passato: quale e quando",
+  "healthForm.title.recovery": "Che cosa è passato",
+  "healthForm.details.recovery": "Dettagli (che cosa ha aiutato, come è andata)",
+  "healthForm.bodyPlaceholder.recovery": "Passato dopo una settimana di riposo e bevande calde.",
+  "healthForm.hint.procedure": "Un trattamento o un controllo che ha fatto",
+  "healthForm.title.procedure": "Procedura o controllo",
+  "healthForm.details.procedure": "Dettagli (chi l’ha fatto, dove, che cosa è emerso)",
+  "healthForm.bodyPlaceholder.procedure": "Visita di routine, nulla da segnalare. La prossima tra sei mesi.",
+  "recovery.ongoing": "Ancora in corso:",
+  "recovery.since": "dal {date}",
+  "recovery.recovered": "Guarito",
+  "recovery.lasted": "durata: {n} g",
+  "healthForm.titlePlaceholder.recovery": "es. Tosse",
+  "healthForm.titlePlaceholder.procedure": "es. Pulizia dei denti"
 }

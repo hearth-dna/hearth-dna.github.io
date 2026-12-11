@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "Onder 4",
   "bodyMap.tooth": "tand {n}",
   "bodyMap.teethHint": "Tik op een tand om alleen de bijbehorende items te tonen.",
-  "bodyMap.noTeeth": "Nog geen item noemt een tand: tandklachten en -behandelingen kunnen dat."
+  "bodyMap.noTeeth": "Nog geen item noemt een tand: tandklachten en -behandelingen kunnen dat.",
+  "kind.recovery": "Herstel",
+  "healthForm.hint.recovery": "Een klacht is over: welke en wanneer",
+  "healthForm.title.recovery": "Wat over is",
+  "healthForm.details.recovery": "Details (wat hielp, hoe het verliep)",
+  "healthForm.bodyPlaceholder.recovery": "Over na een week rust en warme dranken.",
+  "healthForm.hint.procedure": "Een behandeling of controle die u heeft gehad",
+  "healthForm.title.procedure": "Behandeling of controle",
+  "healthForm.details.procedure": "Details (wie, waar, wat er gevonden is)",
+  "healthForm.bodyPlaceholder.procedure": "Routinebezoek, niets gevonden. Volgende over zes maanden.",
+  "recovery.ongoing": "Nog gaande:",
+  "recovery.since": "sinds {date}",
+  "recovery.recovered": "Hersteld",
+  "recovery.lasted": "duurde {n} d",
+  "healthForm.titlePlaceholder.recovery": "bijv. Hoest",
+  "healthForm.titlePlaceholder.procedure": "bijv. Gebitsreiniging"
 }

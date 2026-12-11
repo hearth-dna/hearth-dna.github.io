@@ -1,0 +1,6 @@
+{
+  "recovery.ongoing": "Still going on:",
+  "recovery.since": "since {date}",
+  "recovery.recovered": "Recovered",
+  "recovery.lasted": "lasted {n} d"
+}

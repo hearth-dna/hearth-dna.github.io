@@ -43,11 +43,13 @@ export interface Person {
 /**
  * One dated entry in a person's health log: a lab report, diagnosis, medication or letter as text,
  * a symptom the person noticed themselves ("pain in both hands since morning"), a measurement
- * they took at home (temperature 37.8 °C, blood pressure 120/80 mmHg), or a treatment or checkup
- * they had done (teeth cleaning, an eye exam).
+ * they took at home (temperature 37.8 °C, blood pressure 120/80 mmHg), a treatment or checkup
+ * they had done (teeth cleaning, an eye exam), or the day a symptom was gone: a recovery, titled
+ * with the symptom it ends (health/recovery.ts).
  */
 export type HealthKind =
   | 'symptom'
+  | 'recovery'
   | 'measurement'
   | 'lab'
   | 'imaging'
@@ -59,6 +61,7 @@ export type HealthKind =
 
 export const HEALTH_KIND_LABELS: Record<HealthKind, string> = {
   symptom: 'Symptom',
+  recovery: 'Recovery',
   measurement: 'Measurement',
   lab: 'Lab result',
   imaging: 'Imaging report',

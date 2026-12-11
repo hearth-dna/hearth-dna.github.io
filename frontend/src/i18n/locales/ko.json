@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "4세 미만",
   "bodyMap.tooth": "치아 {n}",
   "bodyMap.teethHint": "치아를 누르면 그 치아의 기록만 보입니다.",
-  "bodyMap.noTeeth": "아직 치아를 지정한 기록이 없습니다. 치아 증상과 치료에서 지정할 수 있습니다."
+  "bodyMap.noTeeth": "아직 치아를 지정한 기록이 없습니다. 치아 증상과 치료에서 지정할 수 있습니다.",
+  "kind.recovery": "회복",
+  "healthForm.hint.recovery": "증상이 사라짐: 어떤 증상이 언제",
+  "healthForm.title.recovery": "사라진 증상",
+  "healthForm.details.recovery": "세부 내용(무엇이 도움이 되었는지, 경과가 어땠는지)",
+  "healthForm.bodyPlaceholder.recovery": "일주일 동안 쉬고 따뜻한 음료를 마신 뒤 사라짐.",
+  "healthForm.hint.procedure": "받은 치료나 검진",
+  "healthForm.title.procedure": "시술 또는 검진",
+  "healthForm.details.procedure": "세부 내용(누가, 어디서, 무엇이 발견되었는지)",
+  "healthForm.bodyPlaceholder.procedure": "정기 검진, 이상 없음. 다음은 6개월 뒤.",
+  "recovery.ongoing": "아직 진행 중:",
+  "recovery.since": "{date}부터",
+  "recovery.recovered": "회복됨",
+  "recovery.lasted": "{n}일 지속",
+  "healthForm.titlePlaceholder.recovery": "예: 기침",
+  "healthForm.titlePlaceholder.procedure": "예: 스케일링"
 }

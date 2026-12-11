@@ -1123,5 +1123,20 @@
   "bodyMap.stage.toddler": "4 سے کم",
   "bodyMap.tooth": "دانت {n}",
   "bodyMap.teethHint": "صرف اس کے اندراجات دیکھنے کے لیے کسی دانت پر ٹیپ کریں۔",
-  "bodyMap.noTeeth": "ابھی کسی اندراج میں دانت نہیں: دانتوں کی علامات اور علاج میں یہ دیا جا سکتا ہے۔"
+  "bodyMap.noTeeth": "ابھی کسی اندراج میں دانت نہیں: دانتوں کی علامات اور علاج میں یہ دیا جا سکتا ہے۔",
+  "kind.recovery": "صحت یابی",
+  "healthForm.hint.recovery": "کوئی علامت ختم ہو گئی: کون سی اور کب",
+  "healthForm.title.recovery": "کیا ختم ہوا",
+  "healthForm.details.recovery": "تفصیل (کس چیز سے فائدہ ہوا، کیسا رہا)",
+  "healthForm.bodyPlaceholder.recovery": "ایک ہفتے کے آرام اور گرم مشروبات کے بعد ختم ہو گئی۔",
+  "healthForm.hint.procedure": "کوئی علاج یا معائنہ جو آپ نے کروایا",
+  "healthForm.title.procedure": "طبی عمل یا معائنہ",
+  "healthForm.details.procedure": "تفصیل (کس نے کیا، کہاں، کیا ملا)",
+  "healthForm.bodyPlaceholder.procedure": "معمول کا معائنہ، کچھ نہیں ملا۔ اگلا چھ ماہ بعد۔",
+  "recovery.ongoing": "ابھی جاری ہے:",
+  "recovery.since": "{date} سے",
+  "recovery.recovered": "ٹھیک ہو گیا",
+  "recovery.lasted": "{n} دن رہا",
+  "healthForm.titlePlaceholder.recovery": "مثلاً کھانسی",
+  "healthForm.titlePlaceholder.procedure": "مثلاً دانتوں کی صفائی"
 }
