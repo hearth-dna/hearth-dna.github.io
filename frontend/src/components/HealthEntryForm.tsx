@@ -14,9 +14,8 @@ import {
   findPreset,
   presetOf,
   presetsFor,
-  symptomKey,
 } from '../health/presets'
-import { ongoingSymptoms } from '../health/recovery'
+import { healthCourses } from '../health/recovery'
 import { useT } from '../i18n/context'
 import { suggestConditions } from '../kb/conditions'
 import {
@@ -46,6 +45,7 @@ const KINDS = Object.keys(HEALTH_KIND_LABELS) as HealthKind[]
 /** Which optional fields each type of entry shows; title, date, tags and text are always there. */
 const FIELDS: Record<HealthKind, { value?: true; bodyPart?: true; severity?: true }> = {
   symptom: { bodyPart: true, severity: true },
+  illness: {},
   recovery: {},
   measurement: { value: true, bodyPart: true },
   lab: {},
@@ -105,7 +105,7 @@ const formOf = (e: HealthEntry): ReturnType<typeof blank> => ({
  *
  * Adding: The user first picks what it is (symptom, measurement, lab result,
  * medication…); the form then shows only the fields that make sense for that type, with that
- * type's presets as one-click chips (for a recovery, the person's ongoing symptoms). On the family page a person picker comes first. Saving for a
+ * type's presets as one-click chips (for a recovery, the person's ongoing illnesses and symptoms). On the family page a person picker comes first. Saving for a
  * person the first time asks for the document consent (design §13.1).
  */
 export function HealthEntryForm({
@@ -165,14 +165,14 @@ export function HealthEntryForm({
     [kb, form.title, form.body, form.tags, form.preset],
   )
   // A saved reading keeps its number editable whatever its type: a lab value read wrong off paper.
-  // A recovery names the symptom it ends: the ones still going on are one click.
+  // A recovery names what it ends: the illnesses and symptoms still going on are one click.
   const ongoing = useMemo(
     () =>
       kind === 'recovery' && !edit
-        ? ongoingSymptoms(
+        ? healthCourses(
             entries.filter((e) => e.personId === personId),
             today(),
-          )
+          ).ongoing.flatMap((o) => [o, ...o.symptoms])
         : [],
     [kind, edit, entries, personId],
   )
@@ -342,7 +342,7 @@ export function HealthEntryForm({
             <button
               key={last.id}
               type="button"
-              className={`tag${symptomKey(form.title) === symptomKey(last.title) ? ' active' : ''}`}
+              className={`tag${form.title === last.title ? ' active' : ''}`}
               onClick={() => setForm({ ...form, title: last.title })}
             >
               {entryTitle(last, t)}

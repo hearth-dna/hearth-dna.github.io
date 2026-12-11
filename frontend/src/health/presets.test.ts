@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { type HealthPreset, presetNamed, presetOrder, searchPresets } from './presets'
+import {
+  type HealthPreset,
+  illnessNames,
+  presetNamed,
+  presetOrder,
+  sameIllness,
+  searchPresets,
+} from './presets'
 
 const symptoms = presetOrder(['symptom'], [])
 const measurements = presetOrder(['measurement'], [])
@@ -21,6 +28,23 @@ describe('preset search', () => {
     expect(found.indexOf('stomach-ache')).toBeGreaterThan(-1)
     expect(searchPresets(symptoms, '', shown)).toBe(symptoms)
     expect(searchPresets(symptoms, 'zzzz', shown)).toEqual([])
+  })
+
+  it('lists the one named exactly first, and knows illnesses from wide to narrow', () => {
+    const all = presetOrder(['symptom', 'illness', 'procedure'], [])
+    expect(ids(searchPresets(all, 'flu', shown))[0]).toBe('flu')
+    expect(illnessNames('грипп')).toEqual([
+      'flu',
+      'cold-or-flu',
+      'respiratory-infection',
+      'infection',
+      'unwell',
+    ])
+    expect(illnessNames(' Mono ')).toEqual(['mono', 'unwell'])
+    expect(sameIllness('Flu', 'Feeling unwell')).toBe(true)
+    expect(sameIllness('Cold or flu', 'COVID-19')).toBe(true)
+    expect(sameIllness('Flu', 'COVID-19')).toBe(false)
+    expect(sameIllness('Flu', 'Stomach bug')).toBe(false)
   })
 
   it('takes a whole name, title or synonym as that preset, and nothing else', () => {

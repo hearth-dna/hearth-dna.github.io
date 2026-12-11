@@ -68,7 +68,7 @@ struct AddEntrySheet: View {
         case .symptom, .other: return Fields(bodyPart: true, severity: true)
         case .measurement: return Fields(value: true, bodyPart: true)
         case .imaging, .diagnosis, .procedure: return Fields(bodyPart: true)
-        case .recovery, .lab, .medication, .letter: return Fields()
+        case .illness, .recovery, .lab, .medication, .letter: return Fields()
         }
     }
 

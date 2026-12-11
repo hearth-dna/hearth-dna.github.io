@@ -19,10 +19,11 @@ class PresetsTest {
         assertEquals(webIds("m"), MEASUREMENT_PRESETS.map { it.id })
         assertEquals(webIds("s"), SYMPTOM_PRESETS.map { it.id })
         assertEquals(webIds("proc"), PROCEDURE_PRESETS.map { it.id })
+        assertEquals(webIds("ill"), ILLNESS_PRESETS.map { it.id })
     }
 
     @Test fun `has the web's symptom and procedure synonyms`() {
-        for (p in SYMPTOM_PRESETS + PROCEDURE_PRESETS + EVENT_PRESETS.filter { it.kind == HealthKind.SYMPTOM }) {
+        for (p in SYMPTOM_PRESETS + ILLNESS_PRESETS + PROCEDURE_PRESETS + EVENT_PRESETS.filter { it.kind == HealthKind.SYMPTOM }) {
             val want = synonyms.optJSONArray(p.id)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             assertEquals(p.id, want, p.synonyms)
         }

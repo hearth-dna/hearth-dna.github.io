@@ -144,6 +144,30 @@ enum HealthPresets {
         procedure("blood-donation", "Blood donation", synonyms: ["donated blood", "донорство крови", "сдача крови", "донорство крові", "здача крові", "blutspende", "donación de sangre", "don du sang"]),
     ]
 
+    /// What a person is down with, from "something is wrong" to a named disease (presets.ts `ILLNESS_PRESETS`).
+    static let illnesses: [HealthPreset] = [
+        HealthPreset(id: "unwell", title: "Feeling unwell", kind: .illness, synonyms: ["sick", "ill", "unwell", "not feeling well", "malaise", "болею", "заболел", "заболела", "недомогание", "нездоровится", "хворію", "нездужання", "krank", "unwohlsein", "enfermo", "malestar", "malade"]),
+        HealthPreset(id: "infection", title: "Infection", kind: .illness, synonyms: ["инфекция", "інфекція", "infektion", "infección"]),
+        HealthPreset(id: "respiratory-infection", title: "Respiratory infection", kind: .illness, synonyms: ["uri", "urti", "chest infection", "орви", "орз", "грві", "atemwegsinfekt", "infección respiratoria", "infection respiratoire"]),
+        HealthPreset(id: "cold-or-flu", title: "Cold or flu", kind: .illness, synonyms: ["cold/flu", "простуда или грипп", "застуда чи грип", "erkältung oder grippe", "resfriado o gripe", "rhume ou grippe"]),
+        HealthPreset(id: "stomach-bug", title: "Stomach bug", kind: .illness, synonyms: ["tummy bug", "upset stomach", "кишечная инфекция", "расстройство желудка", "кишкова інфекція", "magen-darm", "magen-darm-infekt", "malestar estomacal"]),
+        HealthPreset(id: "allergy", title: "Allergy flare-up", kind: .illness, synonyms: ["allergy", "allergies", "allergy flare", "аллергия", "алергія", "allergie", "alergia"]),
+        HealthPreset(id: "common-cold", title: "Common cold", kind: .illness, synonyms: ["cold", "a cold", "простуда", "застуда", "erkältung", "resfriado", "catarro", "rhume"]),
+        HealthPreset(id: "flu", title: "Flu", kind: .illness, synonyms: ["influenza", "the flu", "грипп", "грип", "grippe", "gripe"]),
+        HealthPreset(id: "covid", title: "COVID-19", kind: .illness, synonyms: ["covid", "coronavirus", "sars-cov-2", "ковид", "коронавирус", "ковід", "коронавірус", "corona"]),
+        HealthPreset(id: "tonsillitis", title: "Tonsillitis or strep throat", kind: .illness, synonyms: ["tonsillitis", "strep throat", "strep", "ангина", "тонзиллит", "ангіна", "тонзиліт", "mandelentzündung", "amigdalitis", "angine"]),
+        HealthPreset(id: "sinusitis", title: "Sinusitis", kind: .illness, synonyms: ["sinus infection", "синусит", "гайморит", "nasennebenhöhlenentzündung", "sinusite"]),
+        HealthPreset(id: "bronchitis", title: "Bronchitis", kind: .illness, synonyms: ["бронхит", "бронхіт", "bronquitis", "bronchite"]),
+        HealthPreset(id: "pneumonia", title: "Pneumonia", kind: .illness, synonyms: ["пневмония", "воспаление лёгких", "пневмонія", "запалення легень", "lungenentzündung", "neumonía", "pneumonie"]),
+        HealthPreset(id: "ear-infection", title: "Ear infection", kind: .illness, synonyms: ["otitis", "otitis media", "отит", "mittelohrentzündung", "otite"]),
+        HealthPreset(id: "conjunctivitis", title: "Conjunctivitis", kind: .illness, synonyms: ["pink eye", "конъюнктивит", "кон'юнктивіт", "bindehautentzündung", "conjuntivitis", "conjonctivite"]),
+        HealthPreset(id: "uti", title: "Urinary tract infection", kind: .illness, synonyms: ["uti", "cystitis", "bladder infection", "цистит", "blasenentzündung", "harnwegsinfekt", "cistitis", "infección de orina", "cystite"]),
+        HealthPreset(id: "chickenpox", title: "Chickenpox", kind: .illness, synonyms: ["varicella", "ветрянка", "ветряная оспа", "вітрянка", "windpocken", "varicela", "varicelle"]),
+        HealthPreset(id: "gastroenteritis", title: "Stomach flu (gastroenteritis)", kind: .illness, synonyms: ["stomach flu", "gastroenteritis", "gastro", "кишечный грипп", "гастроэнтерит", "ротавирус", "кишковий грип", "гастроентерит", "ротавірус", "magen-darm-grippe", "gastro-entérite"]),
+        HealthPreset(id: "food-poisoning", title: "Food poisoning", kind: .illness, synonyms: ["пищевое отравление", "отравление", "харчове отруєння", "отруєння", "lebensmittelvergiftung", "intoxicación alimentaria", "intoxication alimentaire"]),
+        HealthPreset(id: "hay-fever", title: "Hay fever", kind: .illness, synonyms: ["hayfever", "pollen allergy", "seasonal allergy", "поллиноз", "сенная лихорадка", "поліноз", "heuschnupfen", "fiebre del heno", "rhume des foins"]),
+    ]
+
     static let events: [HealthPreset] = [
         HealthPreset(id: "took-medication", title: "Took medication", kind: .medication),
         HealthPreset(id: "vaccination", title: "Vaccination", kind: .medication, tags: ["vaccine"]),
@@ -153,11 +177,11 @@ enum HealthPresets {
         HealthPreset(id: "fainting", title: "Fainting", kind: .symptom, bodyPart: "head", synonyms: ["fainted", "passed out", "syncope", "обморок", "потерял сознание", "потеряла сознание", "непритомність", "знепритомнів", "ohnmacht", "desmayo", "síncope", "évanouissement"]),
     ]
 
-    static let all = measurements + symptoms + procedures + events
+    static let all = measurements + symptoms + illnesses + procedures + events
 
     /// The lists a quick bar offers, by the kind of entry it saves.
     private static let quick: [HealthKind: [HealthPreset]] = [
-        .measurement: measurements, .symptom: symptoms, .procedure: procedures,
+        .measurement: measurements, .symptom: symptoms, .illness: illnesses, .procedure: procedures,
     ]
 
     /// Presets of these kinds ordered for a quick bar (presets.ts `presetOrder`): the ones this

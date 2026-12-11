@@ -17,6 +17,7 @@ data class Person(
 /** The stored value of `health_log.kind`; the order is the web's `HEALTH_KIND_LABELS`. */
 enum class HealthKind(val id: String, val label: String) {
     SYMPTOM("symptom", "Symptom"),
+    ILLNESS("illness", "Illness"),
     RECOVERY("recovery", "Recovery"),
     MEASUREMENT("measurement", "Measurement"),
     LAB("lab", "Lab result"),

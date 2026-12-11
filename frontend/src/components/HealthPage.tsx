@@ -9,7 +9,7 @@ import type { Attachment, HealthEntry } from '../types'
 import { HealthEntryForm } from './HealthEntryForm'
 import { HealthLog } from './HealthLog'
 import { HealthTable } from './HealthTable'
-import { OngoingSymptoms } from './OngoingSymptoms'
+import { OngoingBar } from './OngoingBar'
 import { QuickMeasurement } from './QuickMeasurement'
 import { QuickSymptom } from './QuickSymptom'
 
@@ -78,7 +78,7 @@ export function HealthPage({ person: who, onPerson }: { person: string; onPerson
               {t('healthLog.addEntry')}
             </button>
           </div>
-          <OngoingSymptoms
+          <OngoingBar
             entries={filter.person ? entries.filter((e) => e.personId === filter.person) : entries}
             persons={persons}
             onSaved={reload}

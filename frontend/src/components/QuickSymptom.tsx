@@ -20,9 +20,10 @@ import { WhenInputs } from './WhenInputs'
 
 /**
  * One line for how someone feels right now — a runny nose, a cough, red eyes, a stool that was
- * not right — or for a treatment or checkup they had: teeth cleaning, an eye exam. Search and pick
- * from both lists (recently used first; a name that is a known one or one of its synonyms counts as
- * that preset and decides whether it is a symptom or a procedure, any other text is a custom entry
+ * not right — for what they are down with (a cold, "feeling unwell"), or for a treatment or checkup
+ * they had: teeth cleaning, an eye exam. Search and pick from the three lists (recently used
+ * first; a name that is a known one or one of its synonyms counts as that preset and decides
+ * whether it is a symptom, an illness or a procedure, any other text is a custom entry
  * of the kind chosen beside it), optionally rate a symptom, fill its details and add a note, save —
  * date and time are now unless changed. Anything more (the side of the body) belongs in the full
  * add form.
@@ -44,7 +45,7 @@ export function QuickSymptom({
   const [personId, setPersonId] = useState(initialPerson)
   const [text, setText] = useState('')
   // What custom text is saved as; a preset brings its own kind.
-  const [custom, setCustom] = useState<'symptom' | 'procedure'>('symptom')
+  const [custom, setCustom] = useState<'symptom' | 'illness' | 'procedure'>('symptom')
   const [severity, setSeverity] = useState('')
   const [note, setNote] = useState('')
   // Empty: now, taken when saving.
@@ -60,7 +61,7 @@ export function QuickSymptom({
     if (personId) hasConsent(db, 'import_document', personId).then(setConsented)
   }, [db, personId])
 
-  const order = useMemo(() => presetOrder(['symptom', 'procedure'], entries), [entries])
+  const order = useMemo(() => presetOrder(['symptom', 'illness', 'procedure'], entries), [entries])
   const shown = (p: HealthPreset) => t(`preset.${p.id}`)
   const preset = presetNamed(order, text, shown)
   const kind = preset ? preset.kind : custom
@@ -140,9 +141,10 @@ export function QuickSymptom({
           aria-label={t('healthLog.kind')}
           value={kind}
           disabled={!!preset}
-          onChange={(e) => setCustom(e.target.value as 'symptom' | 'procedure')}
+          onChange={(e) => setCustom(e.target.value as 'symptom' | 'illness' | 'procedure')}
         >
           <option value="symptom">{t('kind.symptom')}</option>
+          <option value="illness">{t('kind.illness')}</option>
           <option value="procedure">{t('kind.procedure')}</option>
         </select>
         <PresetSearch

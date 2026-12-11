@@ -56,12 +56,12 @@ private val HEALTH_PLAN: Map<QuestionType, List<Triple<HealthKind, Int, Long>>> 
     QuestionType.MEDICATION to listOf(Triple(HealthKind.MEDICATION, 10, 365), Triple(HealthKind.DIAGNOSIS, 5, 3650)),
     QuestionType.LABS to listOf(Triple(HealthKind.LAB, 10, 730), Triple(HealthKind.MEDICATION, 5, 365)),
     QuestionType.SYMPTOMS to listOf(
-        Triple(HealthKind.SYMPTOM, 10, 90), Triple(HealthKind.RECOVERY, 5, 90), Triple(HealthKind.MEASUREMENT, 15, 30),
+        Triple(HealthKind.SYMPTOM, 10, 90), Triple(HealthKind.ILLNESS, 5, 365), Triple(HealthKind.RECOVERY, 5, 90), Triple(HealthKind.MEASUREMENT, 15, 30),
         Triple(HealthKind.MEDICATION, 5, 90), Triple(HealthKind.DIAGNOSIS, 3, 3650),
     ),
     QuestionType.FAMILY to listOf(Triple(HealthKind.DIAGNOSIS, 5, 3650)),
     QuestionType.DOCTOR to listOf(
-        Triple(HealthKind.SYMPTOM, 8, 60), Triple(HealthKind.RECOVERY, 4, 60), Triple(HealthKind.DIAGNOSIS, 5, 3650),
+        Triple(HealthKind.SYMPTOM, 8, 60), Triple(HealthKind.ILLNESS, 5, 365), Triple(HealthKind.RECOVERY, 4, 60), Triple(HealthKind.DIAGNOSIS, 5, 3650),
         Triple(HealthKind.MEDICATION, 8, 365), Triple(HealthKind.LAB, 5, 365), Triple(HealthKind.PROCEDURE, 5, 730),
     ),
     QuestionType.REPORT to listOf(Triple(HealthKind.LETTER, 3, 365), Triple(HealthKind.IMAGING, 3, 365), Triple(HealthKind.DIAGNOSIS, 3, 3650)),

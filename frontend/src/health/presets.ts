@@ -34,6 +34,8 @@ export interface HealthPreset {
   units?: Record<string, (v: number) => number>
   /** Symptoms and procedures: the structured details worth recording (stool form, which teeth…). */
   details?: DetailField[]
+  /** Illnesses: the less exact name this one narrows down (flu → cold or flu); none for the widest. */
+  broader?: string
 }
 
 /**
@@ -364,6 +366,42 @@ export const PROCEDURE_PRESETS: HealthPreset[] = [
   proc('blood-donation', 'Blood donation'),
 ]
 
+const ill = (id: string, title: string, broader?: string): HealthPreset => ({
+  id,
+  title,
+  kind: 'illness',
+  synonyms: SYNONYMS[id],
+  ...(broader ? { broader } : {}),
+})
+
+/**
+ * What a person is down with, from "something is wrong" to a named disease. It is often not clear
+ * which at first, so the wide names come first and every narrower one says which wide one it
+ * refines: "Feeling unwell" on Monday and "Flu" on Wednesday are one illness (`sameIllness`).
+ */
+export const ILLNESS_PRESETS: HealthPreset[] = [
+  ill('unwell', 'Feeling unwell'),
+  ill('infection', 'Infection', 'unwell'),
+  ill('respiratory-infection', 'Respiratory infection', 'infection'),
+  ill('cold-or-flu', 'Cold or flu', 'respiratory-infection'),
+  ill('stomach-bug', 'Stomach bug', 'unwell'),
+  ill('allergy', 'Allergy flare-up', 'unwell'),
+  ill('common-cold', 'Common cold', 'cold-or-flu'),
+  ill('flu', 'Flu', 'cold-or-flu'),
+  ill('covid', 'COVID-19', 'cold-or-flu'),
+  ill('tonsillitis', 'Tonsillitis or strep throat', 'respiratory-infection'),
+  ill('sinusitis', 'Sinusitis', 'respiratory-infection'),
+  ill('bronchitis', 'Bronchitis', 'respiratory-infection'),
+  ill('pneumonia', 'Pneumonia', 'respiratory-infection'),
+  ill('ear-infection', 'Ear infection', 'infection'),
+  ill('conjunctivitis', 'Conjunctivitis', 'infection'),
+  ill('uti', 'Urinary tract infection', 'infection'),
+  ill('chickenpox', 'Chickenpox', 'infection'),
+  ill('gastroenteritis', 'Stomach flu (gastroenteritis)', 'stomach-bug'),
+  ill('food-poisoning', 'Food poisoning', 'stomach-bug'),
+  ill('hay-fever', 'Hay fever', 'allergy'),
+]
+
 export const EVENT_PRESETS: HealthPreset[] = [
   { id: 'took-medication', title: 'Took medication', kind: 'medication' },
   { id: 'vaccination', title: 'Vaccination', kind: 'medication', tags: ['vaccine'] },
@@ -382,6 +420,7 @@ export const EVENT_PRESETS: HealthPreset[] = [
 export const PRESET_GROUPS: { label: string; labelKey: string; presets: HealthPreset[] }[] = [
   { label: 'Measurements', labelKey: 'preset.group.measurements', presets: MEASUREMENT_PRESETS },
   { label: 'Symptoms', labelKey: 'preset.group.symptoms', presets: SYMPTOM_PRESETS },
+  { label: 'Illnesses', labelKey: 'preset.group.illnesses', presets: ILLNESS_PRESETS },
   { label: 'Procedures', labelKey: 'preset.group.procedures', presets: PROCEDURE_PRESETS },
   { label: 'Events', labelKey: 'preset.group.events', presets: EVENT_PRESETS },
 ]
@@ -403,15 +442,35 @@ export const symptomPreset = (title: string): HealthPreset | undefined => {
 /** What tells one symptom from another in a person's log: its preset, else its title as typed. */
 export const symptomKey = (title: string) => symptomPreset(title)?.id ?? title.trim().toLowerCase()
 
+/**
+ * An illness's names from the one given to the widest: its preset and every broader one, or for
+ * an illness in the person's own words that name and then the widest, which anything refines.
+ */
+export function illnessNames(title: string): string[] {
+  const out: string[] = []
+  let p = presetOf({ kind: 'illness', title })
+  if (!p) out.push(title.trim().toLowerCase())
+  for (; p; p = ILLNESS_PRESETS.find((x) => x.id === p?.broader)) out.push(p.id)
+  return out.includes('unwell') ? out : [...out, 'unwell']
+}
+
+/** Whether two illness names can be one illness: the same, or one a wider name for the other. */
+export function sameIllness(a: string, b: string): boolean {
+  const x = illnessNames(a)
+  const y = illnessNames(b)
+  return y.includes(x[0]) || x.includes(y[0])
+}
+
 /** The structured details a saved symptom or procedure has, from the preset it names; [] for none. */
 export const detailFieldsOf = (e: { kind: string; title: string }): DetailField[] =>
   (e.kind === 'symptom' ? symptomPreset(e.title) : e.kind === 'procedure' ? presetOf(e) : undefined)
     ?.details ?? []
 
 /** The lists a quick bar offers, by the kind of entry it saves. */
-const QUICK: Record<'measurement' | 'symptom' | 'procedure', HealthPreset[]> = {
+const QUICK: Record<'measurement' | 'symptom' | 'illness' | 'procedure', HealthPreset[]> = {
   measurement: MEASUREMENT_PRESETS,
   symptom: SYMPTOM_PRESETS,
+  illness: ILLNESS_PRESETS,
   procedure: PROCEDURE_PRESETS,
 }
 
@@ -445,8 +504,8 @@ const names = (p: HealthPreset, label: (p: HealthPreset) => string) =>
 
 /**
  * Presets whose shown name, English title or a synonym match what is being typed, for the quick
- * bars' search: names that start with it first, then names with a word that does, then names that
- * contain it, each group in `order`. Empty text matches everything.
+ * bars' search: the one it names exactly first ("flu" before "hot flushes"), then names that start
+ * with it, then names with a word that does, then names that contain it, each group in `order`. Empty text matches everything.
  */
 export function searchPresets(
   order: HealthPreset[],
@@ -457,13 +516,14 @@ export function searchPresets(
   if (!q) return order
   const rank = (p: HealthPreset) => {
     const ns = names(p, label)
-    if (ns.some((n) => n.startsWith(q))) return 0
-    if (ns.some((n) => n.split(/[\s(/-]+/).some((w) => w.startsWith(q)))) return 1
-    return ns.some((n) => n.includes(q)) ? 2 : 3
+    if (ns.includes(q)) return 0
+    if (ns.some((n) => n.startsWith(q))) return 1
+    if (ns.some((n) => n.split(/[\s(/-]+/).some((w) => w.startsWith(q)))) return 2
+    return ns.some((n) => n.includes(q)) ? 3 : 4
   }
   return order
     .map((p) => ({ p, r: rank(p) }))
-    .filter((x) => x.r < 3)
+    .filter((x) => x.r < 4)
     .sort((a, b) => a.r - b.r)
     .map((x) => x.p)
 }

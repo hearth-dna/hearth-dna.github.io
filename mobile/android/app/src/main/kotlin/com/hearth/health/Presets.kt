@@ -152,6 +152,30 @@ val PROCEDURE_PRESETS = listOf(
     HealthPreset("blood-donation", "Blood donation", HealthKind.PROCEDURE, synonyms = listOf("donated blood", "донорство крови", "сдача крови", "донорство крові", "здача крові", "blutspende", "donación de sangre", "don du sang")),
 )
 
+/** What a person is down with, from "something is wrong" to a named disease (presets.ts `ILLNESS_PRESETS`). */
+val ILLNESS_PRESETS = listOf(
+    HealthPreset("unwell", "Feeling unwell", HealthKind.ILLNESS, synonyms = listOf("sick", "ill", "unwell", "not feeling well", "malaise", "болею", "заболел", "заболела", "недомогание", "нездоровится", "хворію", "нездужання", "krank", "unwohlsein", "enfermo", "malestar", "malade")),
+    HealthPreset("infection", "Infection", HealthKind.ILLNESS, synonyms = listOf("инфекция", "інфекція", "infektion", "infección")),
+    HealthPreset("respiratory-infection", "Respiratory infection", HealthKind.ILLNESS, synonyms = listOf("uri", "urti", "chest infection", "орви", "орз", "грві", "atemwegsinfekt", "infección respiratoria", "infection respiratoire")),
+    HealthPreset("cold-or-flu", "Cold or flu", HealthKind.ILLNESS, synonyms = listOf("cold/flu", "простуда или грипп", "застуда чи грип", "erkältung oder grippe", "resfriado o gripe", "rhume ou grippe")),
+    HealthPreset("stomach-bug", "Stomach bug", HealthKind.ILLNESS, synonyms = listOf("tummy bug", "upset stomach", "кишечная инфекция", "расстройство желудка", "кишкова інфекція", "magen-darm", "magen-darm-infekt", "malestar estomacal")),
+    HealthPreset("allergy", "Allergy flare-up", HealthKind.ILLNESS, synonyms = listOf("allergy", "allergies", "allergy flare", "аллергия", "алергія", "allergie", "alergia")),
+    HealthPreset("common-cold", "Common cold", HealthKind.ILLNESS, synonyms = listOf("cold", "a cold", "простуда", "застуда", "erkältung", "resfriado", "catarro", "rhume")),
+    HealthPreset("flu", "Flu", HealthKind.ILLNESS, synonyms = listOf("influenza", "the flu", "грипп", "грип", "grippe", "gripe")),
+    HealthPreset("covid", "COVID-19", HealthKind.ILLNESS, synonyms = listOf("covid", "coronavirus", "sars-cov-2", "ковид", "коронавирус", "ковід", "коронавірус", "corona")),
+    HealthPreset("tonsillitis", "Tonsillitis or strep throat", HealthKind.ILLNESS, synonyms = listOf("tonsillitis", "strep throat", "strep", "ангина", "тонзиллит", "ангіна", "тонзиліт", "mandelentzündung", "amigdalitis", "angine")),
+    HealthPreset("sinusitis", "Sinusitis", HealthKind.ILLNESS, synonyms = listOf("sinus infection", "синусит", "гайморит", "nasennebenhöhlenentzündung", "sinusite")),
+    HealthPreset("bronchitis", "Bronchitis", HealthKind.ILLNESS, synonyms = listOf("бронхит", "бронхіт", "bronquitis", "bronchite")),
+    HealthPreset("pneumonia", "Pneumonia", HealthKind.ILLNESS, synonyms = listOf("пневмония", "воспаление лёгких", "пневмонія", "запалення легень", "lungenentzündung", "neumonía", "pneumonie")),
+    HealthPreset("ear-infection", "Ear infection", HealthKind.ILLNESS, synonyms = listOf("otitis", "otitis media", "отит", "mittelohrentzündung", "otite")),
+    HealthPreset("conjunctivitis", "Conjunctivitis", HealthKind.ILLNESS, synonyms = listOf("pink eye", "конъюнктивит", "кон'юнктивіт", "bindehautentzündung", "conjuntivitis", "conjonctivite")),
+    HealthPreset("uti", "Urinary tract infection", HealthKind.ILLNESS, synonyms = listOf("uti", "cystitis", "bladder infection", "цистит", "blasenentzündung", "harnwegsinfekt", "cistitis", "infección de orina", "cystite")),
+    HealthPreset("chickenpox", "Chickenpox", HealthKind.ILLNESS, synonyms = listOf("varicella", "ветрянка", "ветряная оспа", "вітрянка", "windpocken", "varicela", "varicelle")),
+    HealthPreset("gastroenteritis", "Stomach flu (gastroenteritis)", HealthKind.ILLNESS, synonyms = listOf("stomach flu", "gastroenteritis", "gastro", "кишечный грипп", "гастроэнтерит", "ротавирус", "кишковий грип", "гастроентерит", "ротавірус", "magen-darm-grippe", "gastro-entérite")),
+    HealthPreset("food-poisoning", "Food poisoning", HealthKind.ILLNESS, synonyms = listOf("пищевое отравление", "отравление", "харчове отруєння", "отруєння", "lebensmittelvergiftung", "intoxicación alimentaria", "intoxication alimentaire")),
+    HealthPreset("hay-fever", "Hay fever", HealthKind.ILLNESS, synonyms = listOf("hayfever", "pollen allergy", "seasonal allergy", "поллиноз", "сенная лихорадка", "поліноз", "heuschnupfen", "fiebre del heno", "rhume des foins")),
+)
+
 val EVENT_PRESETS = listOf(
     HealthPreset("took-medication", "Took medication", HealthKind.MEDICATION),
     HealthPreset("vaccination", "Vaccination", HealthKind.MEDICATION, tags = listOf("vaccine")),
@@ -161,7 +185,7 @@ val EVENT_PRESETS = listOf(
     HealthPreset("fainting", "Fainting", HealthKind.SYMPTOM, bodyPart = "head", synonyms = listOf("fainted", "passed out", "syncope", "обморок", "потерял сознание", "потеряла сознание", "непритомність", "знепритомнів", "ohnmacht", "desmayo", "síncope", "évanouissement")),
 )
 
-private val ALL_PRESETS = MEASUREMENT_PRESETS + SYMPTOM_PRESETS + PROCEDURE_PRESETS + EVENT_PRESETS
+private val ALL_PRESETS = MEASUREMENT_PRESETS + SYMPTOM_PRESETS + ILLNESS_PRESETS + PROCEDURE_PRESETS + EVENT_PRESETS
 
 fun findPreset(id: String): HealthPreset? = ALL_PRESETS.firstOrNull { it.id == id }
 
@@ -169,6 +193,7 @@ fun findPreset(id: String): HealthPreset? = ALL_PRESETS.firstOrNull { it.id == i
 private val QUICK = mapOf(
     HealthKind.MEASUREMENT to MEASUREMENT_PRESETS,
     HealthKind.SYMPTOM to SYMPTOM_PRESETS,
+    HealthKind.ILLNESS to ILLNESS_PRESETS,
     HealthKind.PROCEDURE to PROCEDURE_PRESETS,
 )
 

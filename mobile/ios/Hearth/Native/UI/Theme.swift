@@ -7,6 +7,7 @@ extension HealthKind {
     var color: Color {
         switch self {
         case .symptom: return adaptive(light: 0xb4432f, dark: 0xe58a78)
+        case .illness: return adaptive(light: 0x4a5aa8, dark: 0x9aa8ea)
         case .recovery: return adaptive(light: 0x5c7a14, dark: 0xb7d267)
         case .measurement: return adaptive(light: 0x2f6fa8, dark: 0x7fb2e5)
         case .lab: return adaptive(light: 0x7a4fb0, dark: 0xb99be0)
