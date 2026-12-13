@@ -197,11 +197,18 @@ to be the most-used tier.
    (`Person A`, 42, male) by default; a toggle restores them. A counter shows how many genotypes,
    lab values and free-text fields are included, with per-item remove buttons.
 4. Tier 0/1 answer inline. Tier 2: "Copy context" and "Copy context + prompt" buttons, plus
-   "Open in…" links for ChatGPT / Claude / Mistral / Google AI Mode that open the assistant with
-   the pack already typed in (`?q=`). The pack then travels in the address, so it also reaches the
-   browser history; each link is confirmed and logged exactly like a copy, and a pack too long
-   for an address (`MAX_URL`) can only be copied. On the DNA page, ticking markers narrows the
-   pack to them.
+   "Open in…" links for ChatGPT / Claude / Gemini / Google AI Mode / Mistral / Perplexity /
+   Copilot / Grok / DeepSeek (`ask/assistants.ts`). Where the assistant reads a message from its
+   address, the link opens it with the pack already typed in (`?q=`); the pack then travels in
+   the address, so it also reaches the browser history. Where it does not (Gemini, DeepSeek), or
+   the pack is too long for an address (`MAX_URL`), the pack is copied and the assistant's own
+   page opened to paste it into. Each link is confirmed and logged exactly like a copy. On the
+   DNA page, ticking markers narrows the pack to them.
+   **Ask AI from any page** (web): the header carries an Ask AI button on every page. Records
+   ticked on the page that is open (health-log entries, DNA markers) are counted on it, and
+   opening Ask by any route takes them into the pack; Charts has a button that takes the readings
+   drawn. The question and the pack are kept in memory between pages (`ask/basket.ts`), so the
+   user can go back for more records; they are gone on reload.
    Tier 3: send after an explicit confirmation dialog.
 5. The user can paste the assistant's reply back into a note attached to the question; the app
    stores Q, context and A locally in `chat`.

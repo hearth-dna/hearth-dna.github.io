@@ -1,5 +1,7 @@
-import { Fragment, lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from 'react'
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useMemo, useState } from 'react'
 import { useApp } from '../app/context'
+import { basket } from '../ask/basket'
+import { healthKey } from '../ask/recommend'
 import { ageYears } from '../charts/reference'
 import { entryMetricKeys, entryReadings } from '../charts/series'
 import { deleteHealthEntries, setHealthConditions, setHealthWhen } from '../db/repo'
@@ -202,6 +204,15 @@ export function HealthTable({
       return n
     })
   const selection = () => entries.filter((e) => picked.has(e.id))
+  // The ticked entries are what Ask AI takes from this page.
+  const source = useId()
+  useEffect(() => {
+    basket.offer(
+      source,
+      entries.filter((e) => picked.has(e.id)).map((e) => healthKey(e.personId, e.id)),
+    )
+    return () => basket.offer(source, [])
+  }, [source, entries, picked])
   const downloadPicked = async () => {
     setBusy(true)
     try {
@@ -692,6 +703,9 @@ export function HealthTable({
       {picked.size > 0 && (
         <div className="notice row hl-selection" role="status">
           <span>{t('healthTable.selected', { n: picked.size })}</span>
+          <button type="button" className="small primary" onClick={() => go({ name: 'ask' })}>
+            {t('app.askAi')}
+          </button>
           <button type="button" className="small" disabled={busy} onClick={downloadPicked}>
             {t('healthTable.downloadSelected')}
           </button>

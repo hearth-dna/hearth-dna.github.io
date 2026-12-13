@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "上下文包包含上方为所选人员显示的标记，或仅包含你勾选的标记；除非你开启真实姓名，否则使用化名。缩小筛选范围或勾选标记即可少发送一些。",
   "dnaPage.question": "问题（可选）",
   "askPage.openIn": "打开于：",
-  "askPage.tooLong": "数据包有 {chars} 个字符，太长，无法通过链接发送；请改为复制，或少包含一些记录。",
+  "askPage.tooLong": "数据包有 {chars} 个字符，太长，无法通过链接发送：将改为复制，请粘贴到打开的助手中。",
   "askPage.trainingNotice": "除非你在服务商的设置中关闭，个人聊天账户可能会用对话来训练模型；发送健康信息前请考虑关闭。",
   "askPage.confirmLinkBody": "预览中的文本将放入一个新的 {assistant} 页面地址中：它会发送给 {assistant}，并留在浏览器历史记录里。此后它受<em>对方</em>的条款和隐私政策约束，而不是 Hearth 的。",
   "askPage.confirmOpen": "我已检查预览 — 打开 {assistant}",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "水痘",
   "preset.gastroenteritis": "肠胃炎",
   "preset.food-poisoning": "食物中毒",
-  "preset.hay-fever": "花粉症"
+  "preset.hay-fever": "花粉症",
+  "app.askAi": "问 AI",
+  "app.askAiSelected": "就所选的 {n} 条记录问 AI",
+  "charts.ask": "就这些图表问 AI",
+  "askPage.fromPages": "你也可以在健康记录或 DNA 页面勾选记录，然后点顶部的“问 AI”：它们会出现在这里。",
+  "askPage.confirmPasteBody": "预览中的文本将放到剪贴板，并在新页面打开 {assistant}；在那里粘贴即可发送。此后它受<em>对方</em>的条款和隐私政策约束，而不是 Hearth 的。",
+  "askPage.confirmPasteOpen": "我已检查预览 — 复制并打开 {assistant}",
+  "askPage.pasted": "已复制。请粘贴到 {assistant} 中。"
 }

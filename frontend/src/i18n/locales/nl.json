@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "Het contextpakket bevat de hierboven getoonde markers van de geselecteerde personen, of alleen de markers die u aanvinkt, gepseudonimiseerd tenzij u echte namen aanzet. Beperk de filters of vink markers aan om minder te sturen.",
   "dnaPage.question": "Vraag (optioneel)",
   "askPage.openIn": "Openen in:",
-  "askPage.tooLong": "Met {chars} tekens is het pakket te lang voor een link; kopieer het of neem minder gegevens op.",
+  "askPage.tooLong": "Met {chars} tekens is het pakket te lang voor een link: het wordt in plaats daarvan gekopieerd, zodat u het plakt in de assistent die opent.",
   "askPage.trainingNotice": "Consumentenchataccounts kunnen gesprekken gebruiken voor training, tenzij u dat uitzet in de instellingen van de aanbieder; overweeg dat voordat u gezondheidsgegevens verstuurt.",
   "askPage.confirmLinkBody": "De tekst uit het voorbeeld wordt in het adres van een nieuwe {assistant}-pagina gezet: hij wordt naar {assistant} gestuurd en blijft in uw browsergeschiedenis. Vanaf dan gelden <em>hun</em> voorwaarden en privacybeleid, niet die van Hearth.",
   "askPage.confirmOpen": "Ik heb het voorbeeld gecontroleerd — {assistant} openen",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "Waterpokken",
   "preset.gastroenteritis": "Buikgriep (gastro-enteritis)",
   "preset.food-poisoning": "Voedselvergiftiging",
-  "preset.hay-fever": "Hooikoorts"
+  "preset.hay-fever": "Hooikoorts",
+  "app.askAi": "AI vragen",
+  "app.askAiSelected": "AI vragen over {n} geselecteerde gegevens",
+  "charts.ask": "AI vragen over deze grafieken",
+  "askPage.fromPages": "U kunt ook gegevens aanvinken in het gezondheidslogboek of op de DNA-pagina en bovenaan op ‘AI vragen’ drukken: ze komen hier terecht.",
+  "askPage.confirmPasteBody": "De tekst uit het voorbeeld wordt op uw klembord gezet en {assistant} wordt in een nieuwe pagina geopend; plak hem daar om hem te versturen. Vanaf dan gelden <em>hun</em> voorwaarden en privacybeleid, niet die van Hearth.",
+  "askPage.confirmPasteOpen": "Ik heb het voorbeeld gecontroleerd — kopiëren en {assistant} openen",
+  "askPage.pasted": "Gekopieerd. Plak het in {assistant}."
 }

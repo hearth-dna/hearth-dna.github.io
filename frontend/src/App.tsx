@@ -4,6 +4,7 @@ import { formatRoute, type Page, useRoute } from './app/routes'
 import { StartupLog, type StepState } from './app/startup'
 import { nextTheme, setTheme, useTheme } from './app/theme'
 import { archivePayload, openArchiveDb } from './archive/mode'
+import { basket, pending, useBasket } from './ask/basket'
 import { backups } from './backup/scheduler'
 import { AskPage } from './components/AskPage'
 import { ChartsPage } from './components/ChartsPage'
@@ -39,9 +40,16 @@ export function App() {
   const [memoryOk, setMemoryOk] = useState(false)
   const [consented, setConsented] = useState(false)
   const [page, setPage] = useRoute()
-  const state: AppState | null = loaded && { ...loaded, go: setPage }
   const [erasing, setErasing] = useState(false)
   const [more, setMore] = useState(false)
+  const asking = pending(useBasket()).length
+  // Opening Ask, from anywhere, takes the records ticked on the page being left.
+  const go = (p: Page) => {
+    if (p.name === 'ask') basket.take()
+    setMore(false)
+    setPage(p)
+  }
+  const state: AppState | null = loaded && { ...loaded, go }
   const theme = useTheme()
   const [steps, setSteps] = useState<StepState[]>([])
   const [startup] = useState(() => new StartupLog(setSteps))
@@ -172,10 +180,6 @@ export function App() {
   ]
   // The person page belongs to People for the purpose of "where am I".
   const current = (p: Page) => page.name === p.name || (page.name === 'person' && p.name === 'people')
-  const go = (p: Page) => {
-    setMore(false)
-    setPage(p)
-  }
   const status = t('app.status', {
     people: state.persons.length,
     kb: state.kb.version,
@@ -211,6 +215,18 @@ export function App() {
           ))}
         </nav>
         <div className="tools">
+          <button
+            type="button"
+            className="small askai"
+            aria-current={page.name === 'ask' ? 'page' : undefined}
+            aria-label={asking ? t('app.askAiSelected', { n: asking }) : t('app.askAi')}
+            title={asking ? t('app.askAiSelected', { n: asking }) : t('app.askAi')}
+            onClick={() => go({ name: 'ask' })}
+          >
+            <Icon name="ai" size={18} />
+            <span className="askai-label">{t('app.askAi')}</span>
+            {asking > 0 && <span className="count">{asking}</span>}
+          </button>
           <button
             type="button"
             className="small ghost"

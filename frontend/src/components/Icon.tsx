@@ -1,6 +1,6 @@
 /**
  * The app's few icons, drawn here as 24×24 strokes in the current text colour: the phone tab bar
- * and the brand mark. No icon font or library (CLAUDE.md: minimal deps). Always paired with a
+ * the brand mark and the header's Ask AI button. No icon font or library (CLAUDE.md: minimal deps). Always paired with a
  * visible label, so they are hidden from assistive technology.
  */
 const PATHS = {
@@ -16,6 +16,7 @@ const PATHS = {
   import: 'M12 3v11M7.5 9.5 12 14l4.5-4.5M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14',
   charts: 'M4 4v16h16M7.5 15l3.5-4.5 3 2.5 5-6.5',
   ask: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5ZM8.5 9h7M8.5 12h4.5',
+  ai: 'M11 3.5 12.9 9l5.6 2-5.6 2L11 18.5 9.1 13l-5.6-2 5.6-2ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   light:

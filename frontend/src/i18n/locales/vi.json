@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "Gói ngữ cảnh chứa các dấu ấn hiển thị ở trên cho những người được chọn, hoặc chỉ những dấu ấn bạn đánh dấu, được ẩn danh trừ khi bạn bật tên thật. Thu hẹp bộ lọc hoặc đánh dấu dấu ấn để gửi ít hơn.",
   "dnaPage.question": "Câu hỏi (không bắt buộc)",
   "askPage.openIn": "Mở trong:",
-  "askPage.tooLong": "Với {chars} ký tự, gói quá dài để gửi qua liên kết; hãy sao chép thay vào đó, hoặc đưa vào ít bản ghi hơn.",
+  "askPage.tooLong": "Với {chars} ký tự, gói quá dài để gửi qua liên kết: thay vào đó gói được sao chép, để bạn dán vào trợ lý vừa mở.",
   "askPage.trainingNotice": "Tài khoản chat cá nhân có thể dùng cuộc trò chuyện để huấn luyện trừ khi bạn tắt tính năng đó trong cài đặt của nhà cung cấp; hãy cân nhắc trước khi gửi thông tin sức khỏe.",
   "askPage.confirmLinkBody": "Văn bản trong bản xem trước sẽ được đặt vào địa chỉ của một trang {assistant} mới: nó được gửi tới {assistant} và ở lại trong lịch sử trình duyệt. Từ đó nó chịu sự điều chỉnh của điều khoản và chính sách quyền riêng tư của <em>họ</em>, không phải của Hearth.",
   "askPage.confirmOpen": "Tôi đã kiểm tra bản xem trước — mở {assistant}",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "Thủy đậu",
   "preset.gastroenteritis": "Viêm dạ dày ruột",
   "preset.food-poisoning": "Ngộ độc thực phẩm",
-  "preset.hay-fever": "Viêm mũi dị ứng theo mùa"
+  "preset.hay-fever": "Viêm mũi dị ứng theo mùa",
+  "app.askAi": "Hỏi AI",
+  "app.askAiSelected": "Hỏi AI về {n} bản ghi đã chọn",
+  "charts.ask": "Hỏi AI về các biểu đồ này",
+  "askPage.fromPages": "Bạn cũng có thể đánh dấu các bản ghi trong sổ sức khỏe hoặc trên trang DNA rồi bấm «Hỏi AI» ở phía trên: chúng sẽ xuất hiện ở đây.",
+  "askPage.confirmPasteBody": "Văn bản trong bản xem trước sẽ được đặt vào bộ nhớ tạm và {assistant} được mở trong một trang mới; hãy dán vào đó để gửi. Từ đó nó chịu sự điều chỉnh của điều khoản và chính sách quyền riêng tư của <em>họ</em>, không phải của Hearth.",
+  "askPage.confirmPasteOpen": "Tôi đã kiểm tra bản xem trước — sao chép và mở {assistant}",
+  "askPage.pasted": "Đã sao chép. Hãy dán vào {assistant}."
 }

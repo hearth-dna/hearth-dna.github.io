@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useApp } from '../app/context'
+import { basket } from '../ask/basket'
 import { buildContextPack, packStats } from '../ask/contextPack'
 import { PROMPTS } from '../ask/prompts'
+import { findingKey } from '../ask/recommend'
 import { personCallsFor } from '../db/repo'
 import { useI18n, useT } from '../i18n/context'
 import { computeFindings, type Finding } from '../kb/kb'
@@ -21,7 +23,8 @@ const EXPLAIN = PROMPTS.find((p) => p.id === 'explain')
  * The DNA viewer (`/dna`, `/dna/<person>`): every marker the knowledge base describes, most
  * clinically useful first, with each person's genotype beside it. Filter by person, area of
  * medicine, text and notability; what is shown, or only the markers ticked, becomes a context
- * pack to copy, share or open in an assistant, previewed exactly as it leaves.
+ * pack to copy, share or open in an assistant, previewed exactly as it leaves. The ticked markers
+ * are also what the header's Ask AI takes to the Ask page, for the people shown who have them.
  */
 export function DnaPage({ person: who, onPerson }: { person: string; onPerson: (id: string) => void }) {
   const { db, kb, persons, counts } = useApp()
@@ -74,6 +77,16 @@ export function DnaPage({ person: who, onPerson }: { person: string; onPerson: (
   const pickedRows = rows.filter((r) => picked.includes(r.entry.rsid))
   const togglePick = (rsid: string) =>
     setPicked((ps) => (ps.includes(rsid) ? ps.filter((x) => x !== rsid) : [...ps, rsid]))
+  const source = useId()
+  const offered = pickedRows.flatMap((r) =>
+    shown.filter((p) => r.findings[p.id]).map((p) => findingKey(p.id, r.entry.rsid)),
+  )
+  const offeredKey = offered.join(' ')
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `offered` is rebuilt each render; its text says when it changed
+  useEffect(() => {
+    basket.offer(source, offered)
+    return () => basket.offer(source, [])
+  }, [source, offeredKey])
   const packed = viewerPackPeople(pickedRows.length ? pickedRows : rows, shown)
   const asked = question.trim() || viewerQuestion(kb, filter.areas)
   const options = { question: asked, people: packed, realNames, template: EXPLAIN, compact: true }

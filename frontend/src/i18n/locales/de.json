@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "Das Kontextpaket enthält die oben gezeigten Marker der ausgewählten Personen oder nur die angehakten, pseudonymisiert, solange Sie echte Namen nicht einschalten. Engen Sie die Filter ein oder haken Sie Marker an, um weniger zu senden.",
   "dnaPage.question": "Frage (optional)",
   "askPage.openIn": "Öffnen in:",
-  "askPage.tooLong": "Mit {chars} Zeichen ist das Paket zu lang für einen Link; kopieren Sie es stattdessen oder nehmen Sie weniger Einträge auf.",
+  "askPage.tooLong": "Mit {chars} Zeichen ist das Paket zu lang für einen Link: Es wird stattdessen kopiert, damit Sie es in den Assistenten einfügen, der sich öffnet.",
   "askPage.trainingNotice": "Private Chat-Konten können Unterhaltungen zum Training verwenden, wenn Sie das nicht in den Einstellungen des Anbieters abschalten; erwägen Sie das, bevor Sie Gesundheitsdaten senden.",
   "askPage.confirmLinkBody": "Der Text aus der Vorschau wird in die Adresse einer neuen {assistant}-Seite gesetzt: Er wird an {assistant} gesendet und bleibt im Browserverlauf. Ab dann gelten <em>deren</em> Bedingungen und Datenschutzrichtlinie, nicht die von Hearth.",
   "askPage.confirmOpen": "Ich habe die Vorschau geprüft — {assistant} öffnen",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "Windpocken",
   "preset.gastroenteritis": "Magen-Darm-Grippe (Gastroenteritis)",
   "preset.food-poisoning": "Lebensmittelvergiftung",
-  "preset.hay-fever": "Heuschnupfen"
+  "preset.hay-fever": "Heuschnupfen",
+  "app.askAi": "KI fragen",
+  "app.askAiSelected": "KI zu {n} ausgewählten Einträgen fragen",
+  "charts.ask": "KI zu diesen Diagrammen fragen",
+  "askPage.fromPages": "Sie können auch Einträge im Gesundheitstagebuch oder auf der DNA-Seite ankreuzen und oben auf „KI fragen“ drücken: Sie erscheinen dann hier.",
+  "askPage.confirmPasteBody": "Der Text aus der Vorschau wird in die Zwischenablage gelegt und {assistant} auf einer neuen Seite geöffnet; fügen Sie ihn dort ein, um ihn zu senden. Ab dann gelten <em>deren</em> Bedingungen und Datenschutzrichtlinie, nicht die von Hearth.",
+  "askPage.confirmPasteOpen": "Ich habe die Vorschau geprüft — kopieren und {assistant} öffnen",
+  "askPage.pasted": "Kopiert. Fügen Sie es in {assistant} ein."
 }

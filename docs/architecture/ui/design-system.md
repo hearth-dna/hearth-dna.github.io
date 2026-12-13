@@ -58,7 +58,9 @@ data: a person's series colour, or a chart's measured size.
 ## Navigation
 
 - **Desktop:** a single header line with the brand, the page tabs (the current page has an
-  accent underline), then sync and Erase data. The status text is shown only above 1400px, and
+  accent underline), then Ask AI (`button.askai`: the sparkle icon, its label and a count of the
+  records it would take; the label is dropped at ≤ 640px), the theme, sync and Erase data. The
+  status text is shown only above 1400px, and
   its full text is in `title`.
 - **≤ 640px:** a fixed bottom tab bar with People, Health, Import, Charts, Ask and More. More
   opens a sheet with Family lookup, Settings & export, the status line and Erase data. `main` is

@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "Pakiet kontekstu zawiera markery pokazane powyżej dla wybranych osób albo tylko zaznaczone przez ciebie, bez imion, chyba że włączysz prawdziwe imiona. Zawęź filtry lub zaznacz markery, aby wysłać mniej.",
   "dnaPage.question": "Pytanie (opcjonalnie)",
   "askPage.openIn": "Otwórz w:",
-  "askPage.tooLong": "Pakiet ma {chars} znaków i jest za długi na link; skopiuj go albo uwzględnij mniej wpisów.",
+  "askPage.tooLong": "Pakiet ma {chars} znaków i jest za długi na link: zamiast tego zostanie skopiowany, aby wkleić go do asystenta, który się otworzy.",
   "askPage.trainingNotice": "Konsumenckie konta czatu mogą wykorzystywać rozmowy do trenowania, jeśli nie wyłączysz tego w ustawieniach dostawcy; rozważ to przed wysłaniem informacji o zdrowiu.",
   "askPage.confirmLinkBody": "Tekst z podglądu zostanie wstawiony do adresu nowej strony {assistant}: trafi do {assistant} i zostanie w historii przeglądarki. Od tej chwili obowiązują <em>ich</em> warunki i polityka prywatności, a nie Hearth.",
   "askPage.confirmOpen": "Sprawdziłem(-am) podgląd — otwórz {assistant}",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "Ospa wietrzna",
   "preset.gastroenteritis": "Grypa żołądkowa (nieżyt żołądkowo-jelitowy)",
   "preset.food-poisoning": "Zatrucie pokarmowe",
-  "preset.hay-fever": "Katar sienny"
+  "preset.hay-fever": "Katar sienny",
+  "app.askAi": "Zapytaj AI",
+  "app.askAiSelected": "Zapytaj AI o {n} zaznaczonych wpisów",
+  "charts.ask": "Zapytaj AI o te wykresy",
+  "askPage.fromPages": "Możesz też zaznaczyć wpisy w dzienniku zdrowia lub na stronie DNA i nacisnąć „Zapytaj AI” u góry: trafią tutaj.",
+  "askPage.confirmPasteBody": "Tekst z podglądu zostanie umieszczony w schowku, a {assistant} otworzy się na nowej stronie; wklej go tam, aby wysłać. Od tej chwili obowiązują <em>ich</em> warunki i polityka prywatności, a nie Hearth.",
+  "askPage.confirmPasteOpen": "Sprawdziłem(-am) podgląd — skopiuj i otwórz {assistant}",
+  "askPage.pasted": "Skopiowano. Wklej to do {assistant}."
 }

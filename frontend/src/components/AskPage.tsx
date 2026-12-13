@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../app/context'
+import { basket, useBasket } from '../ask/basket'
 import { buildContextPack, packStats } from '../ask/contextPack'
 import { classifyQuestion, TEMPLATE_FOR } from '../ask/intent'
 import { type AskData, itemLabel, packPeople, resolve } from '../ask/items'
@@ -18,14 +19,21 @@ import { PackPreview } from './PackPreview'
  * symptoms…), which picks a prompt template and suggests records; the user can also search the
  * health log and DNA for anything else. Only records the user includes go into the pack, which is
  * previewed exactly as copied. Nothing is sent by the app; every copy is confirmed and logged.
+ * The question and the included records live in the Ask basket, so records ticked on other pages
+ * arrive here and both survive a visit to another page.
  */
 export function AskPage() {
   const { db, kb, persons } = useApp()
   const t = useT()
-  const [question, setQuestion] = useState('')
-  const [selected, setSelected] = useState<string[]>(() => (persons.length === 1 ? [persons[0].id] : []))
+  const { question, keys: included } = useBasket()
+  const setQuestion = basket.setQuestion
+  const setIncluded = basket.setKeys
+  // The people the included records belong to, or the only person there is.
+  const [selected, setSelected] = useState<string[]>(() => {
+    const of = new Set(included.map((k) => parseKey(k)?.personId))
+    return persons.filter((p) => of.has(p.id) || persons.length === 1).map((p) => p.id)
+  })
   const [data, setData] = useState<AskData>({ findingsBy: {}, healthBy: {}, rawBy: {} })
-  const [included, setIncluded] = useState<ItemKey[]>([])
   const [realNames, setRealNames] = useState(false)
   const [compact, setCompact] = useState(true)
   const [evidence, setEvidence] = useState(true)
@@ -47,9 +55,19 @@ export function AskPage() {
           listHealthLog(db, id),
         ])
         if (!live) return
+        const findings = computeFindings(kb, calls)
+        // What was included and is gone since (a deleted entry, a raw lookup from an earlier visit).
+        basket.setKeys((keys) =>
+          keys.filter((k) => {
+            const key = parseKey(k)
+            if (key?.personId !== id) return true
+            if (key.kind === 'h') return health.some((h) => h.id === key.id)
+            return key.kind === 'f' && findings.some((f) => f.entry.rsid === key.id)
+          }),
+        )
         setData((d) => ({
           ...d,
-          findingsBy: { ...d.findingsBy, [id]: computeFindings(kb, calls) },
+          findingsBy: { ...d.findingsBy, [id]: findings },
           healthBy: { ...d.healthBy, [id]: health },
         }))
       }
@@ -171,13 +189,15 @@ export function AskPage() {
             </span>
           </h2>
           {included.length > 0 && (
-            <button type="button" className="small" onClick={() => setIncluded([])}>
+            <button type="button" className="small" onClick={() => setIncluded(() => [])}>
               {t('askPage.removeAll')}
             </button>
           )}
         </div>
         {packed.length === 0 ? (
-          <p className="muted">{t('askPage.nothingIncluded')}</p>
+          <p className="muted">
+            {t('askPage.nothingIncluded')} {t('askPage.fromPages')}
+          </p>
         ) : (
           packed.map((pp) => (
             <div key={pp.person.id}>

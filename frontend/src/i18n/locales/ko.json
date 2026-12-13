@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "컨텍스트 팩에는 선택한 사람들에 대해 위에 표시된 마커 또는 체크한 마커만 들어가며, 실명을 켜지 않으면 가명으로 처리됩니다. 더 적게 보내려면 필터를 좁히거나 마커를 체크하세요.",
   "dnaPage.question": "질문 (선택)",
   "askPage.openIn": "열기:",
-  "askPage.tooLong": "{chars}자의 팩은 링크로 보내기에 너무 깁니다. 대신 복사하거나 기록을 더 적게 포함하세요.",
+  "askPage.tooLong": "{chars}자의 팩은 링크로 보내기에 너무 깁니다. 대신 복사되므로, 열리는 어시스턴트에 붙여 넣으세요.",
   "askPage.trainingNotice": "개인용 채팅 계정은 제공업체 설정에서 끄지 않으면 대화를 학습에 사용할 수 있습니다. 건강 정보를 보내기 전에 끄는 것을 고려하세요.",
   "askPage.confirmLinkBody": "미리보기의 텍스트가 새 {assistant} 페이지의 주소에 들어갑니다. 텍스트는 {assistant}(으)로 전송되고 브라우저 기록에 남습니다. 그때부터는 Hearth가 아니라 <em>해당 서비스</em>의 약관과 개인정보 처리방침이 적용됩니다.",
   "askPage.confirmOpen": "미리보기를 확인했습니다 — {assistant} 열기",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "수두",
   "preset.gastroenteritis": "장염",
   "preset.food-poisoning": "식중독",
-  "preset.hay-fever": "꽃가루 알레르기"
+  "preset.hay-fever": "꽃가루 알레르기",
+  "app.askAi": "AI에게 질문",
+  "app.askAiSelected": "선택한 기록 {n}개에 대해 AI에게 질문",
+  "charts.ask": "이 차트에 대해 AI에게 질문",
+  "askPage.fromPages": "건강 기록이나 DNA 페이지에서 기록에 체크한 뒤 위쪽의 «AI에게 질문»을 눌러도 됩니다. 체크한 기록이 여기로 옵니다.",
+  "askPage.confirmPasteBody": "미리보기의 텍스트가 클립보드에 복사되고 {assistant}이(가) 새 페이지에서 열립니다. 보내려면 거기에 붙여 넣으세요. 그때부터는 Hearth가 아니라 <em>해당 서비스</em>의 약관과 개인정보 처리방침이 적용됩니다.",
+  "askPage.confirmPasteOpen": "미리보기를 확인했습니다 — 복사하고 {assistant} 열기",
+  "askPage.pasted": "복사했습니다. {assistant}에 붙여 넣으세요."
 }
