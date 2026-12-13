@@ -67,9 +67,12 @@ in People (genome files) and Health (documents); Charts open over the Health tab
   with their own ticks, and opening Ask, by the button or the tab, takes them into the pack; Charts
   has a button that takes the readings drawn. The question and the pack live in `AskBasket`, in
   memory only. On Android only the open screen's ticks count, as on the web; on iOS every tab stays
-  alive, so ticks on any of them count, and Ask reads the records again each time it appears. Each is confirmed first, says where the text goes,
-  and is logged in the sharing log and the chat history. The address is handed to the system browser;
-  the app opens no connection of its own, so it does not pass through `Egress`.
+  alive, so ticks on any of them count, and Ask reads the records again each time it appears.
+  Copy, share and each assistant act on one tap, with no dialog before or after: the result is said
+  in the row (iOS) or a snackbar (Android), and each is logged in the sharing log and the chat
+  history. Opening an assistant copies the pack too, since the assistant's own app may open and
+  drop the prefilled text. The address is handed to the system browser; the app opens no connection
+  of its own, so it does not pass through `Egress`.
 - **Settings** (SettingsPage.tsx): language; full dump export and import (several files at once, see
   below); the backup place; open formats (CSV, JSON Lines); the Gemini key; consents with revoke
   (revoking deletes what the consent covered); the sharing log; erase everything; **check the

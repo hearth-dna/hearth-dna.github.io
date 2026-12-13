@@ -233,13 +233,6 @@ fun AskScreen(repo: Repo, kb: Kb, basket: AskBasket) {
                     }
                 }
             }
-            if (people.isNotEmpty()) {
-                item(key = "find") {
-                    FindRecords(repo, kb, people, data, included, ::toggle) { personId, calls ->
-                        if (calls.isNotEmpty()) rawBy[personId] = (rawBy[personId] ?: emptyMap()) + calls.associateBy { it.rsid }
-                    }
-                }
-            }
             item(key = "pack") {
                 Section(t("askPage.includedHeading")) {
                     Muted(t("askPage.includedStats", "genotypes" to stats.genotypes, "healthEntries" to stats.healthEntries, "people" to packed.size))
@@ -271,6 +264,13 @@ fun AskScreen(repo: Repo, kb: Kb, basket: AskBasket) {
             }
             item(key = "preview") {
                 PackPreview(repo, pack, stats, packed, question, realNames, snackbar)
+            }
+            if (people.isNotEmpty()) {
+                item(key = "find") {
+                    FindRecords(repo, kb, people, data, included, ::toggle) { personId, calls ->
+                        if (calls.isNotEmpty()) rawBy[personId] = (rawBy[personId] ?: emptyMap()) + calls.associateBy { it.rsid }
+                    }
+                }
             }
         }
     }

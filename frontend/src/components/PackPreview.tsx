@@ -2,16 +2,18 @@ import { useState } from 'react'
 import { useApp } from '../app/context'
 import { ASSISTANTS, type Assistant, assistantLink } from '../ask/assistants'
 import { logSharing, newId, now } from '../db/repo'
-import { rich, useT } from '../i18n/context'
+import { useT } from '../i18n/context'
 import type { Person } from '../types'
 
 type Destination = 'clipboard' | 'share' | Assistant['id']
 
 /**
- * The context pack as it will leave the device: the exact text, then copy it, hand it to the
- * system share sheet where the browser has one, or open an assistant with it already typed in
- * (copied for pasting where the assistant takes no prefilled message or the pack is too long
- * for an address). Every copy, share or link is confirmed first and recorded in the sharing log
+ * The context pack as it will leave the device: the exact text, then one press to copy it, hand
+ * it to the system share sheet where the browser has one, or open an assistant with it already
+ * typed in. Opening an assistant copies the pack as well, so it can be pasted where the
+ * assistant takes no prefilled message, the pack is too long for an address, or the assistant's
+ * own app opens and drops it. The press is the confirmation: what leaves is the text above, and
+ * a line under the buttons says how much of it there is. Each one is recorded in the sharing log
  * and chat history.
  */
 export function PackPreview({
@@ -30,30 +32,30 @@ export function PackPreview({
 }) {
   const { db } = useApp()
   const t = useT()
-  const [confirming, setConfirming] = useState<Destination | null>(null)
   const [done, setDone] = useState<{ to: Destination; pasted?: boolean } | null>(null)
+  const [failed, setFailed] = useState(false)
   const canShare = typeof navigator.share === 'function'
+  const empty = people.length === 0
 
-  const assistant = ASSISTANTS.find((a) => a.id === confirming)
-  const link = assistant && assistantLink(assistant, pack)
-  const named = (d: Destination) => ASSISTANTS.find((a) => a.id === d)?.name
-
-  const send = async (destination: Destination) => {
-    setConfirming(null)
+  const send = async (destination: Destination, pasted?: boolean) => {
+    setDone(null)
+    setFailed(false)
     try {
       if (destination === 'share') await navigator.share({ text: pack })
-      // An assistant: the confirming link itself opens it, after the copy where it is pasted.
-      else if (destination === 'clipboard' || link?.paste) await navigator.clipboard.writeText(pack)
+      else await navigator.clipboard.writeText(pack)
     } catch {
-      return // share sheet dismissed
+      // The share sheet was dismissed; a refused clipboard matters only when it is the whole point.
+      if (destination === 'share') return
+      if (destination === 'clipboard' || pasted) return setFailed(true)
     }
     await logSharing(db, 'copy-out', destination, pack)
     await db.exec(
       'INSERT INTO chat(id,person_ids,question,context_pack,tier,created_at) VALUES (?,?,?,?,?,?)',
       [newId(), people.map((p) => p.id).join(','), question, pack, 'copy-out', now()],
     )
-    setDone({ to: destination, pasted: link?.paste })
+    setDone({ to: destination, pasted })
   }
+  const named = (d: Destination) => ASSISTANTS.find((a) => a.id === d)?.name ?? d
 
   return (
     <div className="card">
@@ -65,98 +67,68 @@ export function PackPreview({
       </h2>
       <pre className="pack">{pack}</pre>
       <div className="row">
-        <button
-          type="button"
-          className="primary"
-          disabled={people.length === 0}
-          onClick={() => setConfirming('clipboard')}
-        >
+        <button type="button" className="primary" disabled={empty} onClick={() => send('clipboard')}>
           {t('askPage.copyButton')}
         </button>
         {canShare && (
-          <button type="button" disabled={people.length === 0} onClick={() => setConfirming('share')}>
+          <button type="button" disabled={empty} onClick={() => send('share')}>
             {t('askPage.shareButton')}
           </button>
         )}
         {done && (
-          <span className="ok">
+          <span className="ok" role="status">
             {done.to === 'share'
               ? t('askPage.shared')
               : done.to === 'clipboard'
                 ? t('askPage.copied', { destination: done.to })
-                : t(done.pasted ? 'askPage.pasted' : 'askPage.opened', {
-                    assistant: named(done.to) ?? done.to,
-                  })}
+                : t(done.pasted ? 'askPage.pasted' : 'askPage.openedCopied', { assistant: named(done.to) })}
+          </span>
+        )}
+        {failed && (
+          <span className="danger" role="alert">
+            {t('askPage.copyFailed')}
           </span>
         )}
       </div>
       <div className="row mt-3">
         <span>{t('askPage.openIn')}</span>
-        {ASSISTANTS.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            className="small"
-            disabled={people.length === 0}
-            onClick={() => setConfirming(a.id)}
-          >
-            {a.name}
-          </button>
-        ))}
+        {ASSISTANTS.map((a) => {
+          const link = assistantLink(a, pack)
+          // A link, so the browser opens it as the user's own click; nothing to open with no pack.
+          return empty ? (
+            <button key={a.id} type="button" className="small" disabled>
+              {a.name}
+            </button>
+          ) : (
+            <a
+              key={a.id}
+              className="btn small"
+              href={link.url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => send(a.id, link.paste)}
+            >
+              {a.name}
+            </a>
+          )
+        })}
       </div>
-      {people.length > 0 && ASSISTANTS.some((a) => a.prefill && assistantLink(a, pack).paste) && (
+      {!empty && (
+        <p className="muted">
+          {t('askPage.confirmCounts', {
+            genotypes: stats.genotypes,
+            healthEntries: stats.healthEntries,
+            people: people.length,
+            peopleWord: people.length === 1 ? t('askPage.person') : t('askPage.peopleWord'),
+            naming: realNames ? t('askPage.withRealNames') : t('askPage.pseudonymised'),
+          })}
+          . {t('askPage.confirmLogged')}.
+        </p>
+      )}
+      {!empty && ASSISTANTS.some((a) => a.prefill && assistantLink(a, pack).paste) && (
         <p className="muted">{t('askPage.tooLong', { chars: stats.chars.toLocaleString() })}</p>
       )}
       <p className="muted">{t('askPage.trainingNotice')}</p>
-
-      {confirming && (
-        <dialog open>
-          <h2 className="mt-0">{t('askPage.confirmTitle')}</h2>
-          <p>
-            {assistant
-              ? rich(
-                  t(link?.paste ? 'askPage.confirmPasteBody' : 'askPage.confirmLinkBody', {
-                    assistant: assistant.name,
-                  }),
-                )
-              : rich(t(confirming === 'share' ? 'askPage.confirmShareBody' : 'askPage.confirmBody'))}
-          </p>
-          <ul>
-            <li>
-              {t('askPage.confirmCounts', {
-                genotypes: stats.genotypes,
-                healthEntries: stats.healthEntries,
-                people: people.length,
-                peopleWord: people.length === 1 ? t('askPage.person') : t('askPage.peopleWord'),
-                naming: realNames ? t('askPage.withRealNames') : t('askPage.pseudonymised'),
-              })}
-            </li>
-            <li>{t('askPage.confirmLogged')}</li>
-          </ul>
-          <div className="row">
-            {assistant && link ? (
-              <a
-                className="btn primary"
-                href={link.url}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => send(assistant.id)}
-              >
-                {t(link.paste ? 'askPage.confirmPasteOpen' : 'askPage.confirmOpen', {
-                  assistant: assistant.name,
-                })}
-              </a>
-            ) : (
-              <button type="button" className="primary" onClick={() => send(confirming)}>
-                {t(confirming === 'share' ? 'askPage.confirmShare' : 'askPage.confirmCopy')}
-              </button>
-            )}
-            <button type="button" onClick={() => setConfirming(null)}>
-              {t('common.cancel')}
-            </button>
-          </div>
-        </dialog>
-      )}
     </div>
   )
 }
