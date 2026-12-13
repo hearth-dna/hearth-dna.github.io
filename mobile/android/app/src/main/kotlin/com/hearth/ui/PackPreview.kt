@@ -15,20 +15,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -45,20 +39,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Where a context pack can go; an assistant is named by its id, which is also what the log records. */
-private enum class Way { CLIPBOARD, SHARE }
-
-private sealed interface Destination {
-    data class Plain(val way: Way) : Destination
-    data class Chat(val assistant: Assistant) : Destination
-}
-
 /**
- * The context pack as it will leave the phone (PackPreview.tsx): the exact text, then copy it, hand
- * it to the system share sheet, or open an assistant in the system browser with it already typed
- * in (copied for pasting where the assistant takes no prefilled message or the pack is too long for
- * an address). Every copy, share or link is confirmed first and recorded in the sharing log and the chat
- * history. Hearth sends nothing itself: the text goes where the user's own action takes it.
+ * The context pack as it will leave the phone (PackPreview.tsx): the exact text, then one tap to
+ * copy it, hand it to the system share sheet, or open an assistant in the system browser with it
+ * already typed in. Opening an assistant copies the pack as well, so it can be pasted where the
+ * assistant takes no prefilled message, the pack is too long for an address, or the assistant's own
+ * app opens and drops it. The tap is the confirmation: what leaves is the text above, and a line
+ * under the buttons says how much of it there is. Each one is recorded in the sharing log and the
+ * chat history. Hearth sends nothing itself: the text goes where the user's own action takes it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -75,7 +63,8 @@ fun PackPreview(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    var confirming by remember { mutableStateOf<Destination?>(null) }
+    val ready = packed.isNotEmpty()
+
     // Marked sensitive so the keyboard's clipboard preview does not show health data.
     fun copy() {
         val clip = ClipData.newPlainText("Hearth", pack).apply {
@@ -91,6 +80,14 @@ fun PackPreview(
         }
     }
 
+    fun open(a: Assistant) {
+        val link = assistantLink(a, pack)
+        copy()
+        // The system browser opens it; the app opens no connection of its own.
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        finish(a.id, t(if (link.paste) "askPage.pasted" else "askPage.openedCopied", "assistant" to a.name))
+    }
+
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             t("askPage.previewHeading", "chars" to stats.chars.grouped(), "tokens" to stats.tokens.grouped()),
@@ -104,82 +101,42 @@ fun PackPreview(
                 style = MaterialTheme.typography.bodySmall,
             )
         }
-        Button(enabled = packed.isNotEmpty(), onClick = { confirming = Destination.Plain(Way.CLIPBOARD) }, modifier = Modifier.fillMaxWidth()) {
-            Text(t("askPage.copyButton"))
-        }
-        OutlinedButton(enabled = packed.isNotEmpty(), onClick = { confirming = Destination.Plain(Way.SHARE) }, modifier = Modifier.fillMaxWidth()) {
-            Text(t("askPage.shareButton"))
-        }
+        Button(
+            enabled = ready,
+            onClick = {
+                copy()
+                finish("clipboard", t("askPage.copied", "destination" to "clipboard"))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(t("askPage.copyButton")) }
+        OutlinedButton(
+            enabled = ready,
+            onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, pack)
+                context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                finish("share", t("askPage.shared"))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(t("askPage.shareButton")) }
         Text(t("askPage.openIn"), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (a in ASSISTANTS) {
-                OutlinedButton(enabled = packed.isNotEmpty(), onClick = { confirming = Destination.Chat(a) }) { Text(a.name) }
-            }
+            for (a in ASSISTANTS) OutlinedButton(enabled = ready, onClick = { open(a) }) { Text(a.name) }
         }
-        if (packed.isNotEmpty() && ASSISTANTS.any { it.prefill != null && assistantLink(it, pack).paste }) {
-            Text(
-                t("askPage.tooLong", "chars" to stats.chars.grouped()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        if (ready) {
+            val counts = t(
+                "askPage.confirmCounts",
+                "genotypes" to stats.genotypes,
+                "healthEntries" to stats.healthEntries,
+                "people" to packed.size,
+                "peopleWord" to (if (packed.size == 1) t("askPage.person") else t("askPage.peopleWord")),
+                "naming" to (if (realNames) t("askPage.withRealNames") else t("askPage.pseudonymised")),
             )
+            Text("$counts. ${t("askPage.confirmLogged")}.", style = MaterialTheme.typography.bodySmall, color = muted)
+            if (ASSISTANTS.any { it.prefill != null && assistantLink(it, pack).paste }) {
+                Text(t("askPage.tooLong", "chars" to stats.chars.grouped()), style = MaterialTheme.typography.bodySmall, color = muted)
+            }
         }
-        Text(t("askPage.trainingNotice"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t("askPage.trainingNotice"), style = MaterialTheme.typography.bodySmall, color = muted)
     }
-
-    val going = confirming ?: return
-    val link = (going as? Destination.Chat)?.let { assistantLink(it.assistant, pack) }
-    val body = when (going) {
-        is Destination.Chat -> t(if (link?.paste == true) "askPage.confirmPasteBody" else "askPage.confirmLinkBody", "assistant" to going.assistant.name)
-        is Destination.Plain -> t(if (going.way == Way.SHARE) "askPage.confirmShareBody" else "askPage.confirmBody")
-    }
-    AlertDialog(
-        onDismissRequest = { confirming = null },
-        title = { Text(t("askPage.confirmTitle")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(rich(body))
-                Text(
-                    "• " + t(
-                        "askPage.confirmCounts",
-                        "genotypes" to stats.genotypes,
-                        "healthEntries" to stats.healthEntries,
-                        "people" to packed.size,
-                        "peopleWord" to (if (packed.size == 1) t("askPage.person") else t("askPage.peopleWord")),
-                        "naming" to (if (realNames) t("askPage.withRealNames") else t("askPage.pseudonymised")),
-                    ),
-                )
-                Text("• " + t("askPage.confirmLogged"))
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                confirming = null
-                when (going) {
-                    is Destination.Chat -> {
-                        val to = link ?: return@TextButton
-                        if (to.paste) copy()
-                        // The system browser opens it; the app opens no connection of its own.
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(to.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        finish(going.assistant.id, t(if (to.paste) "askPage.pasted" else "askPage.opened", "assistant" to going.assistant.name))
-                    }
-                    is Destination.Plain -> if (going.way == Way.SHARE) {
-                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, pack)
-                        context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        finish("share", t("askPage.shared"))
-                    } else {
-                        copy()
-                        finish("clipboard", t("askPage.copied", "destination" to "clipboard"))
-                    }
-                }
-            }) {
-                Text(
-                    when (going) {
-                        is Destination.Chat -> t(if (link?.paste == true) "askPage.confirmPasteOpen" else "askPage.confirmOpen", "assistant" to going.assistant.name)
-                        is Destination.Plain -> t(if (going.way == Way.SHARE) "askPage.confirmShare" else "askPage.confirmCopy")
-                    },
-                )
-            }
-        },
-        dismissButton = { TextButton(onClick = { confirming = null }) { Text(t("common.cancel")) } },
-    )
 }

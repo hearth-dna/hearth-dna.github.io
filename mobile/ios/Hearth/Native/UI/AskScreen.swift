@@ -77,14 +77,14 @@ struct AskScreen: View {
             Form {
                 questionSection
                 suggestionsSection(intents)
+                packSection(packed, stats)
+                PackPreviewSection(repo: repo, pack: pack, stats: stats, packed: packed, question: question, realNames: realNames)
                 if !people.isEmpty {
                     FindRecords(
                         repo: repo, kb: kb, people: people, data: data, included: included,
                         onToggle: toggle, onRaw: addRaw
                     )
                 }
-                packSection(packed, stats)
-                PackPreviewSection(repo: repo, pack: pack, stats: stats, packed: packed, question: question, realNames: realNames)
             }
             .navigationTitle(t("askPage.title"))
             .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {

@@ -176,7 +176,9 @@ Users can drop in a newer `kb.db` without touching their data.
 ### 6.3 Ask — questions about conditions, diseases, drugs
 
 Principle: **everything the app itself does runs locally.** Sending data anywhere is never
-automatic; the user does it, sees exactly what leaves, and confirms it every time.
+automatic; the user does it and sees exactly what leaves. For the copy-out tier the press of a
+button under the preview is the confirmation; a call the app makes itself (tier 3, reading a
+document) is confirmed in a dialog every time.
 
 | Tier | Where the answer comes from | Data leaves device? | Default |
 |---|---|---|---|
@@ -202,7 +204,10 @@ to be the most-used tier.
    address, the link opens it with the pack already typed in (`?q=`); the pack then travels in
    the address, so it also reaches the browser history. Where it does not (Gemini, DeepSeek), or
    the pack is too long for an address (`MAX_URL`), the pack is copied and the assistant's own
-   page opened to paste it into. Each link is confirmed and logged exactly like a copy. On the
+   page opened to paste it into. Opening an assistant always copies the pack as well, because an
+   assistant's own app, opened by the link on a phone, may drop the prefilled message. There is no
+   confirmation dialog: the buttons sit under the preview with a line saying how many records
+   leave and that the send is logged, and each press is logged exactly like a copy. On the
    DNA page, ticking markers narrows the pack to them.
    **Ask AI from any page** (web and both phone apps): the header carries an Ask AI button on every page. Records
    ticked on the page that is open (health-log entries, DNA markers) are counted on it, and

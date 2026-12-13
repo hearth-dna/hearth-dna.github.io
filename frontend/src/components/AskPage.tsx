@@ -18,7 +18,8 @@ import { PackPreview } from './PackPreview'
  * Ask, tiers 0 and 2 (docs/design.md §6.3). The question is classified locally (medication, labs,
  * symptoms…), which picks a prompt template and suggests records; the user can also search the
  * health log and DNA for anything else. Only records the user includes go into the pack, which is
- * previewed exactly as copied. Nothing is sent by the app; every copy is confirmed and logged.
+ * previewed exactly as copied, right under what is in it, with the search for more records
+ * last. Nothing is sent by the app; every copy is the user's own press and is logged.
  * The question and the included records live in the Ask basket, so records ticked on other pages
  * arrive here and both survive a visit to another page.
  */
@@ -172,10 +173,6 @@ export function AskPage() {
         onToggle={toggle}
       />
 
-      {people.length > 0 && (
-        <AskSearch people={people} data={data} included={includedSet} onToggle={toggle} onRaw={addRaw} />
-      )}
-
       <div className="card">
         <div className="card-head">
           <h2>
@@ -265,6 +262,10 @@ export function AskPage() {
         question={question}
         realNames={realNames}
       />
+
+      {people.length > 0 && (
+        <AskSearch people={people} data={data} included={includedSet} onToggle={toggle} onRaw={addRaw} />
+      )}
     </div>
   )
 }
