@@ -3,20 +3,20 @@ import SwiftUI
 /// Ask (AskPage.tsx): the question is classified on the phone, which picks a prompt template and
 /// suggests records; the user can search the health log and DNA for anything else. Only records the
 /// user includes go into the pack, previewed exactly as sent. The app sends nothing itself: every
-/// copy, share or link (PackPreviewSection) is confirmed and written to the sharing log.
+/// copy, share or link (PackPreviewSection) is confirmed and written to the sharing log. The
+/// question and the included records live in the Ask basket, so records ticked on other screens
+/// arrive here.
 struct AskScreen: View {
     let repo: Repo
     let kb: Kb
+    @ObservedObject var basket: AskBasket
 
     @State private var persons: [Person] = []
-    @State private var question = ""
     /// Selected person ids, in the order they were picked.
     @State private var selected: [String] = []
     @State private var data = AskData()
     /// Person ids whose findings and health log are loaded or loading.
     @State private var requested: Set<String> = []
-    /// Included record keys, in the order they were added.
-    @State private var included: [String] = []
     @State private var realNames = false
     @State private var compact = true
     @State private var evidence = true
@@ -25,6 +25,11 @@ struct AskScreen: View {
     @State private var notice: String?
 
     // MARK: - Derived
+
+    private var question: String { basket.question }
+
+    /// Included record keys, in the order they were added.
+    private var included: [String] { basket.keys }
 
     private var people: [Person] { persons.filter { selected.contains($0.id) } }
 
@@ -97,7 +102,7 @@ struct AskScreen: View {
     private var questionSection: some View {
         Section {
             Text(t("askPage.intro")).font(.subheadline).foregroundStyle(.secondary)
-            TextField(t("askPage.question"), text: $question, prompt: Text(t("askPage.questionPlaceholder")), axis: .vertical)
+            TextField(t("askPage.question"), text: $basket.question, prompt: Text(t("askPage.questionPlaceholder")), axis: .vertical)
                 .lineLimit(3...8)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -200,7 +205,7 @@ struct AskScreen: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             if packed.isEmpty {
-                Text(t("askPage.nothingIncluded")).foregroundStyle(.secondary)
+                Text(t("askPage.nothingIncluded") + " " + t("askPage.fromPages")).foregroundStyle(.secondary)
             }
             ForEach(packed, id: \.person.id) { pp in
                 Text(pp.person.displayName).font(.headline)
@@ -221,7 +226,7 @@ struct AskScreen: View {
                 }
             }
             if !included.isEmpty {
-                Button(capitalisedFirst(t("askPage.removeAll")), role: .destructive) { included.removeAll() }
+                Button(capitalisedFirst(t("askPage.removeAll")), role: .destructive) { basket.keys.removeAll() }
             }
             Picker(t("askPage.promptTemplate"), selection: Binding(
                 get: { templateId },
@@ -263,7 +268,7 @@ struct AskScreen: View {
     }
 
     private func toggle(_ key: String) {
-        if let i = included.firstIndex(of: key) { included.remove(at: i) } else { included.append(key) }
+        if let i = basket.keys.firstIndex(of: key) { basket.keys.remove(at: i) } else { basket.keys.append(key) }
     }
 
     private func setPerson(_ id: String, _ on: Bool) {
@@ -271,7 +276,7 @@ struct AskScreen: View {
             if !selected.contains(id) { selected.append(id) }
         } else {
             selected.removeAll { $0 == id }
-            included.removeAll { AskKey.parse($0)?.personId == id }
+            basket.keys.removeAll { AskKey.parse($0)?.personId == id }
         }
     }
 
@@ -285,7 +290,14 @@ struct AskScreen: View {
     private func loadPersons() {
         do {
             persons = try repo.persons()
-            if persons.count == 1 && selected.isEmpty { selected = [persons[0].id] }
+            // The people the included records belong to, or the only person there is.
+            let of = Set(included.compactMap { AskKey.parse($0)?.personId })
+            for p in persons where (persons.count == 1 || of.contains(p.id)) && !selected.contains(p.id) {
+                selected.append(p.id)
+            }
+            // The tab stays alive between visits: what was added or deleted elsewhere is read again.
+            requested = []
+            load(selected)
         } catch {
             notice = t("native.error", ["error": error.localizedDescription])
         }
@@ -312,6 +324,13 @@ struct AskScreen: View {
                     for (id, findings, health) in loaded {
                         data.healthBy[id] = health
                         data.findingsBy[id] = findings
+                        // What was included and is gone since (a deleted entry).
+                        basket.keys.removeAll { key in
+                            guard let k = AskKey.parse(key), k.personId == id else { return false }
+                            if k.kind == "h" { return !health.contains { $0.id == k.id } }
+                            if k.kind == "f" { return !findings.contains { $0.entry.rsid == k.id } }
+                            return false
+                        }
                     }
                 case .failure(let error):
                     requested.subtract(missing)

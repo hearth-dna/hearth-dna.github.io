@@ -142,6 +142,7 @@ struct PeopleScreen: View {
             SyncButton(backups: backups)
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
+            AskAiButton()
             Menu {
                 Button {
                     batch = true

@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.hearth.ask.PROMPTS
 import com.hearth.ask.PackOptions
 import com.hearth.ask.buildContextPack
+import com.hearth.ask.findingKey
 import com.hearth.ask.packStats
 import com.hearth.data.Person
 import com.hearth.data.Repo
@@ -120,6 +122,13 @@ fun DnaScreen(repo: Repo, kb: Kb, f: DnaFilters, onLookup: (String) -> Unit) {
         viewerRows(kb, findingsBy, shown.map { it.id }, ViewerFilter(areas, query, notable))
     }
     val pickedRows = rows.filter { it.entry.rsid in picked }
+    // The ticked markers are what Ask AI takes from this screen, for the people shown who have them.
+    val basket = LocalAskAi.current.basket
+    val offered = pickedRows.flatMap { r -> shown.filter { it.id in r.findings }.map { findingKey(it.id, r.entry.rsid) } }
+    DisposableEffect(offered) {
+        basket.offer("dna", offered)
+        onDispose { basket.offer("dna", emptyList()) }
+    }
     val packed = viewerPackPeople(pickedRows.ifEmpty { rows }, shown)
     val asked = question.trim().ifEmpty { viewerQuestion(kb, areas) }
     val pack = buildContextPack(PackOptions(asked, packed, realNames, Year.now().value, EXPLAIN, compact = true))
@@ -137,6 +146,7 @@ fun DnaScreen(repo: Repo, kb: Kb, f: DnaFilters, onLookup: (String) -> Unit) {
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
+                actions = { AskAiAction() },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

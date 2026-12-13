@@ -142,6 +142,9 @@ struct SettingsScreen: View {
                 }
             }
             .navigationTitle(t("settingsPage.title"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { AskAiButton() }
+            }
             .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
                 Button(t("common.close"), role: .cancel) {}
             }

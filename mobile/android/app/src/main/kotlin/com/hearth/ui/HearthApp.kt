@@ -61,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hearth.Cloud
+import com.hearth.ask.AskBasket
 import com.hearth.backup.Backups
 import com.hearth.backup.Status
 import com.hearth.i18n.LANGUAGES
@@ -190,40 +191,58 @@ private fun Tabs(repo: Repo, backups: Backups, cloud: Cloud?, language: String, 
     var healthScope by rememberSaveable { mutableStateOf("") }
     var lookup by rememberSaveable { mutableStateOf<String?>(null) }
     val dnaFilters = remember { DnaFilters() }
+    // Opening Ask, from the bar or a screen's Ask AI button, takes the records ticked on the screen being left.
+    val basket = remember { AskBasket() }
+    val askAi = remember {
+        AskAi(basket) {
+            basket.take()
+            tab = Tab.ASK
+            open = null
+            lookup = null
+        }
+    }
     // Back from the lookup returns to the DNA tab rather than leaving the app.
     BackHandler(enabled = lookup != null) { lookup = null }
-    Scaffold(
-        bottomBar = {
-            Column {
-                LoadingBanner(backups)
-                NavigationBar {
-                    for (x in Tab.entries) {
-                        NavigationBarItem(
-                            selected = tab == x,
-                            onClick = { tab = x; open = null; lookup = null; if (x == Tab.HEALTH) healthScope = "" },
-                            icon = { Icon(x.icon, contentDescription = null) },
-                            label = { Text(t(x.labelKey)) },
-                        )
+    CompositionLocalProvider(LocalAskAi provides askAi) {
+        Scaffold(
+            bottomBar = {
+                Column {
+                    LoadingBanner(backups)
+                    NavigationBar {
+                        for (x in Tab.entries) {
+                            NavigationBarItem(
+                                selected = tab == x,
+                                onClick = {
+                                    if (x == Tab.ASK) basket.take()
+                                    tab = x
+                                    open = null
+                                    lookup = null
+                                    if (x == Tab.HEALTH) healthScope = ""
+                                },
+                                icon = { Icon(x.icon, contentDescription = null) },
+                                label = { Text(t(x.labelKey)) },
+                            )
+                        }
                     }
                 }
-            }
-        },
-    ) { padding ->
-        // Each screen draws its own top bar; the navigation bar has already taken the bottom inset.
-        Box(Modifier.padding(bottom = padding.calculateBottomPadding()).consumeWindowInsets(padding)) {
-            val person = open
-            when {
-                tab == Tab.PEOPLE && person != null -> PersonScreen(repo, kb, person, onBack = { open = null }) {
-                    healthScope = person.id
-                    open = null
-                    tab = Tab.HEALTH
+            },
+        ) { padding ->
+            // Each screen draws its own top bar; the navigation bar has already taken the bottom inset.
+            Box(Modifier.padding(bottom = padding.calculateBottomPadding()).consumeWindowInsets(padding)) {
+                val person = open
+                when {
+                    tab == Tab.PEOPLE && person != null -> PersonScreen(repo, kb, person, onBack = { open = null }) {
+                        healthScope = person.id
+                        open = null
+                        tab = Tab.HEALTH
+                    }
+                    tab == Tab.PEOPLE -> PeopleScreen(repo, backups, onOpen = { open = it })
+                    tab == Tab.HEALTH -> HealthScreen(repo, kb, backups, healthScope)
+                    tab == Tab.DNA && lookup != null -> FamilyScreen(repo, kb, start = lookup, onBack = { lookup = null })
+                    tab == Tab.DNA -> DnaScreen(repo, kb, dnaFilters, onLookup = { lookup = it })
+                    tab == Tab.ASK -> AskScreen(repo, kb, basket)
+                    tab == Tab.SETTINGS -> SettingsScreen(repo, kb, backups, cloud, language, onLanguage, onErased)
                 }
-                tab == Tab.PEOPLE -> PeopleScreen(repo, backups, onOpen = { open = it })
-                tab == Tab.HEALTH -> HealthScreen(repo, kb, backups, healthScope)
-                tab == Tab.DNA && lookup != null -> FamilyScreen(repo, kb, start = lookup, onBack = { lookup = null })
-                tab == Tab.DNA -> DnaScreen(repo, kb, dnaFilters, onLookup = { lookup = it })
-                tab == Tab.ASK -> AskScreen(repo, kb)
-                tab == Tab.SETTINGS -> SettingsScreen(repo, kb, backups, cloud, language, onLanguage, onErased)
             }
         }
     }

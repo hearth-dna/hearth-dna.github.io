@@ -73,6 +73,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.hearth.ask.healthKey
+import com.hearth.ask.mergeKeys
 import com.hearth.charts.Metric
 import com.hearth.charts.MetricGroup
 import com.hearth.charts.MetricSource
@@ -166,6 +168,7 @@ private class ChartLine(val personId: String, val name: String, val colour: Colo
 @Composable
 fun ChartsScreen(kb: Kb, persons: List<Person>, entries: List<HealthEntry>, focus: ChartsFocus, onDismiss: () -> Unit) {
     val t = LocalStrings.current
+    val askAi = LocalAskAi.current
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("hearth.native", Context.MODE_PRIVATE) }
     val focused = focus.metrics.isNotEmpty()
@@ -278,6 +281,24 @@ fun ChartsScreen(kb: Kb, persons: List<Person>, entries: List<HealthEntry>, focu
                     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AssistChip(onClick = { picking = true }, label = { Text("${t("charts.metrics")} · ${chosenMetrics.size}") })
                         FilterChip(selected = refs, onClick = { save(f = !refs) }, label = { Text(t("charts.showReference")) })
+                    }
+                }
+                if (panels.isNotEmpty()) {
+                    item(key = "ask") {
+                        // The readings drawn right now, newest first, go to Ask as records of the context pack.
+                        AssistChip(
+                            onClick = {
+                                val points = panels.flatMap { p -> p.series.flatMap { it.points } }
+                                    .filter { it.t >= view.first && it.t <= view.second }
+                                    .sortedByDescending { it.t }
+                                askAi.basket.keys = mergeKeys(askAi.basket.keys, points.map { healthKey(it.entry.personId, it.entry.id) })
+                                onDismiss()
+                                askAi.open()
+                            },
+                            label = { Text(t("charts.ask")) },
+                            leadingIcon = { Icon(HearthIcons.Ai, contentDescription = null, Modifier.size(18.dp)) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
                     }
                 }
                 if (panels.isEmpty()) {

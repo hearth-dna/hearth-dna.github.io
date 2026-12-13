@@ -83,6 +83,7 @@ struct PersonScreen: View {
         .navigationTitle(person.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { AskAiButton() }
             if loaded?.findings.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) { sortMenu }
             }

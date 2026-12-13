@@ -30,6 +30,27 @@ struct HealthLogScreen: View {
     @State private var drafted: Drafted?
     /// A message for an alert: a failure, or what a restore did.
     @State private var notice: String?
+    /// Ticked entry ids: what Ask AI takes from this screen.
+    @State private var picked: Set<String> = []
+    @EnvironmentObject private var basket: AskBasket
+    @Environment(\.openAsk) private var openAsk
+
+    /// The ticked entries as record keys; one deleted since is no longer among them.
+    private var ticked: [String] {
+        store.entries.filter { picked.contains($0.id) }.map { AskKey.health($0.personId, $0.id) }
+    }
+
+    private func pick(_ entry: HealthEntry) {
+        if picked.contains(entry.id) { picked.remove(entry.id) } else { picked.insert(entry.id) }
+    }
+
+    /// Charts' "Ask AI about these charts": its readings join the pack and Ask opens over the sheets.
+    private func askCharts(_ keys: [String]) {
+        basket.keys = AskBasket.merge(basket.keys, keys)
+        charting = false
+        opened = nil
+        openAsk()
+    }
 
     var body: some View {
         NavigationStack {
@@ -67,7 +88,7 @@ struct HealthLogScreen: View {
                 )
             }
             .sheet(isPresented: $charting) {
-                ChartsScreen(kb: Kb.bundled, persons: store.persons, entries: store.entries, focus: ChartsFocus())
+                ChartsScreen(kb: Kb.bundled, persons: store.persons, entries: store.entries, focus: ChartsFocus(), onAsk: askCharts)
             }
             .sheet(item: $opened) { entry in
                 EntryDetailSheet(
@@ -105,6 +126,7 @@ struct HealthLogScreen: View {
                 notice = t("native.error", ["error": error.localizedDescription])
             }
         }
+        .onChange(of: ticked, initial: true) { _, keys in basket.offer("health", keys) }
         .onChange(of: scopeRequest, initial: true) { _, requested in
             guard let requested else { return }
             filter = HealthFilter(person: requested)
@@ -123,7 +145,7 @@ struct HealthLogScreen: View {
         if keys.isEmpty { return nil }
         return ChartsScreen(
             kb: Kb.bundled, persons: store.persons, entries: store.entries,
-            focus: ChartsFocus(person: entry.personId, metrics: keys)
+            focus: ChartsFocus(person: entry.personId, metrics: keys), onAsk: askCharts
         )
     }
 
@@ -203,6 +225,7 @@ struct HealthLogScreen: View {
                 .accessibilityValue(count > 0 ? String(count) : "")
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
+                AskAiButton()
                 SyncButton(backups: backups)
                 Button {
                     charting = true
@@ -273,6 +296,7 @@ struct HealthLogScreen: View {
                 } else {
                     kindChips
                     statusRow(shownCount: shown.count)
+                    if !ticked.isEmpty { selectionRow }
                     if layout == .body { bodyMap }
                     if shown.isEmpty {
                         Text(t("healthLog.nothingMatches"))
@@ -287,6 +311,8 @@ struct HealthLogScreen: View {
                             sortKey: sortKey,
                             sortDir: sortDir,
                             activeTag: filter.tag,
+                            picked: picked,
+                            onPick: pick,
                             onSort: toggleSort,
                             onOpen: { opened = $0 },
                             onTag: toggleTag
@@ -308,6 +334,17 @@ struct HealthLogScreen: View {
         }
         .background(Color(uiColor: .systemGroupedBackground))
         .searchable(text: $filter.text, prompt: Text(t("healthLog.searchText")))
+    }
+
+    /// How many entries are ticked, Ask AI about them, and untick all (HealthTable.tsx `hl-selection`).
+    private var selectionRow: some View {
+        HStack(spacing: 12) {
+            Text(t("healthTable.selected", ["n": ticked.count])).font(.subheadline)
+            Spacer()
+            Button(t("app.askAi"), action: openAsk).buttonStyle(.borderedProminent)
+            Button(t("healthTable.clearSelection")) { picked = [] }
+        }
+        .padding(.horizontal)
     }
 
     /// "Everyone" and then each person: the web's person tabs.
@@ -422,7 +459,9 @@ struct HealthLogScreen: View {
             grouped: grouped,
             attachmentCount: store.attachments[entry.id]?.count ?? 0,
             activeTag: filter.tag,
-            onTag: toggleTag
+            onTag: toggleTag,
+            picked: picked.contains(entry.id),
+            onPick: { pick(entry) }
         )
         .padding(.horizontal)
         .onTapGesture { opened = entry }
@@ -476,7 +515,7 @@ struct HealthLogScreen: View {
     }
 }
 
-/// One entry as a card: kind, person, time, title with the value large at the trailing edge, then
+/// One entry as a card: its tick, kind, person, time, title with the value large at the trailing edge, then
 /// body part, severity, a text marker and the attachment count, and the tags, each of which filters.
 struct EntryCard: View {
     let entry: HealthEntry
@@ -487,6 +526,8 @@ struct EntryCard: View {
     let attachmentCount: Int
     let activeTag: String
     let onTag: (String) -> Void
+    let picked: Bool
+    let onPick: () -> Void
 
     /// Body part, side and teeth: "knees · left", "mouth · Teeth 16, 26".
     private var place: String {
@@ -497,6 +538,7 @@ struct EntryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
+                PickMark(entry: entry, picked: picked, onPick: onPick)
                 KindBadge(kind: entry.kind)
                 if let personName {
                     Text(personName).font(.subheadline.weight(.semibold))
@@ -560,7 +602,8 @@ struct EntryCard: View {
     }
 }
 
-/// The table: the web's columns in a grid that scrolls sideways. A header sorts by its column.
+/// The table: the web's columns in a grid that scrolls sideways. A header sorts by its column, a
+/// row's tick selects it.
 struct HealthTableView: View {
     let entries: [HealthEntry]
     let showPerson: Bool
@@ -569,9 +612,13 @@ struct HealthTableView: View {
     let sortKey: HealthSortKey
     let sortDir: SortDir
     let activeTag: String
+    let picked: Set<String>
+    let onPick: (HealthEntry) -> Void
     let onSort: (HealthSortKey) -> Void
     let onOpen: (HealthEntry) -> Void
     let onTag: (String) -> Void
+
+    private static let pickWidth: CGFloat = 32
 
     private struct Column: Identifiable {
         let id: String
@@ -601,11 +648,14 @@ struct HealthTableView: View {
         ScrollView(.horizontal, showsIndicators: true) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
+                    Color.clear.frame(width: HealthTableView.pickWidth, height: 1)
                     ForEach(columns) { column in header(column) }
                 }
                 Divider()
                 ForEach(entries) { entry in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        PickMark(entry: entry, picked: picked.contains(entry.id)) { onPick(entry) }
+                            .frame(width: HealthTableView.pickWidth, alignment: .leading)
                         ForEach(columns) { column in
                             cell(column.id, entry)
                                 .frame(width: column.width, alignment: .leading)

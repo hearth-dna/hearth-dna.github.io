@@ -55,6 +55,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -71,6 +72,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.ui.unit.dp
+import com.hearth.ask.healthKey
 import com.hearth.data.Attachment
 import com.hearth.data.HealthEntry
 import com.hearth.data.HealthKind
@@ -156,6 +158,15 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
     var viewing by remember { mutableStateOf<Pair<Attachment, ByteArray>?>(null) }
     var menu by remember { mutableStateOf(false) }
     var charts by remember { mutableStateOf<ChartsFocus?>(null) }
+    // The ticked entries are what Ask AI takes from this screen; one deleted since is no longer among them.
+    var picked by remember { mutableStateOf(setOf<String>()) }
+    val pick = { id: String -> picked = if (id in picked) picked - id else picked + id }
+    val askAi = LocalAskAi.current
+    val ticked = remember(entries, picked) { entries.filter { it.id in picked }.map { healthKey(it.personId, it.id) } }
+    DisposableEffect(ticked) {
+        askAi.basket.offer("health", ticked)
+        onDispose { askAi.basket.offer("health", emptyList()) }
+    }
     val snackbar = remember { SnackbarHostState() }
     val restore = rememberRestore(repo, { m -> scope.launch { snackbar.showSnackbar(m) } }) { reload() }
 
@@ -196,6 +207,7 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 actions = {
+                    AskAiAction()
                     SyncAction(backups)
                     if (persons.isNotEmpty()) {
                         IconButton(onClick = { charts = ChartsFocus() }) { Icon(HearthIcons.Charts, contentDescription = t("charts.title")) }
@@ -293,6 +305,15 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
             item(key = "status") {
                 ActiveFilters(filter, shown.size, entries.size, onChange = set)
             }
+            if (ticked.isNotEmpty()) {
+                item(key = "selection") {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(t("healthTable.selected", "n" to ticked.size), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = askAi.open) { Text(t("app.askAi")) }
+                        TextButton(onClick = { picked = emptySet() }) { Text(t("healthTable.clearSelection")) }
+                    }
+                }
+            }
             if (view == LogView.BODY) {
                 item(key = "body") {
                     BodyMap(
@@ -318,7 +339,7 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
                     )
                 }
             } else if (view == LogView.TABLE) {
-                entryTable(shown, showPerson, name, sortKey, sortDir, horizontal, onSort = { k ->
+                entryTable(shown, showPerson, name, sortKey, sortDir, horizontal, picked, pick, onSort = { k ->
                     if (k == sortKey) sortDir = if (sortDir == SortDir.ASC) SortDir.DESC else SortDir.ASC else { sortKey = k; sortDir = k.defaultDir }
                 }, onOpen = { openEntry = it })
             } else {
@@ -330,6 +351,8 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
                         attachments = attachments[e.id]?.size ?: 0,
                         activeTag = filter.tag,
                         onTag = { tag -> set(filter.copy(tag = if (filter.tag == tag) "" else tag)) },
+                        picked = e.id in picked,
+                        onPick = { pick(e.id) },
                         onClick = { openEntry = e },
                     )
                 }

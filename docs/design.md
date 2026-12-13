@@ -204,7 +204,7 @@ to be the most-used tier.
    the pack is too long for an address (`MAX_URL`), the pack is copied and the assistant's own
    page opened to paste it into. Each link is confirmed and logged exactly like a copy. On the
    DNA page, ticking markers narrows the pack to them.
-   **Ask AI from any page** (web): the header carries an Ask AI button on every page. Records
+   **Ask AI from any page** (web and both phone apps): the header carries an Ask AI button on every page. Records
    ticked on the page that is open (health-log entries, DNA markers) are counted on it, and
    opening Ask by any route takes them into the pack; Charts has a button that takes the readings
    drawn. The question and the pack are kept in memory between pages (`ask/basket.ts`), so the
