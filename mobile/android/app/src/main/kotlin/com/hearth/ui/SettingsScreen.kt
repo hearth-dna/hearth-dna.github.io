@@ -138,6 +138,7 @@ fun SettingsScreen(repo: Repo, kb: Kb, backups: Backups, cloud: Cloud?, language
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
+                actions = { AskAiAction() },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

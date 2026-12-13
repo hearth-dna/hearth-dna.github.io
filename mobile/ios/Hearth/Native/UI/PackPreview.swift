@@ -25,7 +25,8 @@ private struct ActivityView: UIViewControllerRepresentable {
 
 /// The context pack as it will leave the phone (PackPreview.tsx): the exact text, then copy it,
 /// hand it to the system share sheet, or open an assistant in the system browser with it already
-/// typed in. Every copy, share or link is confirmed first and recorded in the sharing log and the
+/// typed in (copied for pasting where the assistant takes no prefilled message or the pack is too
+/// long for an address). Every copy, share or link is confirmed first and recorded in the sharing log and the
 /// chat history. Hearth sends nothing itself: the text goes where the user's own action takes it.
 struct PackPreviewSection: View {
     let repo: Repo
@@ -71,11 +72,11 @@ struct PackPreviewSection: View {
                     ForEach(Assistants.all) { a in
                         Button(a.name) { confirming = .assistant(a) }
                             .buttonStyle(.bordered)
-                            .disabled(packed.isEmpty || Assistants.url(a, pack) == nil)
+                            .disabled(packed.isEmpty)
                     }
                 }
             }
-            if !packed.isEmpty && Assistants.all.contains(where: { Assistants.url($0, pack) == nil }) {
+            if !packed.isEmpty && Assistants.all.contains(where: { $0.prefill != nil && pastes($0) }) {
                 Text(t("askPage.tooLong", ["chars": grouped(stats.chars)])).font(.footnote).foregroundStyle(.secondary)
             }
             Text(t("askPage.trainingNotice")).font(.footnote).foregroundStyle(.secondary)
@@ -100,11 +101,24 @@ struct PackPreviewSection: View {
         }
     }
 
+    /// Whether the pack is copied for pasting into this assistant, not put in its address.
+    private func pastes(_ a: Assistant) -> Bool { Assistants.link(a, pack)?.paste ?? true }
+
+    /// On the clipboard for this device only and for ten minutes, so health data neither syncs to
+    /// the user's other devices through Universal Clipboard nor lingers there.
+    private func copy() {
+        UIPasteboard.general.setItems(
+            [[UTType.utf8PlainText.identifier: pack]],
+            options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(10 * 60)]
+        )
+    }
+
     private func confirmLabel(_ d: PackDestination) -> String {
         switch d {
         case .clipboard: return t("askPage.confirmCopy")
         case .share: return t("askPage.confirmShare")
-        case .assistant(let a): return t("askPage.confirmOpen", ["assistant": a.name])
+        case .assistant(let a):
+            return t(pastes(a) ? "askPage.confirmPasteOpen" : "askPage.confirmOpen", ["assistant": a.name])
         }
     }
 
@@ -117,7 +131,7 @@ struct PackPreviewSection: View {
         case .clipboard: key = "askPage.confirmBody"
         case .share: key = "askPage.confirmShareBody"
         case .assistant(let a):
-            key = "askPage.confirmLinkBody"
+            key = pastes(a) ? "askPage.confirmPasteBody" : "askPage.confirmLinkBody"
             params = ["assistant": a.name]
         }
         let body = String(rich(t(key, params)).characters)
@@ -134,21 +148,17 @@ struct PackPreviewSection: View {
     private func send(_ d: PackDestination) {
         switch d {
         case .clipboard:
-            // On the clipboard for this device only and for ten minutes, so health data neither syncs
-            // to the user's other devices through Universal Clipboard nor lingers there.
-            UIPasteboard.general.setItems(
-                [[UTType.utf8PlainText.identifier: pack]],
-                options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(10 * 60)]
-            )
+            copy()
             finish("clipboard", t("askPage.copied", ["destination": "clipboard"]))
         case .share:
             // After the confirmation alert has gone: one presentation cannot replace another in the same update.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { sharing = true }
         case .assistant(let a):
-            guard let url = Assistants.url(a, pack) else { return }
+            guard let link = Assistants.link(a, pack) else { return }
+            if link.paste { copy() }
             // The system browser opens it; the app opens no connection of its own.
-            openURL(url)
-            finish(a.id, t("askPage.opened", ["assistant": a.name]))
+            openURL(link.url)
+            finish(a.id, t(link.paste ? "askPage.pasted" : "askPage.opened", ["assistant": a.name]))
         }
     }
 

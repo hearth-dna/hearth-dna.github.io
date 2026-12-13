@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.hearth.ask.AskBasket
 import com.hearth.ask.AskData
 import com.hearth.ask.PROMPTS
 import com.hearth.ask.PackOptions
@@ -86,21 +87,23 @@ private val RSIDS = Regex("rs\\d+")
  * Ask (AskPage.tsx): the question is classified on the phone, which picks a prompt template and
  * suggests records; the user can search the health log and DNA for anything else. Only records the
  * user includes go into the pack, previewed exactly as sent. The app sends nothing itself: every
- * copy, share or link (PackPreview) is confirmed and written to the sharing log.
+ * copy, share or link (PackPreview) is confirmed and written to the sharing log. The question and
+ * the included records live in the Ask basket, so records ticked on other screens arrive here and
+ * both survive a visit to another tab.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AskScreen(repo: Repo, kb: Kb) {
+fun AskScreen(repo: Repo, kb: Kb, basket: AskBasket) {
     val t = LocalStrings.current
     val snackbar = remember { SnackbarHostState() }
 
     var persons by remember { mutableStateOf(emptyList<Person>()) }
-    var question by remember { mutableStateOf("") }
+    var question by basket::question
     val selected = remember { mutableStateListOf<String>() }
     val findingsBy = remember { mutableStateMapOf<String, List<com.hearth.kb.Finding>>() }
     val healthBy = remember { mutableStateMapOf<String, List<com.hearth.data.HealthEntry>>() }
     val rawBy = remember { mutableStateMapOf<String, Map<String, Call>>() }
-    val included = remember { mutableStateListOf<String>() }
+    val included = basket.keys
     var realNames by remember { mutableStateOf(false) }
     var compact by remember { mutableStateOf(true) }
     var evidence by remember { mutableStateOf(true) }
@@ -109,7 +112,9 @@ fun AskScreen(repo: Repo, kb: Kb) {
 
     LaunchedEffect(Unit) {
         persons = withContext(Dispatchers.IO) { repo.listPersons() }
-        if (persons.size == 1 && selected.isEmpty()) selected.add(persons[0].id)
+        // The people the included records belong to, or the only person there is.
+        val of = basket.keys.mapNotNull { parseKey(it)?.personId }.toSet()
+        for (p in persons) if ((persons.size == 1 || p.id in of) && p.id !in selected) selected.add(p.id)
     }
     // Findings and the health log, once per selected person.
     LaunchedEffect(selected.toList()) {
@@ -117,6 +122,11 @@ fun AskScreen(repo: Repo, kb: Kb) {
             if (id in findingsBy) continue
             val (f, h) = withContext(Dispatchers.IO) {
                 computeFindings(kb, repo.personCallsFor(id, kb.entries.map { it.rsid })) to repo.listHealthLog().filter { it.personId == id }
+            }
+            // What was included and is gone since (a deleted entry, a raw lookup from an earlier visit).
+            basket.keys = basket.keys.filter { key ->
+                val k = parseKey(key)
+                k == null || k.personId != id || (k.kind == 'h' && h.any { it.id == k.id }) || (k.kind == 'f' && f.any { it.entry.rsid == k.id })
             }
             healthBy[id] = h
             findingsBy[id] = f
@@ -132,11 +142,11 @@ fun AskScreen(repo: Repo, kb: Kb) {
 
     val lower = question.lowercase()
     val named = persons.filter { it.displayName.length >= 2 && Regex("\\b" + Regex.escape(it.displayName.lowercase()) + "\\b").containsMatchIn(lower) }
-    fun toggle(key: String) { if (key in included) included.remove(key) else included.add(key) }
+    fun toggle(key: String) { basket.keys = if (key in basket.keys) basket.keys - key else basket.keys + key }
     fun setPerson(id: String, on: Boolean) {
         if (on) { if (id !in selected) selected.add(id) } else {
             selected.remove(id)
-            included.removeAll { parseKey(it)?.personId == id }
+            basket.keys = basket.keys.filterNot { parseKey(it)?.personId == id }
         }
     }
 
@@ -233,10 +243,10 @@ fun AskScreen(repo: Repo, kb: Kb) {
             item(key = "pack") {
                 Section(t("askPage.includedHeading")) {
                     Muted(t("askPage.includedStats", "genotypes" to stats.genotypes, "healthEntries" to stats.healthEntries, "people" to packed.size))
-                    if (packed.isEmpty()) Muted(t("askPage.nothingIncluded"))
+                    if (packed.isEmpty()) Muted(t("askPage.nothingIncluded") + " " + t("askPage.fromPages"))
                     for (pp in packed) {
                         Text(pp.person.displayName, style = MaterialTheme.typography.titleSmall)
-                        for (key in included.toList()) {
+                        for (key in included) {
                             val r = resolve(key, data) ?: continue
                             if (r.personId != pp.person.id) continue
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -245,7 +255,7 @@ fun AskScreen(repo: Repo, kb: Kb) {
                             }
                         }
                     }
-                    if (included.isNotEmpty()) TextButton(onClick = { included.clear() }) { Text(t("askPage.removeAll").cap()) }
+                    if (included.isNotEmpty()) TextButton(onClick = { basket.keys = emptyList() }) { Text(t("askPage.removeAll").cap()) }
                     HorizontalDivider()
                     Picker(t("askPage.promptTemplate"), templateId, PROMPTS.map { it.id to t(it.titleKey) }, modifier = Modifier.fillMaxWidth()) {
                         templateId = it

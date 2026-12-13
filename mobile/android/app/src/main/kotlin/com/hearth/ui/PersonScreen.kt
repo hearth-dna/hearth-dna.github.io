@@ -108,6 +108,7 @@ fun PersonScreen(repo: Repo, kb: Kb, person: Person, onBack: () -> Unit, onHealt
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("personPage.back")) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                actions = { AskAiAction() },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,

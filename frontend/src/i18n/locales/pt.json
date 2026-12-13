@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "O pacote de contexto contém os marcadores mostrados acima para as pessoas selecionadas, ou só os que você marcar, pseudonimizados, a menos que você ative os nomes reais. Restrinja os filtros ou marque marcadores para enviar menos.",
   "dnaPage.question": "Pergunta (opcional)",
   "askPage.openIn": "Abrir em:",
-  "askPage.tooLong": "Com {chars} caracteres, o pacote é longo demais para um link; copie-o ou inclua menos registros.",
+  "askPage.tooLong": "Com {chars} caracteres, o pacote é longo demais para um link: em vez disso é copiado, para o colar no assistente que se abre.",
   "askPage.trainingNotice": "Contas de chat de consumo podem usar as conversas para treinamento, a menos que você desative isso nas configurações do provedor; considere fazê-lo antes de enviar informações de saúde.",
   "askPage.confirmLinkBody": "O texto da pré-visualização será colocado no endereço de uma nova página do {assistant}: ele é enviado ao {assistant} e fica no histórico do navegador. A partir daí, valem os termos e a política de privacidade <em>deles</em>, não os do Hearth.",
   "askPage.confirmOpen": "Verifiquei a pré-visualização — abrir {assistant}",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "Varicela",
   "preset.gastroenteritis": "Gastroenterite",
   "preset.food-poisoning": "Intoxicação alimentar",
-  "preset.hay-fever": "Febre dos fenos"
+  "preset.hay-fever": "Febre dos fenos",
+  "app.askAi": "Perguntar à IA",
+  "app.askAiSelected": "Perguntar à IA sobre {n} registos selecionados",
+  "charts.ask": "Perguntar à IA sobre estes gráficos",
+  "askPage.fromPages": "Também pode assinalar registos no registo de saúde ou na página de ADN e premir «Perguntar à IA» no topo: eles chegam aqui.",
+  "askPage.confirmPasteBody": "O texto da pré-visualização será colocado na área de transferência e o {assistant} aberto numa nova página; cole-o lá para o enviar. A partir daí, valem os termos e a política de privacidade <em>deles</em>, não os do Hearth.",
+  "askPage.confirmPasteOpen": "Verifiquei a pré-visualização — copiar e abrir {assistant}",
+  "askPage.pasted": "Copiado. Cole no {assistant}."
 }

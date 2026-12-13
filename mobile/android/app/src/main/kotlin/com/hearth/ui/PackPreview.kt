@@ -39,7 +39,7 @@ import com.hearth.ask.ASSISTANTS
 import com.hearth.ask.Assistant
 import com.hearth.ask.PackPerson
 import com.hearth.ask.PackStats
-import com.hearth.ask.assistantUrl
+import com.hearth.ask.assistantLink
 import com.hearth.data.Repo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,7 +56,8 @@ private sealed interface Destination {
 /**
  * The context pack as it will leave the phone (PackPreview.tsx): the exact text, then copy it, hand
  * it to the system share sheet, or open an assistant in the system browser with it already typed
- * in. Every copy, share or link is confirmed first and recorded in the sharing log and the chat
+ * in (copied for pasting where the assistant takes no prefilled message or the pack is too long for
+ * an address). Every copy, share or link is confirmed first and recorded in the sharing log and the chat
  * history. Hearth sends nothing itself: the text goes where the user's own action takes it.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -75,7 +76,13 @@ fun PackPreview(
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     var confirming by remember { mutableStateOf<Destination?>(null) }
-    val links = ASSISTANTS.map { it to assistantUrl(it, pack) }
+    // Marked sensitive so the keyboard's clipboard preview does not show health data.
+    fun copy() {
+        val clip = ClipData.newPlainText("Hearth", pack).apply {
+            if (Build.VERSION.SDK_INT >= 33) description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        }
+        clipboard.setClip(ClipEntry(clip))
+    }
 
     fun finish(destination: String, message: String) {
         scope.launch {
@@ -105,11 +112,11 @@ fun PackPreview(
         }
         Text(t("askPage.openIn"), style = MaterialTheme.typography.labelLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((a, url) in links) {
-                OutlinedButton(enabled = packed.isNotEmpty() && url != null, onClick = { confirming = Destination.Chat(a) }) { Text(a.name) }
+            for (a in ASSISTANTS) {
+                OutlinedButton(enabled = packed.isNotEmpty(), onClick = { confirming = Destination.Chat(a) }) { Text(a.name) }
             }
         }
-        if (packed.isNotEmpty() && links.any { it.second == null }) {
+        if (packed.isNotEmpty() && ASSISTANTS.any { it.prefill != null && assistantLink(it, pack).paste }) {
             Text(
                 t("askPage.tooLong", "chars" to stats.chars.grouped()),
                 style = MaterialTheme.typography.bodySmall,
@@ -120,8 +127,9 @@ fun PackPreview(
     }
 
     val going = confirming ?: return
+    val link = (going as? Destination.Chat)?.let { assistantLink(it.assistant, pack) }
     val body = when (going) {
-        is Destination.Chat -> t("askPage.confirmLinkBody", "assistant" to going.assistant.name)
+        is Destination.Chat -> t(if (link?.paste == true) "askPage.confirmPasteBody" else "askPage.confirmLinkBody", "assistant" to going.assistant.name)
         is Destination.Plain -> t(if (going.way == Way.SHARE) "askPage.confirmShareBody" else "askPage.confirmBody")
     }
     AlertDialog(
@@ -148,28 +156,25 @@ fun PackPreview(
                 confirming = null
                 when (going) {
                     is Destination.Chat -> {
-                        val url = assistantUrl(going.assistant, pack) ?: return@TextButton
+                        val to = link ?: return@TextButton
+                        if (to.paste) copy()
                         // The system browser opens it; the app opens no connection of its own.
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        finish(going.assistant.id, t("askPage.opened", "assistant" to going.assistant.name))
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(to.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        finish(going.assistant.id, t(if (to.paste) "askPage.pasted" else "askPage.opened", "assistant" to going.assistant.name))
                     }
                     is Destination.Plain -> if (going.way == Way.SHARE) {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, pack)
                         context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         finish("share", t("askPage.shared"))
                     } else {
-                        // Marked sensitive so the keyboard's clipboard preview does not show health data.
-                        val clip = ClipData.newPlainText("Hearth", pack).apply {
-                            if (Build.VERSION.SDK_INT >= 33) description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-                        }
-                        clipboard.setClip(ClipEntry(clip))
+                        copy()
                         finish("clipboard", t("askPage.copied", "destination" to "clipboard"))
                     }
                 }
             }) {
                 Text(
                     when (going) {
-                        is Destination.Chat -> t("askPage.confirmOpen", "assistant" to going.assistant.name)
+                        is Destination.Chat -> t(if (link?.paste == true) "askPage.confirmPasteOpen" else "askPage.confirmOpen", "assistant" to going.assistant.name)
                         is Destination.Plain -> t(if (going.way == Way.SHARE) "askPage.confirmShare" else "askPage.confirmCopy")
                     },
                 )

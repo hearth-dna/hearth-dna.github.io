@@ -2,6 +2,7 @@ package com.hearth.ui
 
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -35,12 +36,21 @@ object HearthIcons {
     val Chat = icon("Chat", "M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z")
 
     /** The web's DNA icon (components/Icon.tsx), a stroked path. */
-    val Dna = ImageVector.Builder("Dna", 24.dp, 24.dp, 24f, 24f)
+    val Dna = stroked("Dna", "M7 3c0 4.5 10 4.5 10 9s-10 4.5-10 9M17 3c0 4.5-10 4.5-10 9s10 4.5 10 9M8.5 5h7M8.5 10h7M8.5 14h7M8.5 19h7")
+
+    /** The web's Ask AI sparkle (components/Icon.tsx). */
+    val Ai = stroked(
+        "Ai",
+        "M11 3.5 12.9 9l5.6 2-5.6 2L11 18.5 9.1 13l-5.6-2 5.6-2ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z",
+    )
+
+    private fun stroked(name: String, path: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         .addPath(
-            pathData = addPathNodes("M7 3c0 4.5 10 4.5 10 9s-10 4.5-10 9M17 3c0 4.5-10 4.5-10 9s10 4.5 10 9M8.5 5h7M8.5 10h7M8.5 14h7M8.5 19h7"),
+            pathData = addPathNodes(path),
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.8f,
             strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
         )
         .build()
 

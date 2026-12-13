@@ -19,6 +19,7 @@ struct DnaScreen: View {
     @State private var picked: Set<String> = []
     @State private var lookup: LookupRequest?
     @State private var failure: String?
+    @EnvironmentObject private var basket: AskBasket
 
     private struct LookupRequest: Identifiable {
         let rsid: String
@@ -33,6 +34,8 @@ struct DnaScreen: View {
     var body: some View {
         let rows = Viewer.rows(kb, findingsBy, shown.map(\.id), filter)
         let pickedRows = rows.filter { picked.contains($0.entry.rsid) }
+        // The ticked markers are what Ask AI takes from this screen, for the people shown who have them.
+        let offered = pickedRows.flatMap { r in shown.filter { r.findings[$0.id] != nil }.map { AskKey.finding($0.id, r.entry.rsid) } }
         let packed = Viewer.packPeople(pickedRows.isEmpty ? rows : pickedRows, shown)
         let asked = question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? Viewer.question(kb, filter.areas) : question.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -58,6 +61,10 @@ struct DnaScreen: View {
                 }
             }
             .navigationTitle(t("dnaPage.title"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { AskAiButton() }
+            }
+            .onChange(of: offered, initial: true) { _, keys in basket.offer("dna", keys) }
             .alert(failure ?? "", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
                 Button(t("common.close"), role: .cancel) {}
             }

@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "コンテキストパックには、選択した人について上に表示されたマーカー、またはチェックしたものだけが入ります。実名をオンにしない限り仮名です。送る量を減らすにはフィルターを絞るか、マーカーをチェックしてください。",
   "dnaPage.question": "質問（任意）",
   "askPage.openIn": "開く:",
-  "askPage.tooLong": "{chars} 文字のパックはリンクで送るには長すぎます。代わりにコピーするか、含める記録を減らしてください。",
+  "askPage.tooLong": "{chars} 文字のパックはリンクで送るには長すぎます。代わりにコピーされるので、開いたアシスタントに貼り付けてください。",
   "askPage.trainingNotice": "個人向けチャットアカウントは、プロバイダーの設定でオフにしない限り会話を学習に使うことがあります。健康情報を送る前にオフにすることを検討してください。",
   "askPage.confirmLinkBody": "プレビューのテキストは新しい {assistant} ページのアドレスに入れられます。テキストは {assistant} に送られ、ブラウザーの履歴に残ります。以降は Hearth ではなく<em>先方</em>の規約とプライバシーポリシーが適用されます。",
   "askPage.confirmOpen": "プレビューを確認しました — {assistant} を開く",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "水ぼうそう",
   "preset.gastroenteritis": "胃腸炎",
   "preset.food-poisoning": "食中毒",
-  "preset.hay-fever": "花粉症"
+  "preset.hay-fever": "花粉症",
+  "app.askAi": "AI に質問",
+  "app.askAiSelected": "選択した {n} 件の記録について AI に質問",
+  "charts.ask": "これらのグラフについて AI に質問",
+  "askPage.fromPages": "健康記録や DNA ページで記録にチェックを入れ、上部の「AI に質問」を押すこともできます。チェックした記録がここに入ります。",
+  "askPage.confirmPasteBody": "プレビューのテキストはクリップボードに置かれ、{assistant} が新しいページで開きます。そこに貼り付けて送信してください。以降は Hearth ではなく<em>先方</em>の規約とプライバシーポリシーが適用されます。",
+  "askPage.confirmPasteOpen": "プレビューを確認しました — コピーして {assistant} を開く",
+  "askPage.pasted": "コピーしました。{assistant} に貼り付けてください。"
 }

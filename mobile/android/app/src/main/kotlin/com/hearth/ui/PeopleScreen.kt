@@ -152,6 +152,7 @@ fun PeopleScreen(repo: Repo, backups: Backups, onOpen: (Person) -> Unit) {
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 actions = {
+                    AskAiAction()
                     SyncAction(backups)
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = null) }

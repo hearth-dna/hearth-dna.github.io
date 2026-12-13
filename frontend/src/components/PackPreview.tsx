@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../app/context'
-import { ASSISTANTS, type Assistant, assistantUrl } from '../ask/assistants'
+import { ASSISTANTS, type Assistant, assistantLink } from '../ask/assistants'
 import { logSharing, newId, now } from '../db/repo'
 import { rich, useT } from '../i18n/context'
 import type { Person } from '../types'
@@ -9,8 +9,10 @@ type Destination = 'clipboard' | 'share' | Assistant['id']
 
 /**
  * The context pack as it will leave the device: the exact text, then copy it, hand it to the
- * system share sheet where the browser has one, or open an assistant with it already typed in.
- * Every copy, share or link is confirmed first and recorded in the sharing log and chat history.
+ * system share sheet where the browser has one, or open an assistant with it already typed in
+ * (copied for pasting where the assistant takes no prefilled message or the pack is too long
+ * for an address). Every copy, share or link is confirmed first and recorded in the sharing log
+ * and chat history.
  */
 export function PackPreview({
   pack,
@@ -29,19 +31,19 @@ export function PackPreview({
   const { db } = useApp()
   const t = useT()
   const [confirming, setConfirming] = useState<Destination | null>(null)
-  const [done, setDone] = useState<Destination | null>(null)
+  const [done, setDone] = useState<{ to: Destination; pasted?: boolean } | null>(null)
   const canShare = typeof navigator.share === 'function'
 
   const assistant = ASSISTANTS.find((a) => a.id === confirming)
-  const links = ASSISTANTS.map((a) => ({ a, url: assistantUrl(a, pack) }))
+  const link = assistant && assistantLink(assistant, pack)
   const named = (d: Destination) => ASSISTANTS.find((a) => a.id === d)?.name
 
   const send = async (destination: Destination) => {
     setConfirming(null)
     try {
       if (destination === 'share') await navigator.share({ text: pack })
-      else if (destination === 'clipboard') await navigator.clipboard.writeText(pack)
-      // An assistant: the confirming link itself opens it.
+      // An assistant: the confirming link itself opens it, after the copy where it is pasted.
+      else if (destination === 'clipboard' || link?.paste) await navigator.clipboard.writeText(pack)
     } catch {
       return // share sheet dismissed
     }
@@ -50,7 +52,7 @@ export function PackPreview({
       'INSERT INTO chat(id,person_ids,question,context_pack,tier,created_at) VALUES (?,?,?,?,?,?)',
       [newId(), people.map((p) => p.id).join(','), question, pack, 'copy-out', now()],
     )
-    setDone(destination)
+    setDone({ to: destination, pasted: link?.paste })
   }
 
   return (
@@ -78,29 +80,31 @@ export function PackPreview({
         )}
         {done && (
           <span className="ok">
-            {done === 'share'
+            {done.to === 'share'
               ? t('askPage.shared')
-              : done === 'clipboard'
-                ? t('askPage.copied', { destination: done })
-                : t('askPage.opened', { assistant: named(done) ?? done })}
+              : done.to === 'clipboard'
+                ? t('askPage.copied', { destination: done.to })
+                : t(done.pasted ? 'askPage.pasted' : 'askPage.opened', {
+                    assistant: named(done.to) ?? done.to,
+                  })}
           </span>
         )}
       </div>
       <div className="row mt-3">
         <span>{t('askPage.openIn')}</span>
-        {links.map(({ a, url }) => (
+        {ASSISTANTS.map((a) => (
           <button
             key={a.id}
             type="button"
             className="small"
-            disabled={people.length === 0 || !url}
+            disabled={people.length === 0}
             onClick={() => setConfirming(a.id)}
           >
             {a.name}
           </button>
         ))}
       </div>
-      {people.length > 0 && links.some((l) => !l.url) && (
+      {people.length > 0 && ASSISTANTS.some((a) => a.prefill && assistantLink(a, pack).paste) && (
         <p className="muted">{t('askPage.tooLong', { chars: stats.chars.toLocaleString() })}</p>
       )}
       <p className="muted">{t('askPage.trainingNotice')}</p>
@@ -110,7 +114,11 @@ export function PackPreview({
           <h2 className="mt-0">{t('askPage.confirmTitle')}</h2>
           <p>
             {assistant
-              ? rich(t('askPage.confirmLinkBody', { assistant: assistant.name }))
+              ? rich(
+                  t(link?.paste ? 'askPage.confirmPasteBody' : 'askPage.confirmLinkBody', {
+                    assistant: assistant.name,
+                  }),
+                )
               : rich(t(confirming === 'share' ? 'askPage.confirmShareBody' : 'askPage.confirmBody'))}
           </p>
           <ul>
@@ -126,15 +134,17 @@ export function PackPreview({
             <li>{t('askPage.confirmLogged')}</li>
           </ul>
           <div className="row">
-            {assistant ? (
+            {assistant && link ? (
               <a
                 className="btn primary"
-                href={assistantUrl(assistant, pack) ?? undefined}
+                href={link.url}
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => send(assistant.id)}
               >
-                {t('askPage.confirmOpen', { assistant: assistant.name })}
+                {t(link.paste ? 'askPage.confirmPasteOpen' : 'askPage.confirmOpen', {
+                  assistant: assistant.name,
+                })}
               </a>
             ) : (
               <button type="button" className="primary" onClick={() => send(confirming)}>

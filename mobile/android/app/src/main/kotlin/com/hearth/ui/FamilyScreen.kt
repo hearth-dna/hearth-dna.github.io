@@ -111,6 +111,7 @@ fun FamilyScreen(repo: Repo, kb: Kb, start: String? = null, onBack: (() -> Unit)
                     containerColor = MaterialTheme.colorScheme.background,
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
+                actions = { AskAiAction() },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,

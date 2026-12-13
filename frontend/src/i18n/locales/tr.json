@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "Bağlam paketi, seçili kişiler için yukarıda gösterilen işaretleri ya da yalnızca işaretlediklerinizi içerir; gerçek adları açmadıkça takma adlıdır. Daha az göndermek için filtreleri daraltın veya işaret seçin.",
   "dnaPage.question": "Soru (isteğe bağlı)",
   "askPage.openIn": "Şurada aç:",
-  "askPage.tooLong": "{chars} karakterle paket bir bağlantı için fazla uzun; bunun yerine kopyalayın veya daha az kayıt ekleyin.",
+  "askPage.tooLong": "{chars} karakterle paket bir bağlantı için fazla uzun: bunun yerine kopyalanır, siz de açılan asistana yapıştırırsınız.",
   "askPage.trainingNotice": "Bireysel sohbet hesapları, sağlayıcının ayarlarında kapatmadığınız sürece konuşmaları eğitim için kullanabilir; sağlık bilgisi göndermeden önce bunu düşünün.",
   "askPage.confirmLinkBody": "Önizlemedeki metin yeni bir {assistant} sayfasının adresine konacak: {assistant} hizmetine gönderilir ve tarayıcı geçmişinizde kalır. Bundan sonra Hearth'ün değil, <em>onların</em> koşulları ve gizlilik politikası geçerlidir.",
   "askPage.confirmOpen": "Önizlemeyi kontrol ettim — {assistant} aç",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "Su çiçeği",
   "preset.gastroenteritis": "Mide gribi (gastroenterit)",
   "preset.food-poisoning": "Gıda zehirlenmesi",
-  "preset.hay-fever": "Saman nezlesi"
+  "preset.hay-fever": "Saman nezlesi",
+  "app.askAi": "Yapay zekâya sor",
+  "app.askAiSelected": "Seçili {n} kaydı yapay zekâya sor",
+  "charts.ask": "Bu grafikleri yapay zekâya sor",
+  "askPage.fromPages": "Sağlık günlüğünde veya DNA sayfasında kayıtları işaretleyip üstteki «Yapay zekâya sor» düğmesine de basabilirsiniz: buraya gelirler.",
+  "askPage.confirmPasteBody": "Önizlemedeki metin panonuza konacak ve {assistant} yeni bir sayfada açılacak; göndermek için oraya yapıştırın. Bundan sonra Hearth'ün değil, <em>onların</em> koşulları ve gizlilik politikası geçerlidir.",
+  "askPage.confirmPasteOpen": "Önizlemeyi kontrol ettim — kopyala ve {assistant} aç",
+  "askPage.pasted": "Kopyalandı. {assistant} içine yapıştırın."
 }

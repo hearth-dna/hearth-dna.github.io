@@ -798,7 +798,7 @@
   "dnaPage.sendIntro": "El paquete de contexto contiene los marcadores mostrados arriba para las personas seleccionadas, o solo los que marque, seudonimizados salvo que active los nombres reales. Acote los filtros o marque marcadores para enviar menos.",
   "dnaPage.question": "Pregunta (opcional)",
   "askPage.openIn": "Abrir en:",
-  "askPage.tooLong": "Con {chars} caracteres, el paquete es demasiado largo para un enlace; cópielo o incluya menos registros.",
+  "askPage.tooLong": "Con {chars} caracteres, el paquete es demasiado largo para un enlace: en su lugar se copia, para que lo pegue en el asistente que se abre.",
   "askPage.trainingNotice": "Las cuentas de chat de consumo pueden usar las conversaciones para entrenamiento si no lo desactiva en la configuración del proveedor; considérelo antes de enviar información de salud.",
   "askPage.confirmLinkBody": "El texto de la vista previa se pondrá en la dirección de una nueva página de {assistant}: se envía a {assistant} y queda en el historial del navegador. Desde ahí se rige por <em>sus</em> términos y política de privacidad, no por los de Hearth.",
   "askPage.confirmOpen": "He revisado la vista previa — abrir {assistant}",
@@ -1165,5 +1165,12 @@
   "preset.chickenpox": "Varicela",
   "preset.gastroenteritis": "Gastroenteritis",
   "preset.food-poisoning": "Intoxicación alimentaria",
-  "preset.hay-fever": "Fiebre del heno"
+  "preset.hay-fever": "Fiebre del heno",
+  "app.askAi": "Preguntar a la IA",
+  "app.askAiSelected": "Preguntar a la IA sobre {n} registros seleccionados",
+  "charts.ask": "Preguntar a la IA sobre estos gráficos",
+  "askPage.fromPages": "También puede marcar registros en el registro de salud o en la página de ADN y pulsar «Preguntar a la IA» arriba: llegan aquí.",
+  "askPage.confirmPasteBody": "El texto de la vista previa se colocará en el portapapeles y {assistant} se abrirá en una página nueva; péguelo allí para enviarlo. Desde entonces se rige por <em>sus</em> términos y política de privacidad, no por los de Hearth.",
+  "askPage.confirmPasteOpen": "He revisado la vista previa — copiar y abrir {assistant}",
+  "askPage.pasted": "Copiado. Péguelo en {assistant}."
 }

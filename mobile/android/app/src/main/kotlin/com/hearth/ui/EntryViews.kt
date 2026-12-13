@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +53,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -108,7 +111,18 @@ fun DayHeader(date: String, count: Int) {
     }
 }
 
-/** One entry: kind, who and when; the title with the value on the trailing side; details; tags. */
+/** The tick that selects an entry, for Ask AI to take (HealthTable.tsx `checkbox`). */
+@Composable
+private fun PickBox(entry: HealthEntry, picked: Boolean, onPick: () -> Unit) {
+    val t = LocalStrings.current
+    val label = t("healthTable.selectRow", "title" to entryTitle(entry) { t(it) }, "date" to entry.date)
+    Checkbox(checked = picked, onCheckedChange = { onPick() }, modifier = Modifier.semantics { contentDescription = label })
+}
+
+/**
+ * One entry: its tick, kind, who and when; the title with the value on the trailing side; details;
+ * tags.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EntryCard(
@@ -118,6 +132,8 @@ fun EntryCard(
     attachments: Int,
     activeTag: String,
     onTag: (String) -> Unit,
+    picked: Boolean,
+    onPick: () -> Unit,
     onClick: () -> Unit,
 ) {
     val t = LocalStrings.current
@@ -130,7 +146,8 @@ fun EntryCard(
     ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(4.dp).fillMaxHeight().background(kindColor(entry.kind)))
-            Column(Modifier.padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PickBox(entry, picked, onPick)
+            Column(Modifier.padding(end = 16.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KindBadge(entry.kind)
                     if (person != null) {
@@ -186,10 +203,12 @@ private val COLUMN_WIDTHS: Map<SortKey, Dp> = mapOf(
     SortKey.VALUE to 116.dp, SortKey.BODY_PART to 104.dp, SortKey.SEVERITY to 88.dp,
 )
 private val TAGS_WIDTH = 160.dp
+private val PICK_WIDTH = 48.dp
 
 /**
  * The table view as rows of a lazy list: a sticky header row, then one row per entry, all sharing
- * one horizontal scroll so the columns stay aligned. Tapping a header sorts, a row opens it.
+ * one horizontal scroll so the columns stay aligned. Tapping a header sorts, a row opens it, its
+ * tick selects it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 fun LazyListScope.entryTable(
@@ -199,6 +218,8 @@ fun LazyListScope.entryTable(
     sortKey: SortKey,
     sortDir: SortDir,
     horizontal: ScrollState,
+    picked: Set<String>,
+    onPick: (String) -> Unit,
     onSort: (SortKey) -> Unit,
     onOpen: (HealthEntry) -> Unit,
 ) {
@@ -207,6 +228,7 @@ fun LazyListScope.entryTable(
         val t = LocalStrings.current
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Row(Modifier.horizontalScroll(horizontal).padding(horizontal = 8.dp)) {
+                Spacer(Modifier.width(PICK_WIDTH))
                 for (k in keys) {
                     Text(
                         t(k.labelKey) + if (k == sortKey) (if (sortDir == SortDir.ASC) " ▲" else " ▼") else "",
@@ -223,6 +245,7 @@ fun LazyListScope.entryTable(
         val t = LocalStrings.current
         Column {
             Row(Modifier.clickable { onOpen(e) }.horizontalScroll(horizontal).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(PICK_WIDTH)) { PickBox(e, e.id in picked) { onPick(e.id) } }
                 for (k in keys) {
                     Box(Modifier.width(COLUMN_WIDTHS.getValue(k)).padding(horizontal = 8.dp, vertical = 10.dp)) {
                         when (k) {

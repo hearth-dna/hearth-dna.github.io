@@ -40,5 +40,6 @@
   "charts.overTime": "Chart over time",
   "charts.zoomIn": "Zoom in",
   "charts.zoomOut": "Zoom out",
-  "charts.zoomReset": "Show all"
+  "charts.zoomReset": "Show all",
+  "charts.ask": "Ask AI about these charts"
 }

@@ -30,5 +30,7 @@
   "app.theme": "Theme: {mode}",
   "app.navDna": "DNA",
   "app.tabFamily": "Lookup",
-  "app.tabSettings": "Settings"
+  "app.tabSettings": "Settings",
+  "app.askAi": "Ask AI",
+  "app.askAiSelected": "Ask AI about {n} selected records"
 }

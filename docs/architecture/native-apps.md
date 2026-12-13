@@ -57,9 +57,17 @@ in People (genome files) and Health (documents); Charts open over the Health tab
   sharing-log row with metadata only; the reply is a draft for the add form).
 - **Ask** (AskPage.tsx): the question classified on the phone, suggested records with reasons,
   search for more, the context pack previewed exactly as sent (character for character the web's),
-  then **copy** it, hand it to the **system share sheet**, or **open it in ChatGPT, Claude, Mistral
-  or Google AI Mode** with the text already typed in (`Assistants`: the text rides in the address, so
-  a pack over 8 000 characters can only be copied). Each is confirmed first, says where the text goes,
+  then **copy** it, hand it to the **system share sheet**, or **open it in an assistant** (`Assistants`,
+  the web's list: ChatGPT, Claude, Gemini, Google AI Mode, Mistral, Perplexity, Copilot, Grok,
+  DeepSeek) with the text already typed in; where the assistant takes no message in its address, or
+  the pack is over 8 000 characters, it is copied and the assistant's page opened to paste it into.
+  **Ask AI from any screen**, as on the web: the top bars of People, a person's report, Health, DNA
+  and Settings (and the lookup on Android, where it is a screen, not a sheet) carry an Ask AI
+  button with a count. Health-log entries are ticked on their cards and table rows, DNA markers
+  with their own ticks, and opening Ask, by the button or the tab, takes them into the pack; Charts
+  has a button that takes the readings drawn. The question and the pack live in `AskBasket`, in
+  memory only. On Android only the open screen's ticks count, as on the web; on iOS every tab stays
+  alive, so ticks on any of them count, and Ask reads the records again each time it appears. Each is confirmed first, says where the text goes,
   and is logged in the sharing log and the chat history. The address is handed to the system browser;
   the app opens no connection of its own, so it does not pass through `Egress`.
 - **Settings** (SettingsPage.tsx): language; full dump export and import (several files at once, see

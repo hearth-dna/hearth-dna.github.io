@@ -85,6 +85,8 @@ struct ChartsScreen: View {
     let persons: [Person]
     let entries: [HealthEntry]
     let focus: ChartsFocus
+    /// Takes the health-log keys of the readings drawn to Ask.
+    let onAsk: ([String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var people: [String]?
@@ -99,11 +101,12 @@ struct ChartsScreen: View {
 
     private static let maxPeople = 8
 
-    init(kb: Kb, persons: [Person], entries: [HealthEntry], focus: ChartsFocus) {
+    init(kb: Kb, persons: [Person], entries: [HealthEntry], focus: ChartsFocus, onAsk: @escaping ([String]) -> Void) {
         self.kb = kb
         self.persons = persons
         self.entries = entries
         self.focus = focus
+        self.onAsk = onAsk
         let focused = !focus.metrics.isEmpty
         let saved = focused ? nil : ChartSelection.load()
         _people = State(initialValue: focused ? (focus.person.isEmpty ? nil : [focus.person]) : saved?.people)
@@ -267,6 +270,19 @@ struct ChartsScreen: View {
                 }
                 Chip(label: t("charts.showReference"), selected: refs) { save(m, refs: !refs) }
             }
+            .padding(.horizontal)
+        }
+        if !m.panels.isEmpty {
+            Button {
+                // The readings drawn right now, newest first, go to Ask as records of the context pack.
+                let points = m.panels.flatMap { $0.series.flatMap(\.points) }
+                    .filter { $0.t >= m.view.from && $0.t <= m.view.to }
+                    .sorted { $0.t > $1.t }
+                onAsk(AskBasket.merge([], points.map { AskKey.health($0.entry.personId, $0.entry.id) }))
+            } label: {
+                Label(t("charts.ask"), systemImage: "sparkles")
+            }
+            .buttonStyle(.bordered)
             .padding(.horizontal)
         }
     }

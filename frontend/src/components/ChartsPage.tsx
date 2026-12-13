@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../app/context'
+import { basket, merge } from '../ask/basket'
+import { healthKey } from '../ask/recommend'
 import { hasReference, percentileOf, referenceFor } from '../charts/reference'
 import { availableMetrics, buildPanels, colourSlot, type Metric, type MetricSource } from '../charts/series'
 import { fitWindow, isZoomed, type TimeWindow, zoomWindow } from '../charts/zoom'
@@ -8,6 +10,7 @@ import { findPreset } from '../health/presets'
 import { type Translate, useI18n, useT } from '../i18n/context'
 import type { Kb } from '../kb/kb'
 import type { HealthEntry } from '../types'
+import { Icon } from './Icon'
 import { TimeChart } from './TimeChart'
 
 const DAY = 86_400_000
@@ -58,7 +61,7 @@ export function metricLabel(kb: Kb, s: MetricSource, t: Translate, lang: string)
  * `metrics` for its `person`, over all time, and leaves the saved selection as it was.
  */
 export function ChartsPage({ person, metrics: focus }: { person: string; metrics: string[] }) {
-  const { db, kb, persons } = useApp()
+  const { db, kb, persons, go } = useApp()
   const t = useT()
   const { lang } = useI18n()
   const [entries, setEntries] = useState<HealthEntry[] | null>(null)
@@ -117,6 +120,21 @@ export function ChartsPage({ person, metrics: focus }: { person: string; metrics
   const view = zoom && panels.length ? fitWindow(zoom, domain) : domain
   const zoomed = isZoomed(view, domain)
   const setView = (next: TimeWindow) => setZoom(isZoomed(next, domain) ? next : null)
+
+  /** The readings drawn right now, newest first, go to Ask as records of the context pack. */
+  const ask = () => {
+    const points = panels
+      .flatMap((p) => p.series.flatMap((s) => s.points))
+      .filter((x) => x.t >= view[0] && x.t <= view[1])
+      .sort((a, b) => b.t - a.t)
+    basket.setKeys((keys) =>
+      merge(
+        keys,
+        points.map((x) => healthKey(x.entry.personId, x.entry.id)),
+      ),
+    )
+    go({ name: 'ask' })
+  }
 
   const label = (m: Pick<Metric, 'source'>) => metricLabel(kb, m.source, t, lang)
   const series = chosenPeople.map((id) => ({
@@ -253,6 +271,14 @@ export function ChartsPage({ person, metrics: focus }: { person: string; metrics
           </div>
         </div>
       </div>
+      {panels.length > 0 && (
+        <div className="row mb-3">
+          <button type="button" onClick={ask}>
+            <Icon name="ai" size={18} />
+            {t('charts.ask')}
+          </button>
+        </div>
+      )}
       {panels.length === 0 ? (
         <p className="muted">{t('charts.nothingSelected')}</p>
       ) : (
