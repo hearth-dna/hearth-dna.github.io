@@ -43,9 +43,15 @@ export function App() {
   const [erasing, setErasing] = useState(false)
   const [more, setMore] = useState(false)
   const asking = pending(useBasket()).length
+  /** The page Ask was opened from, for its Back button. */
+  const [askedFrom, setAskedFrom] = useState<Page | null>(null)
   // Opening Ask, from anywhere, takes the records ticked on the page being left.
   const go = (p: Page) => {
-    if (p.name === 'ask') basket.take()
+    if (p.name !== 'ask') setAskedFrom(null)
+    else {
+      basket.take()
+      if (page.name !== 'ask') setAskedFrom(page)
+    }
     setMore(false)
     setPage(p)
   }
@@ -293,7 +299,7 @@ export function App() {
         {page.name === 'charts' && (
           <ChartsPage key={formatRoute(page)} person={page.person} metrics={page.metrics} />
         )}
-        {page.name === 'ask' && <AskPage />}
+        {page.name === 'ask' && <AskPage onBack={askedFrom ? () => go(askedFrom) : undefined} />}
         {page.name === 'settings' && <SettingsPage />}
       </main>
     </AppContext.Provider>

@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "Bạn cũng có thể đánh dấu các bản ghi trong sổ sức khỏe hoặc trên trang DNA rồi bấm «Hỏi AI» ở phía trên: chúng sẽ xuất hiện ở đây.",
   "askPage.pasted": "Đã sao chép. Hãy dán vào {assistant}.",
   "askPage.openedCopied": "Đã mở trong {assistant}. Gói cũng đã được sao chép: hãy dán nếu ô tin nhắn còn trống.",
-  "askPage.copyFailed": "Không sao chép được: bộ nhớ tạm không khả dụng. Hãy chọn văn bản ở trên và sao chép thủ công."
+  "askPage.copyFailed": "Không sao chép được: bộ nhớ tạm không khả dụng. Hãy chọn văn bản ở trên và sao chép thủ công.",
+  "common.back": "Quay lại"
 }

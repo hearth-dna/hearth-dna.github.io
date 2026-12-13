@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "U kunt ook gegevens aanvinken in het gezondheidslogboek of op de DNA-pagina en bovenaan op ‘AI vragen’ drukken: ze komen hier terecht.",
   "askPage.pasted": "Gekopieerd. Plak het in {assistant}.",
   "askPage.openedCopied": "Geopend in {assistant}. Het pakket is ook gekopieerd: plak het als het berichtvak leeg is.",
-  "askPage.copyFailed": "Kopiëren is mislukt: het klembord is niet beschikbaar. Selecteer de tekst hierboven en kopieer die met de hand."
+  "askPage.copyFailed": "Kopiëren is mislukt: het klembord is niet beschikbaar. Selecteer de tekst hierboven en kopieer die met de hand.",
+  "common.back": "Terug"
 }

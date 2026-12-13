@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "你也可以在健康记录或 DNA 页面勾选记录，然后点顶部的“问 AI”：它们会出现在这里。",
   "askPage.pasted": "已复制。请粘贴到 {assistant} 中。",
   "askPage.openedCopied": "已在 {assistant} 中打开。数据包也已复制：如果消息框是空的，请粘贴。",
-  "askPage.copyFailed": "无法复制：剪贴板不可用。请选中上面的文本手动复制。"
+  "askPage.copyFailed": "无法复制：剪贴板不可用。请选中上面的文本手动复制。",
+  "common.back": "返回"
 }

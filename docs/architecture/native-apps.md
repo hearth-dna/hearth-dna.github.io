@@ -68,6 +68,9 @@ in People (genome files) and Health (documents); Charts open over the Health tab
   has a button that takes the readings drawn. The question and the pack live in `AskBasket`, in
   memory only. On Android only the open screen's ticks count, as on the web; on iOS every tab stays
   alive, so ticks on any of them count, and Ask reads the records again each time it appears.
+  Opened by the button, Ask has a Back button (and Android's system Back) to the tab it was pressed
+  on, which is left as it was: a person's report or the lookup is still open. Opened from the tab
+  bar it has none.
   Copy, share and each assistant act on one tap, with no dialog before or after: the result is said
   in the row (iOS) or a snackbar (Android), and each is logged in the sharing log and the chat
   history. Opening an assistant copies the pack too, since the assistant's own app may open and

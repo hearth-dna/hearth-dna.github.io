@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "Vous pouvez aussi cocher des éléments dans le journal de santé ou sur la page ADN, puis appuyer sur « Demander à l’IA » en haut : ils arrivent ici.",
   "askPage.pasted": "Copié. Collez-le dans {assistant}.",
   "askPage.openedCopied": "Ouvert dans {assistant}. Le pack est aussi copié : collez-le si la zone de message est vide.",
-  "askPage.copyFailed": "Copie impossible : le presse-papiers n’est pas disponible. Sélectionnez le texte ci-dessus et copiez-le à la main."
+  "askPage.copyFailed": "Copie impossible : le presse-papiers n’est pas disponible. Sélectionnez le texte ci-dessus et copiez-le à la main.",
+  "common.back": "Retour"
 }

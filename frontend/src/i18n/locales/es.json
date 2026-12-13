@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "También puede marcar registros en el registro de salud o en la página de ADN y pulsar «Preguntar a la IA» arriba: llegan aquí.",
   "askPage.pasted": "Copiado. Péguelo en {assistant}.",
   "askPage.openedCopied": "Abierto en {assistant}. El paquete también se ha copiado: péguelo si el cuadro de mensaje está vacío.",
-  "askPage.copyFailed": "No se pudo copiar: el portapapeles no está disponible. Seleccione el texto de arriba y cópielo a mano."
+  "askPage.copyFailed": "No se pudo copiar: el portapapeles no está disponible. Seleccione el texto de arriba y cópielo a mano.",
+  "common.back": "Atrás"
 }

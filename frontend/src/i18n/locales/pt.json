@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "Também pode assinalar registos no registo de saúde ou na página de ADN e premir «Perguntar à IA» no topo: eles chegam aqui.",
   "askPage.pasted": "Copiado. Cole no {assistant}.",
   "askPage.openedCopied": "Aberto no {assistant}. O pacote também foi copiado: cole-o se a caixa de mensagem estiver vazia.",
-  "askPage.copyFailed": "Não foi possível copiar: a área de transferência não está disponível. Selecione o texto acima e copie-o à mão."
+  "askPage.copyFailed": "Não foi possível copiar: a área de transferência não está disponível. Selecione o texto acima e copie-o à mão.",
+  "common.back": "Voltar"
 }

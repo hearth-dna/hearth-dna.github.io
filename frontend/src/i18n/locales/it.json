@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "Puoi anche spuntare gli elementi nel diario della salute o nella pagina DNA e premere «Chiedi all’IA» in alto: arrivano qui.",
   "askPage.pasted": "Copiato. Incollalo in {assistant}.",
   "askPage.openedCopied": "Aperto in {assistant}. Il pacchetto è stato anche copiato: incollalo se la casella del messaggio è vuota.",
-  "askPage.copyFailed": "Impossibile copiare: gli appunti non sono disponibili. Seleziona il testo qui sopra e copialo a mano."
+  "askPage.copyFailed": "Impossibile copiare: gli appunti non sono disponibili. Seleziona il testo qui sopra e copialo a mano.",
+  "common.back": "Indietro"
 }

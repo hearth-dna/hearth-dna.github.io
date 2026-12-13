@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "Anda juga dapat mencentang catatan di log kesehatan atau di halaman DNA lalu menekan «Tanya AI» di atas: catatan itu muncul di sini.",
   "askPage.pasted": "Disalin. Tempelkan ke {assistant}.",
   "askPage.openedCopied": "Dibuka di {assistant}. Paket juga disalin: tempelkan jika kotak pesan kosong.",
-  "askPage.copyFailed": "Tidak dapat menyalin: papan klip tidak tersedia. Pilih teks di atas dan salin secara manual."
+  "askPage.copyFailed": "Tidak dapat menyalin: papan klip tidak tersedia. Pilih teks di atas dan salin secara manual.",
+  "common.back": "Kembali"
 }

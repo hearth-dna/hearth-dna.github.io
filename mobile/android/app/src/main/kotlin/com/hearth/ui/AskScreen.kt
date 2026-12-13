@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,11 +90,11 @@ private val RSIDS = Regex("rs\\d+")
  * user includes go into the pack, previewed exactly as sent. The app sends nothing itself: every
  * copy, share or link (PackPreview) is confirmed and written to the sharing log. The question and
  * the included records live in the Ask basket, so records ticked on other screens arrive here and
- * both survive a visit to another tab.
+ * both survive a visit to another tab. [onBack] returns to the tab Ask AI was pressed on.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AskScreen(repo: Repo, kb: Kb, basket: AskBasket) {
+fun AskScreen(repo: Repo, kb: Kb, basket: AskBasket, onBack: (() -> Unit)?) {
     val t = LocalStrings.current
     val snackbar = remember { SnackbarHostState() }
 
@@ -161,6 +162,9 @@ fun AskScreen(repo: Repo, kb: Kb, basket: AskBasket) {
         topBar = {
             LargeTopAppBar(
                 title = { Text(t("askPage.title")) },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = t("common.back")) }
+                },
                 scrollBehavior = topBar,
                 colors = TopAppBarDefaults.largeTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,

@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "건강 기록이나 DNA 페이지에서 기록에 체크한 뒤 위쪽의 «AI에게 질문»을 눌러도 됩니다. 체크한 기록이 여기로 옵니다.",
   "askPage.pasted": "복사했습니다. {assistant}에 붙여 넣으세요.",
   "askPage.openedCopied": "{assistant}에서 열었습니다. 팩도 복사되었습니다. 메시지 칸이 비어 있으면 붙여 넣으세요.",
-  "askPage.copyFailed": "복사할 수 없습니다. 클립보드를 사용할 수 없습니다. 위의 텍스트를 선택해 직접 복사하세요."
+  "askPage.copyFailed": "복사할 수 없습니다. 클립보드를 사용할 수 없습니다. 위의 텍스트를 선택해 직접 복사하세요.",
+  "common.back": "뒤로"
 }

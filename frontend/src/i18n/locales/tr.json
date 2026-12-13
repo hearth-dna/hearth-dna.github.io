@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "Sağlık günlüğünde veya DNA sayfasında kayıtları işaretleyip üstteki «Yapay zekâya sor» düğmesine de basabilirsiniz: buraya gelirler.",
   "askPage.pasted": "Kopyalandı. {assistant} içine yapıştırın.",
   "askPage.openedCopied": "{assistant} içinde açıldı. Paket ayrıca kopyalandı: mesaj kutusu boşsa yapıştırın.",
-  "askPage.copyFailed": "Kopyalanamadı: pano kullanılamıyor. Yukarıdaki metni seçip elle kopyalayın."
+  "askPage.copyFailed": "Kopyalanamadı: pano kullanılamıyor. Yukarıdaki metni seçip elle kopyalayın.",
+  "common.back": "Geri"
 }

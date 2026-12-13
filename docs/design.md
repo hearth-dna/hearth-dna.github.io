@@ -213,7 +213,8 @@ to be the most-used tier.
    ticked on the page that is open (health-log entries, DNA markers) are counted on it, and
    opening Ask by any route takes them into the pack; Charts has a button that takes the readings
    drawn. The question and the pack are kept in memory between pages (`ask/basket.ts`), so the
-   user can go back for more records; they are gone on reload.
+   user can go back for more records; they are gone on reload. Ask opened this way has a Back
+   button to the page it was opened from.
    Tier 3: send after an explicit confirmation dialog.
 5. The user can paste the assistant's reply back into a note attached to the question; the app
    stores Q, context and A locally in `chat`.

@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "Sie können auch Einträge im Gesundheitstagebuch oder auf der DNA-Seite ankreuzen und oben auf „KI fragen“ drücken: Sie erscheinen dann hier.",
   "askPage.pasted": "Kopiert. Fügen Sie es in {assistant} ein.",
   "askPage.openedCopied": "In {assistant} geöffnet. Das Paket wurde auch kopiert: Fügen Sie es ein, falls das Nachrichtenfeld leer ist.",
-  "askPage.copyFailed": "Kopieren nicht möglich: Die Zwischenablage ist nicht verfügbar. Markieren Sie den Text oben und kopieren Sie ihn von Hand."
+  "askPage.copyFailed": "Kopieren nicht möglich: Die Zwischenablage ist nicht verfügbar. Markieren Sie den Text oben und kopieren Sie ihn von Hand.",
+  "common.back": "Zurück"
 }

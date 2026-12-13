@@ -7,5 +7,6 @@
   "common.retry": "Retry",
   "common.empty": "empty",
   "common.clear": "clear",
-  "common.language": "Language"
+  "common.language": "Language",
+  "common.back": "Back"
 }

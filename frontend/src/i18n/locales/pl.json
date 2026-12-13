@@ -1164,5 +1164,6 @@
   "askPage.fromPages": "Możesz też zaznaczyć wpisy w dzienniku zdrowia lub na stronie DNA i nacisnąć „Zapytaj AI” u góry: trafią tutaj.",
   "askPage.pasted": "Skopiowano. Wklej to do {assistant}.",
   "askPage.openedCopied": "Otwarto w {assistant}. Pakiet został też skopiowany: wklej go, jeśli pole wiadomości jest puste.",
-  "askPage.copyFailed": "Nie udało się skopiować: schowek jest niedostępny. Zaznacz tekst powyżej i skopiuj go ręcznie."
+  "askPage.copyFailed": "Nie udało się skopiować: schowek jest niedostępny. Zaznacz tekst powyżej i skopiuj go ręcznie.",
+  "common.back": "Wstecz"
 }
