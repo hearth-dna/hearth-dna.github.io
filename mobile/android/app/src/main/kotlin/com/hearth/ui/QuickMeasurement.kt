@@ -32,6 +32,7 @@ import com.hearth.health.findPreset
 import com.hearth.health.formatValue
 import com.hearth.health.localDate
 import com.hearth.health.presetOrder
+import com.hearth.health.scaleStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
