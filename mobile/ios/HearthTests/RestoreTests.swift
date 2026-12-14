@@ -170,6 +170,40 @@ final class RestoreTests: XCTestCase {
         XCTAssertEqual(try repo.db.query("SELECT COUNT(*) AS n FROM attachment").first?.int("n"), 0)
     }
 
+    func testSavesAnEditedEntryOverTheStoredOneKeepingWhatThePhoneDoesNotShow() throws {
+        let repo = try makeTestRepo()
+        _ = try Restore.run(Container.open(fixture("plain.hearth"), passphrase: nil), into: repo)
+        let added = try repo.addHealthEntry(HealthEntry(
+            id: "", personId: "p-sam", date: "2026-09-14", time: "08:05", kind: .lab, title: "LDL",
+            body: "", source: "", bodyPart: "", severity: nil, tags: [], value: 4.1,
+            value2: nil, unit: "mmol/L", createdAt: ""
+        ))
+        try repo.db.run("UPDATE health_log SET ref_high=3.0, flag='H', value_text='4,1', conditions='ldl' WHERE id=?", [.text(added.id)])
+        let row = { try XCTUnwrap(try repo.db.query("SELECT * FROM health_log WHERE id=?", [.text(added.id)]).first) }
+
+        // Another date and time alone leave the reading as the document printed it.
+        var moved = added
+        moved.date = "2026-09-13"
+        moved.time = "7:30"
+        moved.title = "LDL cholesterol"
+        moved.bodyPart = " Heart "
+        moved.tags = ["Lipids"]
+        try repo.updateHealthEntry(moved)
+        var r = try row()
+        XCTAssertEqual(["date", "time", "title", "body_part", "tags"].map { r.text($0) }, ["2026-09-13", "07:30", "LDL cholesterol", "heart", "lipids"])
+        XCTAssertEqual(["flag", "value_text", "conditions", "created_at"].map { r.text($0) }, ["H", "4,1", "ldl", added.createdAt])
+
+        // A corrected number drops the printed text and is flagged again from the range.
+        var corrected = try XCTUnwrap(try repo.healthLog().first { $0.id == added.id })
+        corrected.value = 2.5
+        try repo.updateHealthEntry(corrected)
+        r = try row()
+        XCTAssertEqual(["flag", "value_text", "conditions"].map { r.text($0) }, ["", "", "ldl"])
+        XCTAssertEqual(try repo.healthLog().first { $0.id == added.id }?.value, 2.5)
+        XCTAssertEqual(Teeth.details(#"{"bristol":4,"teeth":"16"}"#, teeth: [26, 16]), #"{"bristol":4,"teeth":"16 26"}"#)
+        XCTAssertEqual(Teeth.details(#"{"teeth":"16"}"#, teeth: []), "")
+    }
+
     func testGrantingConsentIsIdempotent() throws {
         let repo = try makeTestRepo()
         try repo.grantConsent(.importDocument, subject: "p")

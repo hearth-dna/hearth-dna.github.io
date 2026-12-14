@@ -506,6 +506,41 @@ final class Repo {
         return e
     }
 
+    /// Saves an edited entry over the stored one (repo.ts `updateHealthEntry`): its id, person, kind
+    /// and creation time stay, and so does what the phone does not show (a lab reading's range).
+    func updateHealthEntry(_ edited: HealthEntry) throws {
+        var e = edited
+        e.bodyPart = e.bodyPart.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if e.bodyPart.isEmpty { e.side = "" }
+        let value = e.value.map { SQLValue.real($0) } ?? .null
+        try db.transaction {
+            // A changed number is no longer the one the document printed: its text goes, and the
+            // flag is set again from the reference range (log.ts `withValue`).
+            try db.run(
+                """
+                UPDATE health_log SET value_text='', flag=CASE WHEN ? IS NULL THEN ''
+                  WHEN ref_low IS NOT NULL AND ? < ref_low THEN 'L'
+                  WHEN ref_high IS NOT NULL AND ? > ref_high THEN 'H' ELSE '' END
+                WHERE id=? AND value IS NOT ?
+                """,
+                [value, value, value, .text(e.id), value]
+            )
+            try db.run(
+                """
+                UPDATE health_log SET date=?,time=?,title=?,body=?,body_part=?,side=?,severity=?,tags=?,value=?,value2=?,unit=?,details=?
+                WHERE id=?
+                """,
+                [
+                    .text(e.date), .text(HealthLog.normTime(e.time)), .text(e.title), .text(e.body), .text(e.bodyPart),
+                    .text(e.side), e.severity.map { SQLValue.integer(Int64($0)) } ?? .null,
+                    .text(HealthLog.formatTags(HealthLog.parseTags(HealthLog.formatTags(e.tags)))),
+                    value, e.value2.map { SQLValue.real($0) } ?? .null,
+                    .text(e.unit.trimmingCharacters(in: .whitespacesAndNewlines)), .text(e.details), .text(e.id),
+                ]
+            )
+        }
+    }
+
     /// The entry and, through ON DELETE CASCADE, its attachment rows; then their files, when no
     /// other entry holds the same document.
     func deleteHealthEntry(id: String) throws {

@@ -51,6 +51,13 @@ fun teethOf(details: String): List<Int> =
 fun detailsWithTeeth(teeth: List<Int>): String =
     if (teeth.isEmpty()) "" else JSONObject().put("teeth", formatTeeth(teeth)).toString()
 
+/** [details] with its teeth replaced and whatever else it holds kept: the web's other detail fields. */
+fun detailsWithTeeth(details: String, teeth: List<Int>): String {
+    val o = runCatching { JSONObject(details) }.getOrDefault(JSONObject())
+    if (teeth.isEmpty()) o.remove("teeth") else o.put("teeth", formatTeeth(teeth))
+    return if (o.length() == 0) "" else o.toString()
+}
+
 /** "Teeth 16, 26 · Milk teeth 55", translated; "" when there are none. */
 fun teethText(teeth: List<Int>, t: Strings): String {
     val (milk, permanent) = teeth.partition(::isMilkTooth)

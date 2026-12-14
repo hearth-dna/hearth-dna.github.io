@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -285,6 +286,8 @@ fun EntrySheet(
     onOpen: (Attachment) -> Unit,
     onRemove: (Attachment) -> Unit,
     onDismiss: () -> Unit,
+    /** Opens the form on this entry, to change it. */
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     /** Opens Charts on this entry's metric for its person; null when it has nothing to draw. */
     onChart: (() -> Unit)? = null,
@@ -379,6 +382,11 @@ fun EntrySheet(
                 )
             }
             HorizontalDivider()
+            OutlinedButton(onClick = onEdit) {
+                Icon(Icons.Filled.Edit, contentDescription = null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(t("common.edit").cap())
+            }
             OutlinedButton(
                 onClick = { confirm = true },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),

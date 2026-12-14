@@ -309,6 +309,29 @@ class Repo(val sql: Sql, val blobs: Blobs) {
         return entry
     }
 
+    /**
+     * Saves an edited entry over the stored one (repo.ts `updateHealthEntry`): its id, person, kind
+     * and creation time stay, and so does what the phone does not show (a lab reading's range).
+     */
+    fun updateHealthEntry(e: HealthEntry) {
+        sql.transaction {
+            // A changed number is no longer the one the document printed: its text goes, and the
+            // flag is set again from the reference range (log.ts `withValue`).
+            sql.exec(
+                "UPDATE health_log SET value_text='', flag=CASE WHEN ? IS NULL THEN '' WHEN ref_low IS NOT NULL AND ? < ref_low THEN 'L' WHEN ref_high IS NOT NULL AND ? > ref_high THEN 'H' ELSE '' END WHERE id=? AND value IS NOT ?",
+                listOf(e.value, e.value, e.value, e.id, e.value),
+            )
+            sql.exec(
+                "UPDATE health_log SET date=?,time=?,title=?,body=?,body_part=?,side=?,severity=?,tags=?,value=?,value2=?,unit=?,details=? WHERE id=?",
+                listOf(
+                    e.date, normTime(e.time), e.title, e.body, e.bodyPart.trim().lowercase(), if (e.bodyPart.isBlank()) "" else e.side,
+                    e.severity, formatTags(parseTags(formatTags(e.tags))), e.value, e.value2, e.unit.trim(), e.details, e.id,
+                ),
+            )
+            touch()
+        }
+    }
+
     /** The attachment rows go with the entry (ON DELETE CASCADE); their files need collecting. */
     fun deleteHealthEntry(id: String) {
         sql.transaction {

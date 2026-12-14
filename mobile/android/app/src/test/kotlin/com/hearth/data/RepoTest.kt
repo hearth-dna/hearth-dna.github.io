@@ -28,6 +28,24 @@ class RepoTest {
         assertEquals("2", generation())
     }
 
+    @Test fun `saves an edited entry over the stored one, keeping what the phone does not show`() {
+        val e = repo.addHealthEntry(
+            NewHealthEntry("p", "2026-09-14", "08:05", HealthKind.LAB, "LDL", "", "", null, emptyList(), 4.1, null, "mmol/L"),
+        )
+        sql.exec("UPDATE health_log SET ref_high=3.0, flag='H', value_text='4,1', conditions='ldl' WHERE id=?", listOf(e.id))
+        // Another date and time alone leave the reading as the document printed it.
+        repo.updateHealthEntry(e.copy(date = "2026-09-13", time = "7:30", title = "LDL cholesterol", bodyPart = " Heart ", tags = listOf("Lipids")))
+        var row = sql.query("SELECT * FROM health_log").single()
+        assertEquals(listOf("2026-09-13", "07:30", "LDL cholesterol", "heart", "lipids"), listOf("date", "time", "title", "body_part", "tags").map { row[it] })
+        assertEquals(listOf("H", "4,1", "ldl", e.createdAt), listOf("flag", "value_text", "conditions", "created_at").map { row[it] })
+        // A corrected number drops the printed text and is flagged again from the range.
+        repo.updateHealthEntry(repo.listHealthLog().single().copy(value = 2.5))
+        row = sql.query("SELECT * FROM health_log").single()
+        assertEquals(listOf("", "", "ldl"), listOf("flag", "value_text", "conditions").map { row[it] })
+        assertEquals(2.5, repo.listHealthLog().single().value)
+        assertEquals("3", generation())
+    }
+
     @Test fun `normalises body part, unit and tags as the web does`() {
         val e = repo.addHealthEntry(
             NewHealthEntry("p", "2026-09-14", "", HealthKind.SYMPTOM, "Cough", "", " Lungs ", 3, listOf("Cold", "cold "), null, null, " mg "),
