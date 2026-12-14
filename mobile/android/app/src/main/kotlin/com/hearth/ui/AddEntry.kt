@@ -62,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,6 +79,7 @@ import com.hearth.health.BODY_PARTS
 import com.hearth.health.HealthPreset
 import com.hearth.health.localDate
 import com.hearth.health.parseTags
+import com.hearth.health.presetNamed
 import com.hearth.health.presetsFor
 import com.hearth.health.scaleStep
 import java.time.LocalTime
@@ -124,6 +126,8 @@ fun AddEntry(
     var kind by remember { mutableStateOf(draft?.kind) }
     var person by remember { mutableStateOf(personId) }
     var preset by remember { mutableStateOf<HealthPreset?>(null) }
+    var titleFocused by remember { mutableStateOf(false) }
+    val shown = { p: HealthPreset -> t("preset.${p.id}") }
     var title by remember { mutableStateOf(draft?.title ?: "") }
     var date by remember { mutableStateOf(draft?.date ?: localDate()) }
     val files = remember { mutableStateListOf(*initialFiles.toTypedArray()) }
@@ -160,7 +164,8 @@ fun AddEntry(
                     date = date,
                     time = time,
                     kind = k,
-                    title = title.trim(),
+                    // A preset's name in any language is saved as its title.
+                    title = presetNamed(presetsFor(k), title, shown)?.title ?: title.trim(),
                     body = body,
                     bodyPart = if (k.hasBodyPart()) bodyPart.trim() else "",
                     severity = if (k.hasSeverity() && severity > 0) severity else null,
@@ -247,8 +252,12 @@ fun AddEntry(
                     label = { Text(t("healthForm.title.${k.id}")) },
                     placeholder = { Text(t("healthForm.titlePlaceholder.${k.id}")) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { titleFocused = it.isFocused },
                 )
+                // The presets a typed title matches, until it names one or one is picked.
+                if (titleFocused && title.isNotBlank() && presetNamed(presets, title, shown) == null) {
+                    PresetSuggestions(presets, title, shown) { pick(it) }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     DateField(t("healthLog.date"), date, Modifier.weight(1f), clearable = false) { if (it.isNotEmpty()) date = it }
                     TimeField(t("healthForm.time"), time, Modifier.weight(1f)) { time = it }

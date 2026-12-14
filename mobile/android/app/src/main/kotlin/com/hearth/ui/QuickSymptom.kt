@@ -32,6 +32,7 @@ import com.hearth.data.HealthKind
 import com.hearth.data.NewHealthEntry
 import com.hearth.data.Person
 import com.hearth.data.Repo
+import com.hearth.health.HealthPreset
 import com.hearth.health.detailsWithTeeth
 import com.hearth.health.foundBy
 import com.hearth.health.localDate
@@ -45,6 +46,25 @@ import java.time.LocalTime
 
 /** The kinds the row saves: its lists, in this order, and what typed text can be. */
 private val QUICK_KINDS = listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.MEDICATION, HealthKind.PROCEDURE)
+
+/**
+ * The presets that match what is being typed, to tap (PresetSearch.tsx): one found by another
+ * name than the one shown says which beside it.
+ */
+@Composable
+fun PresetSuggestions(presets: List<HealthPreset>, typed: String, shown: (HealthPreset) -> String, onPick: (HealthPreset) -> Unit) {
+    Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+        for (p in searchPresets(presets, typed, shown)) {
+            Row(
+                Modifier.fillMaxWidth().clickable { onPick(p) }.padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(shown(p))
+                foundBy(p, typed, shown).takeIf { it.isNotEmpty() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+    }
+}
 
 /**
  * One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
@@ -76,7 +96,7 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
     var saved by remember { mutableStateOf<String?>(null) }
 
     // A typed name that is a known one, or one of its synonyms, is saved as that preset.
-    val shown = { p: com.hearth.health.HealthPreset -> t("preset.${p.id}") }
+    val shown = { p: HealthPreset -> t("preset.${p.id}") }
     val preset = presetNamed(order, typed, shown)
     val kind = preset?.kind ?: custom
     val finalTitle = preset?.title ?: typed.trim()
@@ -123,17 +143,7 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
         )
         // The list under the box, until a whole name is in it.
         if (focused && preset == null) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
-                for (p in searchPresets(order, typed, shown)) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { typed = shown(p); teeth = emptyList() }.padding(vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(shown(p))
-                        foundBy(p, typed, shown).takeIf { it.isNotEmpty() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                }
-            }
+            PresetSuggestions(order, typed, shown) { typed = shown(it); teeth = emptyList() }
         }
         if (typed.isNotBlank() && preset == null) {
             Picker(t("healthLog.kind"), custom.id, QUICK_KINDS.map { it.id to t("kind.${it.id}") }, modifier = Modifier.fillMaxWidth()) { id -> custom = QUICK_KINDS.first { it.id == id } }

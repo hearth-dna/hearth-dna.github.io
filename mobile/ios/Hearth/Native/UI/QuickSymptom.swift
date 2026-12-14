@@ -1,5 +1,36 @@
 import SwiftUI
 
+/// The presets that match what is being typed, to tap (PresetSearch.tsx): one found by another name
+/// than the one shown says which beside it.
+struct PresetSuggestions: View {
+    let presets: [HealthPreset]
+    let typed: String
+    let shown: (HealthPreset) -> String
+    let onPick: (HealthPreset) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(HealthPresets.search(presets, typed, shown)) { p in
+                    Button {
+                        onPick(p)
+                    } label: {
+                        HStack {
+                            Text(shown(p)).foregroundStyle(.primary)
+                            Text(HealthPresets.foundBy(p, typed, shown)).foregroundStyle(.secondary)
+                            Spacer()
+                        }
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxHeight: 220)
+    }
+}
+
 /// One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
 /// for a medicine they took (listed by ingredient; a typed brand counts as its ingredient), or for a
 /// treatment or checkup they had: teeth cleaning, an eye exam. Type to search the lists by any name
@@ -63,25 +94,7 @@ struct QuickSymptom: View {
                 .onChange(of: preset) { _, _ in teeth = [] }
             // The list under the box, until a whole name is in it.
             if searching, preset == nil {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(HealthPresets.search(order, typed, shown)) { p in
-                            Button {
-                                typed = shown(p)
-                            } label: {
-                                HStack {
-                                    Text(shown(p)).foregroundStyle(.primary)
-                                    Text(HealthPresets.foundBy(p, typed, shown)).foregroundStyle(.secondary)
-                                    Spacer()
-                                }
-                                .padding(.vertical, 8)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .frame(maxHeight: 220)
+                PresetSuggestions(presets: order, typed: typed, shown: shown) { typed = shown($0) }
             }
             if !typedName.isEmpty, preset == nil {
                 Picker(t("healthLog.kind"), selection: $custom) {

@@ -12,6 +12,8 @@ import {
   detailFieldsOf,
   entryTitle,
   findPreset,
+  type HealthPreset,
+  presetNamed,
   presetOf,
   presetsFor,
   scaleStep,
@@ -32,6 +34,7 @@ import { AttachmentPicker } from './AttachmentPicker'
 import { ConditionPicker } from './ConditionPicker'
 import { ConsentForm } from './ConsentForm'
 import { DetailFields } from './DetailFields'
+import { PresetSearch } from './PresetSearch'
 
 /** Kinds usually recorded as they happen; the others mostly come from paper with no time on it. */
 const TIMED: ReadonlySet<HealthKind> = new Set([
@@ -106,7 +109,8 @@ const formOf = (e: HealthEntry): ReturnType<typeof blank> => ({
  *
  * Adding: The user first picks what it is (symptom, measurement, lab result,
  * medication…); the form then shows only the fields that make sense for that type, with that
- * type's presets as one-click chips (for a recovery, the person's ongoing illnesses and symptoms). On the family page a person picker comes first. Saving for a
+ * type's presets as one-click chips and as suggestions under the title while it is typed ("parac"
+ * offers Paracetamol, "nuro" Ibuprofen; any other text is a custom entry) (for a recovery, the person's ongoing illnesses and symptoms). On the family page a person picker comes first. Saving for a
  * person the first time asks for the document consent (design §13.1).
  */
 export function HealthEntryForm({
@@ -183,30 +187,41 @@ export function HealthEntryForm({
   // A rating offers its ten steps; a saved one that is not a whole step keeps the number box.
   const scale = kind === 'measurement' && /^(|[1-9]|10)$/.test(form.value.trim()) ? preset?.scale : undefined
   const numeric = (s: string) => s.trim() !== '' && Number.isFinite(Number(s))
+  const presets = kind ? presetsFor(kind) : []
+  const shown = (p: HealthPreset) => t(`preset.${p.id}`)
+  // A preset's name in any language is saved as its title; a saved entry keeps the one it has.
+  const named = form.title === edit?.entry.title ? undefined : presetNamed(presets, form.title, shown)
   const valid =
     !!personId &&
     !!kind &&
     form.title.trim() !== '' &&
     (!fields.value || (numeric(form.value) && (!pair || numeric(form.value2))))
 
-  const applyPreset = (id: string) => {
-    const p = findPreset(id)
-    if (!p || form.preset === id) return setForm({ ...form, preset: '' })
-    setForm({
-      ...form,
-      preset: id,
-      kind: p.kind,
-      title: p.title,
-      bodyPart: defaultBodyPart(
-        p,
-        entries.filter((e) => e.personId === personId),
-      ),
-      tags: p.tags?.join(', ') ?? form.tags,
-      unit: p.unit ?? '',
-      value: '',
-      value2: '',
-      details: {},
-    })
+  // The form as a preset starts it: named in the UI language, saved under the preset's own title.
+  const started = (p: HealthPreset, title: string) => ({
+    ...form,
+    preset: p.id,
+    kind: p.kind,
+    title,
+    bodyPart: defaultBodyPart(
+      p,
+      entries.filter((e) => e.personId === personId),
+    ),
+    tags: p.tags?.join(', ') ?? form.tags,
+    unit: p.unit ?? '',
+    value: '',
+    value2: '',
+    details: {},
+  })
+
+  const applyPreset = (p: HealthPreset) =>
+    setForm(form.preset === p.id ? { ...form, preset: '' } : started(p, shown(p)))
+
+  // A title that comes to name a preset (picked from the list, or typed whole) starts the entry
+  // from it, like its chip; a saved entry only gets the new title.
+  const typeTitle = (title: string) => {
+    const p = edit ? undefined : presetNamed(presets, title, shown)
+    setForm(p && p.id !== form.preset ? started(p, title) : { ...form, title })
   }
 
   const save = async () => {
@@ -215,7 +230,7 @@ export function HealthEntryForm({
     const shown = {
       date: form.date,
       time: form.time,
-      title: form.title.trim(),
+      title: named?.title ?? form.title.trim(),
       body: form.body,
       tags: parseTags(form.tags),
       conditions: form.conditions,
@@ -308,7 +323,6 @@ export function HealthEntryForm({
       </div>
     )
 
-  const presets = presetsFor(kind)
   return (
     <div className="card inset">
       <div className="row">
@@ -332,7 +346,7 @@ export function HealthEntryForm({
               key={p.id}
               type="button"
               className={`tag${form.preset === p.id ? ' active' : ''}`}
-              onClick={() => applyPreset(p.id)}
+              onClick={() => applyPreset(p)}
             >
               {t(`preset.${p.id}`)}
             </button>
@@ -377,14 +391,18 @@ export function HealthEntryForm({
             </button>
           </span>
         </label>
-        <label className="field grow">
+        <div className="field grow">
           {t(`healthForm.title.${kind}`)}
-          <input
+          <PresetSearch
+            presets={presets}
+            name={shown}
             value={form.title}
+            onChange={typeTitle}
+            onEnter={save}
+            label={t(`healthForm.title.${kind}`)}
             placeholder={t(`healthForm.titlePlaceholder.${kind}`)}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
           />
-        </label>
+        </div>
       </div>
       {fields.value && (
         <div className="row mt-3">

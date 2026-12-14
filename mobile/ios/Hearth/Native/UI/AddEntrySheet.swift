@@ -20,6 +20,7 @@ struct AddEntrySheet: View {
     @State private var ticked: Set<String> = []
     @State private var kind: HealthKind?
     @State private var preset = ""
+    @FocusState private var titleFocused: Bool
     @State private var date = Date()
     @State private var hasTime = false
     @State private var time = Date()
@@ -246,6 +247,15 @@ struct AddEntrySheet: View {
         Section {
             TextField(t("healthForm.title.\(kind.rawValue)"), text: $title,
                       prompt: Text(t("healthForm.titlePlaceholder.\(kind.rawValue)")))
+                .focused($titleFocused)
+            // The presets a typed title matches, until it names one or one is picked.
+            if titleFocused, !title.trimmingCharacters(in: .whitespaces).isEmpty,
+               HealthPresets.named(presets, title, shown) == nil {
+                PresetSuggestions(presets: presets, typed: title, shown: shown) { p in
+                    preset = ""
+                    apply(p)
+                }
+            }
         } header: {
             Text(t("healthForm.title.\(kind.rawValue)"))
         }
@@ -352,6 +362,8 @@ struct AddEntrySheet: View {
         return t("healthLog.valueOf", ["label": t("preset.pair.\(pairName)")])
     }
 
+    private func shown(_ p: HealthPreset) -> String { t("preset.\(p.id)") }
+
     /// A preset fills kind, title, body part, tags and unit; tapping it again only deselects it.
     private func apply(_ p: HealthPreset) {
         if preset == p.id {
@@ -420,7 +432,9 @@ struct AddEntrySheet: View {
             date: HealthLog.localDate(date),
             time: hasTime ? hhmm : "",
             kind: kind,
-            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            // A preset's name in any language is saved as its title.
+            title: HealthPresets.named(HealthPresets.presets(for: kind), title, shown)?.title
+                ?? title.trimmingCharacters(in: .whitespacesAndNewlines),
             body: text,
             source: source,
             bodyPart: fields.bodyPart ? bodyPart.trimmingCharacters(in: .whitespacesAndNewlines) : "",
