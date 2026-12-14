@@ -112,6 +112,18 @@ val SortKey.defaultDir: SortDir
  * part) always sink to the bottom whatever the direction. `personName` resolves ids for PERSON,
  * `title` gives the name the TITLE column shows.
  */
+/**
+ * The selection after a range pick (log.ts `pickRange`; a long press on a tick): every shown entry
+ * from the last one ticked to this one takes the state this one gets. With no last one, or one no
+ * longer shown, only this one changes. [shown] is the ids in the order on screen.
+ */
+fun pickRange(shown: List<String>, picked: Set<String>, last: String?, id: String): Set<String> {
+    val from = if (last == null) -1 else shown.indexOf(last)
+    val to = shown.indexOf(id)
+    val range = if (from < 0 || to < 0) listOf(id) else shown.subList(minOf(from, to), maxOf(from, to) + 1)
+    return if (id in picked) picked - range.toSet() else picked + range
+}
+
 fun sortHealthLog(
     entries: List<HealthEntry>,
     key: SortKey,

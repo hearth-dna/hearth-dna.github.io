@@ -149,6 +149,17 @@ struct DayGroup: Identifiable, Equatable {
 }
 
 enum HealthLog {
+    /// The selection after a range pick (log.ts `pickRange`; a long press on a tick): every shown
+    /// entry from the last one ticked to this one takes the state this one gets. With no last one,
+    /// or one no longer shown, only this one changes. `shown` is the ids in the order on screen.
+    static func pickRange(_ shown: [String], _ picked: Set<String>, last: String?, _ id: String) -> Set<String> {
+        var range = [id]
+        if let last, let from = shown.firstIndex(of: last), let to = shown.firstIndex(of: id) {
+            range = Array(shown[min(from, to)...max(from, to)])
+        }
+        return picked.contains(id) ? picked.subtracting(range) : picked.union(range)
+    }
+
     /// 'Arthritis, flare ,,Flare' → ['arthritis', 'flare']: lower-case, trimmed, de-duplicated, in order.
     static func parseTags(_ text: String) -> [String] {
         var out: [String] = []

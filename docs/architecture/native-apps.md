@@ -57,6 +57,8 @@ in People (genome files) and Health (documents); Charts open over the Health tab
   sharing-log row with metadata only; the reply is a draft for the add form). A saved entry opens
   with **Edit**: the add form filled in, person and type fixed, for another date, time or any other
   field; what the phone does not show (a lab reading's range, the web's other details) is kept.
+  Entries are ticked for Ask AI; a long press on a tick is the web's shift-click (everything from
+  the last one ticked to that one follows it), and the selection row ticks all that are shown.
 - **Ask** (AskPage.tsx): the question classified on the phone, suggested records with reasons,
   search for more, the context pack previewed exactly as sent (character for character the web's),
   then **copy** it, hand it to the **system share sheet**, or **open it in an assistant** (`Assistants`,

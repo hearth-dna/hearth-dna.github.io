@@ -231,6 +231,9 @@ private val ALL_PRESETS = MEASUREMENT_PRESETS + SYMPTOM_PRESETS + ILLNESS_PRESET
 
 fun findPreset(id: String): HealthPreset? = ALL_PRESETS.firstOrNull { it.id == id }
 
+/** The ratings of how something was (sleep quality, mood): measurements with a 1–10 scale. */
+val RATING_PRESETS = MEASUREMENT_PRESETS.filter { it.scale != null }
+
 /** The lists a quick bar offers, by the kind of entry it saves. */
 private val QUICK = mapOf(
     HealthKind.MEASUREMENT to MEASUREMENT_PRESETS,
@@ -243,10 +246,11 @@ private val QUICK = mapOf(
 /**
  * Presets of these kinds ordered for a quick bar (presets.ts `presetOrder`): the ones this person
  * has recorded before first, most recently used first, then the rest in list order; [entries]
- * newest first. An entry counts under any name it was saved with: "Cough", "кашель".
+ * newest first. An entry counts under any name it was saved with: "Cough", "кашель". [ratings] adds
+ * the ratings after the kinds: how someone feels is asked for beside the symptoms.
  */
-fun presetOrder(kinds: List<HealthKind>, entries: List<com.hearth.data.HealthEntry>): List<HealthPreset> {
-    val list = kinds.flatMap { QUICK.getValue(it) }
+fun presetOrder(kinds: List<HealthKind>, entries: List<com.hearth.data.HealthEntry>, ratings: Boolean = false): List<HealthPreset> {
+    val list = kinds.flatMap { QUICK.getValue(it) } + if (ratings) RATING_PRESETS else emptyList()
     val used = LinkedHashSet<HealthPreset>()
     for (e in entries) presetOf(e.kind, e.title)?.takeIf { it in list }?.let { used.add(it) }
     return used.toList() + list.filter { it !in used }

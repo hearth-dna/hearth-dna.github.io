@@ -7,6 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,12 +114,21 @@ fun DayHeader(date: String, count: Int) {
     }
 }
 
-/** The tick that selects an entry, for Ask AI to take (HealthTable.tsx `checkbox`). */
+/**
+ * The tick that selects an entry, for Ask AI to take (HealthTable.tsx `checkbox`). A long press is
+ * the web's shift-click: everything from the last one ticked to this one follows it ([onRange]).
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PickBox(entry: HealthEntry, picked: Boolean, onPick: () -> Unit) {
+private fun PickBox(entry: HealthEntry, picked: Boolean, onPick: () -> Unit, onRange: () -> Unit) {
     val t = LocalStrings.current
     val label = t("healthTable.selectRow", "title" to entryTitle(entry) { t(it) }, "date" to entry.date)
-    Checkbox(checked = picked, onCheckedChange = { onPick() }, modifier = Modifier.semantics { contentDescription = label })
+    Box(
+        Modifier.size(48.dp).combinedClickable(role = Role.Checkbox, onClick = onPick, onLongClick = onRange).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Checkbox(checked = picked, onCheckedChange = null)
+    }
 }
 
 /**
@@ -135,6 +146,7 @@ fun EntryCard(
     onTag: (String) -> Unit,
     picked: Boolean,
     onPick: () -> Unit,
+    onRange: () -> Unit,
     onClick: () -> Unit,
 ) {
     val t = LocalStrings.current
@@ -147,7 +159,7 @@ fun EntryCard(
     ) {
         Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(4.dp).fillMaxHeight().background(kindColor(entry.kind)))
-            PickBox(entry, picked, onPick)
+            PickBox(entry, picked, onPick, onRange)
             Column(Modifier.padding(end = 16.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KindBadge(entry.kind)
@@ -221,6 +233,7 @@ fun LazyListScope.entryTable(
     horizontal: ScrollState,
     picked: Set<String>,
     onPick: (String) -> Unit,
+    onRange: (String) -> Unit,
     onSort: (SortKey) -> Unit,
     onOpen: (HealthEntry) -> Unit,
 ) {
@@ -246,7 +259,7 @@ fun LazyListScope.entryTable(
         val t = LocalStrings.current
         Column {
             Row(Modifier.clickable { onOpen(e) }.horizontalScroll(horizontal).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(PICK_WIDTH)) { PickBox(e, e.id in picked) { onPick(e.id) } }
+                Box(Modifier.width(PICK_WIDTH)) { PickBox(e, e.id in picked, { onPick(e.id) }, { onRange(e.id) }) }
                 for (k in keys) {
                     Box(Modifier.width(COLUMN_WIDTHS.getValue(k)).padding(horizontal = 8.dp, vertical = 10.dp)) {
                         when (k) {

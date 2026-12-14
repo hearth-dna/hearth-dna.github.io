@@ -38,6 +38,7 @@ import com.hearth.health.foundBy
 import com.hearth.health.localDate
 import com.hearth.health.presetNamed
 import com.hearth.health.presetOrder
+import com.hearth.health.scaleStep
 import com.hearth.health.searchPresets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,7 +70,8 @@ fun PresetSuggestions(presets: List<HealthPreset>, typed: String, shown: (Health
 /**
  * One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
  * for what they are down with (a cold, "feeling unwell"), for a medicine they took (listed by
- * ingredient; a typed brand counts as its ingredient), or for a treatment or checkup they had.
+ * ingredient; a typed brand counts as its ingredient), or for a treatment or checkup they had; a
+ * rating of how something was (sleep quality, mood) is found here too and saved as a measurement.
  * Type to search the lists by any name (the ones this person already records come first; a pick,
  * or a whole name typed, decides symptom, illness, medication or procedure; one found by another
  * name than the one shown says which beside it) or type
@@ -83,13 +85,14 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
     val scope = rememberCoroutineScope()
     var personId by remember(initialPerson) { mutableStateOf(initialPerson) }
     val order = remember(entries, personId) {
-        presetOrder(QUICK_KINDS, entries.filter { personId.isEmpty() || it.personId == personId })
+        presetOrder(QUICK_KINDS, entries.filter { personId.isEmpty() || it.personId == personId }, ratings = true)
     }
     var typed by remember { mutableStateOf("") }
     var focused by remember { mutableStateOf(false) }
     // What text that names no preset is saved as; a preset brings its own kind.
     var custom by remember { mutableStateOf(HealthKind.SYMPTOM) }
     var severity by remember { mutableStateOf("") }
+    var rate by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var teeth by remember { mutableStateOf(emptyList<Int>()) }
     var asking by remember { mutableStateOf(false) }
@@ -99,9 +102,11 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
     val shown = { p: HealthPreset -> t("preset.${p.id}") }
     val preset = presetNamed(order, typed, shown)
     val kind = preset?.kind ?: custom
+    // A rating (sleep quality, mood) is found here too and saved as the measurement it is.
+    val scale = preset?.scale
     val finalTitle = preset?.title ?: typed.trim()
     val shownName = preset?.let { t("preset.${it.id}") } ?: finalTitle
-    val valid = personId.isNotEmpty() && finalTitle.isNotEmpty()
+    val valid = personId.isNotEmpty() && finalTitle.isNotEmpty() && (scale == null || rate.isNotEmpty())
 
     fun save() = scope.launch {
         if (!valid) return@launch
@@ -113,14 +118,15 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
             repo.addHealthEntry(
                 NewHealthEntry(
                     personId, localDate(), LocalTime.now().let { "%02d:%02d".format(it.hour, it.minute) }, kind,
-                    finalTitle, note.trim(), preset?.bodyPart ?: "", severity.toIntOrNull()?.takeIf { kind == HealthKind.SYMPTOM }, preset?.tags ?: emptyList(), null, null, "",
+                    finalTitle, note.trim(), preset?.bodyPart ?: "", severity.toIntOrNull()?.takeIf { kind == HealthKind.SYMPTOM }, preset?.tags ?: emptyList(), rate.toDoubleOrNull()?.takeIf { scale != null }, null, if (scale != null) preset?.unit ?: "" else "",
                     details = if (preset?.teeth == true) detailsWithTeeth(teeth) else "",
                 ),
             )
         }
-        saved = shownName
+        saved = if (scale != null) "$shownName $rate${preset?.unit ?: ""}" else shownName
         typed = ""
         severity = ""
+        rate = ""
         note = ""
         teeth = emptyList()
         onSaved()
@@ -133,7 +139,10 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
         OutlinedTextField(
             typed,
             {
-                if (presetNamed(order, it, shown) != preset) teeth = emptyList()
+                if (presetNamed(order, it, shown) != preset) {
+                    teeth = emptyList()
+                    rate = ""
+                }
                 typed = it
             },
             label = { Text(t("quickSymptom.symptom")) },
@@ -143,13 +152,15 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
         )
         // The list under the box, until a whole name is in it.
         if (focused && preset == null) {
-            PresetSuggestions(order, typed, shown) { typed = shown(it); teeth = emptyList() }
+            PresetSuggestions(order, typed, shown) { typed = shown(it); teeth = emptyList(); rate = "" }
         }
         if (typed.isNotBlank() && preset == null) {
             Picker(t("healthLog.kind"), custom.id, QUICK_KINDS.map { it.id to t("kind.${it.id}") }, modifier = Modifier.fillMaxWidth()) { id -> custom = QUICK_KINDS.first { it.id == id } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (kind == HealthKind.SYMPTOM) {
+            if (scale != null) {
+                Picker(t("healthLog.value"), rate, listOf("" to "—") + (1..10).map { n -> n.toString() to scaleStep(scale, n, { t("healthLog.outOfTen", "n" to it) }, { t(it) }) }, modifier = Modifier.weight(1f)) { rate = it }
+            } else if (kind == HealthKind.SYMPTOM) {
                 Picker(t("healthLog.severity"), severity, listOf("" to "—") + (1..10).map { it.toString() to t("healthLog.outOfTen", "n" to it) }, modifier = Modifier.weight(1f)) { severity = it }
             } else {
                 Spacer(Modifier.weight(1f))

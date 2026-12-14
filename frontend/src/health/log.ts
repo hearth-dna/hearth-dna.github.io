@@ -285,3 +285,25 @@ export function groupByDate(entries: HealthEntry[]): { date: string; entries: He
   }
   return out
 }
+
+/**
+ * The selection after a range pick (a shift-click; a long press on a phone): every shown entry
+ * from the last one ticked to this one takes the state this one gets. With no last one, or one
+ * that is no longer shown, only this one changes. `shown` is the ids in the order on screen.
+ */
+export function pickRange(
+  shown: string[],
+  picked: ReadonlySet<string>,
+  last: string | null,
+  id: string,
+): Set<string> {
+  const from = last === null ? -1 : shown.indexOf(last)
+  const to = shown.indexOf(id)
+  const range = from < 0 || to < 0 ? [id] : shown.slice(Math.min(from, to), Math.max(from, to) + 1)
+  const out = new Set(picked)
+  for (const x of range) {
+    if (picked.has(id)) out.delete(x)
+    else out.add(x)
+  }
+  return out
+}

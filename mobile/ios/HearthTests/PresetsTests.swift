@@ -97,6 +97,24 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthPresets.entryTitle(entry(.measurement, "Качество сна"), translated), "T(preset.sleep-quality)")
     }
 
+    func testOffersTheRatingsInTheQuickSymptomRowAndPicksARangeOfEntries() {
+        let kinds: [HealthKind] = [.symptom, .illness, .medication, .procedure]
+        let bar = HealthPresets.presetOrder(kinds, [], ratings: true)
+        XCTAssertEqual(Array(bar.suffix(HealthPresets.ratings.count)), HealthPresets.ratings)
+        XCTAssertEqual(bar.count, HealthPresets.presetOrder(kinds, []).count + HealthPresets.ratings.count)
+        for p in HealthPresets.ratings {
+            for n in [p.title] + p.synonyms { XCTAssertEqual(HealthPresets.named(bar, n) { $0.title }?.id, p.id, n) }
+        }
+
+        let shown = ["a", "b", "c", "d", "e"]
+        XCTAssertEqual(HealthLog.pickRange(shown, [], last: nil, "c"), ["c"])
+        XCTAssertEqual(HealthLog.pickRange(shown, ["c", "e"], last: nil, "c"), ["e"])
+        XCTAssertEqual(HealthLog.pickRange(shown, ["z"], last: "z", "b"), ["b", "z"])
+        XCTAssertEqual(HealthLog.pickRange(shown, ["b"], last: "b", "d"), ["b", "c", "d"])
+        XCTAssertEqual(HealthLog.pickRange(shown, ["d"], last: "d", "a"), ["a", "b", "c", "d"])
+        XCTAssertEqual(HealthLog.pickRange(shown, Set(shown), last: "b", "d"), ["a", "e"])
+    }
+
     func testOrdersTheQuickSymptomListByWhatWasRecordedUnderAnyNameEventsLeftOut() {
         let kinds: [HealthKind] = [.symptom, .procedure]
         let all = (HealthPresets.symptoms + HealthPresets.procedures).map(\.id)

@@ -8,6 +8,7 @@ import {
   presetNamed,
   presetOf,
   presetOrder,
+  RATING_PRESETS,
   sameIllness,
   scaleStep,
   searchPresets,
@@ -130,5 +131,14 @@ describe('ratings', () => {
       '10/10 · T(scale.good)',
     ])
     expect(presetNamed(measurements, 'качество сна', shown)?.id).toBe('sleep-quality')
+  })
+
+  it('are offered in the quick symptom bar too, after its own lists, under names nothing else has', () => {
+    const kinds = ['symptom', 'illness', 'medication', 'procedure'] as const
+    const bar = presetOrder([...kinds], [], true)
+    expect(bar.slice(-RATING_PRESETS.length)).toEqual(RATING_PRESETS)
+    expect(bar.length).toBe(presetOrder([...kinds], []).length + RATING_PRESETS.length)
+    for (const p of RATING_PRESETS)
+      for (const n of [p.title, ...(p.synonyms ?? [])]) expect(presetNamed(bar, n, shown)?.id, n).toBe(p.id)
   })
 })

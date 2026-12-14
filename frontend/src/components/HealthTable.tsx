@@ -1,4 +1,4 @@
-import { Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useMemo, useState } from 'react'
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useApp } from '../app/context'
 import { basket } from '../ask/basket'
 import { healthKey } from '../ask/recommend'
@@ -19,6 +19,7 @@ import {
   isFiltering,
   NO_FILTER,
   panelFilterCount,
+  pickRange,
   type SortDir,
   sortHealthLog,
   when,
@@ -185,13 +186,20 @@ export function HealthTable({
       return kept.length === p.size ? p : new Set(kept)
     })
   }, [entries])
-  const pick = (id: string) =>
-    setPicked((p) => {
-      const n = new Set(p)
-      if (n.has(id)) n.delete(id)
-      else n.add(id)
-      return n
-    })
+  // The last entry ticked or unticked: where a shift-click's range starts.
+  const lastPicked = useRef<string | null>(null)
+  const pick = (id: string, range: boolean) => {
+    const last = range ? lastPicked.current : null
+    lastPicked.current = id
+    setPicked((p) =>
+      pickRange(
+        shown.map((e) => e.id),
+        p,
+        last,
+        id,
+      ),
+    )
+  }
   const allShown = shown.length > 0 && shown.every((e) => picked.has(e.id))
   const someShown = shown.some((e) => picked.has(e.id))
   const pickShown = () =>
@@ -239,7 +247,8 @@ export function HealthTable({
       checked={picked.has(e.id)}
       aria-label={t('healthTable.selectRow', { title: title(e), date: e.date })}
       onClick={(ev) => ev.stopPropagation()}
-      onChange={() => pick(e.id)}
+      // With Shift held, everything from the last one ticked to this one follows it.
+      onChange={(ev) => pick(e.id, (ev.nativeEvent as MouseEvent).shiftKey === true)}
     />
   )
   const toggle = (id: string) => setOpen(open === id ? null : id)

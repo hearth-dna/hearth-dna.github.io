@@ -552,15 +552,20 @@ const QUICK: Record<'measurement' | 'symptom' | 'illness' | 'medication' | 'proc
   procedure: PROCEDURE_PRESETS,
 }
 
+/** The ratings of how something was (sleep quality, mood): measurements with a 1–10 `scale`. */
+export const RATING_PRESETS: HealthPreset[] = MEASUREMENT_PRESETS.filter((p) => p.scale)
+
 /**
  * Presets of these kinds ordered for a quick bar: the ones this person has recorded before come
  * first, most recently used first, then the rest in list order. `entries` must be newest first.
+ * `ratings` adds the ratings after the kinds: how someone feels is asked for beside the symptoms.
  */
 export function presetOrder(
   kinds: (keyof typeof QUICK)[],
   entries: { kind: string; title: string }[],
+  ratings = false,
 ): HealthPreset[] {
-  const list = kinds.flatMap((k) => QUICK[k])
+  const list = [...kinds.flatMap((k) => QUICK[k]), ...(ratings ? RATING_PRESETS : [])]
   const used: HealthPreset[] = []
   for (const e of entries) {
     const p = presetOf(e)

@@ -219,6 +219,11 @@ enum HealthPresets {
 
     static let all = measurements + symptoms + illnesses + procedures + medications + events
 
+    /// The ratings of how something was (sleep quality, mood): measurements with a 1–10 scale. A
+    /// quick bar asked for `ratings` lists them after its kinds: how someone feels is asked for
+    /// beside the symptoms.
+    static let ratings = measurements.filter { $0.scale != nil }
+
     /// The lists a quick bar offers, by the kind of entry it saves.
     private static let quick: [HealthKind: [HealthPreset]] = [
         .measurement: measurements, .symptom: symptoms, .illness: illnesses, .medication: medications,
@@ -228,8 +233,8 @@ enum HealthPresets {
     /// Presets of these kinds ordered for a quick bar (presets.ts `presetOrder`): the ones this
     /// person has recorded before first, most recently used first, then the rest in list order;
     /// `entries` newest first. An entry counts under any name it was saved with: "Cough", "кашель".
-    static func presetOrder(_ kinds: [HealthKind], _ entries: [HealthEntry]) -> [HealthPreset] {
-        let list = kinds.flatMap { quick[$0] ?? [] }
+    static func presetOrder(_ kinds: [HealthKind], _ entries: [HealthEntry], ratings: Bool = false) -> [HealthPreset] {
+        let list = kinds.flatMap { quick[$0] ?? [] } + (ratings ? HealthPresets.ratings : [])
         var used: [HealthPreset] = []
         for e in entries {
             if let p = presetOf(kind: e.kind, title: e.title), list.contains(p), !used.contains(p) { used.append(p) }
