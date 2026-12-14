@@ -6,12 +6,17 @@ import SwiftUI
 ///
 /// A document the model read arrives as a draft to review, with `source` naming the model and the
 /// files; picked files (or the pages the reader kept) are attached once the entry is saved.
+///
+/// With `edit` it changes a saved entry instead: the same fields, filled in, with the person and
+/// the type fixed, and files picked here added to the ones it has.
 struct AddEntrySheet: View {
     @ObservedObject var store: HealthStore
     /// The model and files a draft came from; "" for an entry typed here.
     private let source: String
     /// Called after saving with one message per file that could not be kept.
     private let onSaved: ([String]) -> Void
+    /// The saved entry to change; nil when adding.
+    private let edit: HealthEntry?
     @Environment(\.dismiss) private var dismiss
 
     @State private var personId: String
@@ -39,12 +44,32 @@ struct AddEntrySheet: View {
 
     init(
         store: HealthStore, personId: String, draft: HealthDraft? = nil, source: String = "",
-        initialFiles: [PickedFile] = [], onSaved: @escaping ([String]) -> Void = { _ in }
+        initialFiles: [PickedFile] = [], edit: HealthEntry? = nil, onSaved: @escaping ([String]) -> Void = { _ in }
     ) {
         _store = ObservedObject(wrappedValue: store)
-        _personId = State(initialValue: personId)
+        _personId = State(initialValue: edit?.personId ?? personId)
         self.source = source
         self.onSaved = onSaved
+        self.edit = edit
+        if let edit {
+            _kind = State(initialValue: edit.kind)
+            _preset = State(initialValue: HealthPresets.presetOf(kind: edit.kind, title: edit.title)?.id ?? "")
+            _title = State(initialValue: edit.title)
+            _text = State(initialValue: edit.body)
+            _date = State(initialValue: HealthLog.parseDate(edit.date) ?? Date())
+            let clock = edit.time.split(separator: ":").compactMap { Int($0) }
+            if clock.count == 2 {
+                _hasTime = State(initialValue: true)
+                _time = State(initialValue: Calendar.current.date(bySettingHour: clock[0], minute: clock[1], second: 0, of: Date()) ?? Date())
+            }
+            _value = State(initialValue: edit.value.map(HealthLog.jsNumber) ?? "")
+            _value2 = State(initialValue: edit.value2.map(HealthLog.jsNumber) ?? "")
+            _unit = State(initialValue: edit.unit)
+            _bodyPart = State(initialValue: edit.bodyPart)
+            _teeth = State(initialValue: Teeth.of(edit.details))
+            _severity = State(initialValue: edit.severity)
+            _tags = State(initialValue: edit.tags.joined(separator: ", "))
+        }
         _files = State(initialValue: initialFiles)
         if let draft {
             _kind = State(initialValue: draft.kind)
@@ -76,7 +101,7 @@ struct AddEntrySheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if store.persons.count > 1 {
+                if store.persons.count > 1, edit == nil {
                     Section {
                         Picker(t("healthPage.colPerson"), selection: $personId) {
                             Text(t("healthForm.pickPerson")).tag("")
@@ -128,7 +153,7 @@ struct AddEntrySheet: View {
 
     private var navigationTitle: String {
         guard let kind else { return t("healthForm.whatToAdd") }
-        return t("healthForm.newEntry", ["kind": t("kind.\(kind.rawValue)")])
+        return t(edit == nil ? "healthForm.newEntry" : "healthForm.editEntry", ["kind": t("kind.\(kind.rawValue)")])
     }
 
     private var failureShown: Binding<Bool> {
@@ -217,9 +242,10 @@ struct AddEntrySheet: View {
 
     @ViewBuilder
     private func entrySections(_ kind: HealthKind) -> some View {
-        let fields = AddEntrySheet.fields(kind)
+        let fields = shownFields(kind)
         let presets = HealthPresets.presets(for: kind)
-        Section {
+        if edit == nil {
+          Section {
             if !presets.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -230,6 +256,7 @@ struct AddEntrySheet: View {
                 }
             }
             Button(t("healthForm.changeType")) { changeType() }
+          }
         }
         Section {
             DatePicker(t("healthLog.date"), selection: $date, displayedComponents: .date)
@@ -249,7 +276,7 @@ struct AddEntrySheet: View {
                       prompt: Text(t("healthForm.titlePlaceholder.\(kind.rawValue)")))
                 .focused($titleFocused)
             // The presets a typed title matches, until it names one or one is picked.
-            if titleFocused, !title.trimmingCharacters(in: .whitespaces).isEmpty,
+            if edit == nil, titleFocused, !title.trimmingCharacters(in: .whitespaces).isEmpty,
                HealthPresets.named(presets, title, shown) == nil {
                 PresetSuggestions(presets: presets, typed: title, shown: shown) { p in
                     preset = ""
@@ -411,11 +438,18 @@ struct AddEntrySheet: View {
         kind == .measurement ? HealthPresets.find(preset)?.pair : nil
     }
 
+    /// The optional fields shown; a saved reading keeps its number editable whatever its type.
+    private func shownFields(_ kind: HealthKind) -> Fields {
+        var fields = AddEntrySheet.fields(kind)
+        if edit?.value != nil { fields.value = true }
+        return fields
+    }
+
     private var valid: Bool {
         guard !personId.isEmpty, let kind,
               !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return false }
-        if AddEntrySheet.fields(kind).value {
+        if shownFields(kind).value {
             return AddEntrySheet.number(value) != nil && (pair == nil || AddEntrySheet.number(value2) != nil)
         }
         return true
@@ -423,18 +457,44 @@ struct AddEntrySheet: View {
 
     private func save() {
         guard valid, let kind else { return }
-        let fields = AddEntrySheet.fields(kind)
+        let fields = shownFields(kind)
         let clock = Calendar.current.dateComponents([.hour, .minute], from: time)
         let hhmm = String(format: "%02ld:%02ld", clock.hour ?? 0, clock.minute ?? 0)
+        // A preset's name in any language is saved as its title; a saved entry keeps the one it has.
+        let named = title == edit?.title ? title
+            : HealthPresets.named(HealthPresets.presets(for: kind), title, shown)?.title
+                ?? title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if var e = edit {
+            e.date = HealthLog.localDate(date)
+            e.time = hasTime ? hhmm : ""
+            e.title = named
+            e.body = text
+            if fields.bodyPart { e.bodyPart = bodyPart.trimmingCharacters(in: .whitespacesAndNewlines) }
+            if fields.severity { e.severity = severity }
+            e.tags = HealthLog.parseTags(tags)
+            if fields.value {
+                e.value = AddEntrySheet.number(value)
+                e.value2 = pair != nil ? AddEntrySheet.number(value2) : nil
+                e.unit = unit.trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            if HealthPresets.find(preset)?.teeth == true { e.details = Teeth.details(e.details, teeth: teeth) }
+            do {
+                let saved = try store.update(e)
+                let failures = store.attach(files, to: saved)
+                dismiss()
+                onSaved(failures)
+            } catch {
+                failure = t("native.error", ["error": error.localizedDescription])
+            }
+            return
+        }
         let entry = HealthEntry(
             id: "",
             personId: personId,
             date: HealthLog.localDate(date),
             time: hasTime ? hhmm : "",
             kind: kind,
-            // A preset's name in any language is saved as its title.
-            title: HealthPresets.named(HealthPresets.presets(for: kind), title, shown)?.title
-                ?? title.trimmingCharacters(in: .whitespacesAndNewlines),
+            title: named,
             body: text,
             source: source,
             bodyPart: fields.bodyPart ? bodyPart.trimmingCharacters(in: .whitespacesAndNewlines) : "",

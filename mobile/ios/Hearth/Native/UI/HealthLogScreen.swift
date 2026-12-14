@@ -23,6 +23,8 @@ struct HealthLogScreen: View {
     @State private var showingFilters = false
     @State private var adding = false
     @State private var opened: HealthEntry?
+    @State private var editing: HealthEntry?
+    @State private var pendingEdit: HealthEntry?
     @State private var reading = false
     @State private var charting = false
     /// A draft from the document reader, waiting for its sheet to close before the form opens.
@@ -90,7 +92,14 @@ struct HealthLogScreen: View {
             .sheet(isPresented: $charting) {
                 ChartsScreen(kb: Kb.bundled, persons: store.persons, entries: store.entries, focus: ChartsFocus(), onAsk: askCharts)
             }
-            .sheet(item: $opened) { entry in
+            .sheet(item: $editing) { entry in
+                AddEntrySheet(store: store, personId: entry.personId, edit: entry, onSaved: reportFailures)
+            }
+            // The form opens once the entry's own sheet has gone: one sheet at a time.
+            .sheet(item: $opened, onDismiss: {
+                editing = pendingEdit
+                pendingEdit = nil
+            }) { entry in
                 EntryDetailSheet(
                     entry: entry,
                     personName: store.personName(entry.personId),
@@ -104,7 +113,11 @@ struct HealthLogScreen: View {
                             notice = t("native.error", ["error": error.localizedDescription])
                         }
                     },
-                    charts: charts(for: entry)
+                    charts: charts(for: entry),
+                    onEdit: {
+                        pendingEdit = entry
+                        opened = nil
+                    }
                 ) {
                     opened = nil
                     do {

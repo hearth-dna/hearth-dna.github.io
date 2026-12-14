@@ -70,11 +70,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.hearth.data.ConsentKind
+import com.hearth.data.HealthEntry
 import com.hearth.data.HealthKind
 import com.hearth.data.NewHealthEntry
 import com.hearth.data.Person
 import com.hearth.data.Repo
 import com.hearth.health.detailsWithTeeth
+import com.hearth.health.jsNumber
+import com.hearth.health.presetOf
+import com.hearth.health.teethOf
 import com.hearth.health.BODY_PARTS
 import com.hearth.health.HealthPreset
 import com.hearth.health.localDate
@@ -102,7 +106,8 @@ private fun numeric(s: String) = s.trim().replace(',', '.').toDoubleOrNull()?.ta
 /**
  * Adding an entry, as the web's HealthEntryForm: first what it is, then only the fields that make
  * sense for that kind, with its presets as one-tap starting points. A person's first entry asks
- * for the document consent (design §13.1) before anything is written.
+ * for the document consent (design §13.1) before anything is written. With [edit] it changes a saved
+ * entry instead: the same fields, filled in, with the person and the kind fixed.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -119,36 +124,41 @@ fun AddEntry(
     initialFiles: List<Picked> = emptyList(),
     /** Called with a message per file that could not be kept (the entry itself is saved). */
     onSaved: (List<String>) -> Unit,
+    /** The saved entry to change; files picked here are added to the [attached] it has. */
+    edit: HealthEntry? = null,
+    attached: Int = 0,
 ) {
     val t = LocalStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var kind by remember { mutableStateOf(draft?.kind) }
-    var person by remember { mutableStateOf(personId) }
-    var preset by remember { mutableStateOf<HealthPreset?>(null) }
+    var kind by remember { mutableStateOf(edit?.kind ?: draft?.kind) }
+    var person by remember { mutableStateOf(edit?.personId ?: personId) }
+    var preset by remember { mutableStateOf(edit?.let { presetOf(it.kind, it.title) }) }
     var titleFocused by remember { mutableStateOf(false) }
     val shown = { p: HealthPreset -> t("preset.${p.id}") }
-    var title by remember { mutableStateOf(draft?.title ?: "") }
-    var date by remember { mutableStateOf(draft?.date ?: localDate()) }
+    var title by remember { mutableStateOf(edit?.title ?: draft?.title ?: "") }
+    var date by remember { mutableStateOf(edit?.date ?: draft?.date ?: localDate()) }
     val files = remember { mutableStateListOf(*initialFiles.toTypedArray()) }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         scope.launch { files.addAll(withContext(Dispatchers.IO) { uris.map { context.readPicked(it) } }) }
     }
-    var time by remember { mutableStateOf("") }
-    var value by remember { mutableStateOf("") }
-    var value2 by remember { mutableStateOf("") }
-    var unit by remember { mutableStateOf("") }
-    var bodyPart by remember { mutableStateOf("") }
-    var severity by remember { mutableStateOf(0) }
-    var tags by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf(draft?.body ?: "") }
-    var teeth by remember { mutableStateOf(emptyList<Int>()) }
+    var time by remember { mutableStateOf(edit?.time ?: "") }
+    var value by remember { mutableStateOf(edit?.value?.let(::jsNumber) ?: "") }
+    var value2 by remember { mutableStateOf(edit?.value2?.let(::jsNumber) ?: "") }
+    var unit by remember { mutableStateOf(edit?.unit ?: "") }
+    var bodyPart by remember { mutableStateOf(edit?.bodyPart ?: "") }
+    var severity by remember { mutableStateOf(edit?.severity ?: 0) }
+    var tags by remember { mutableStateOf(edit?.tags?.joinToString(", ") ?: "") }
+    var body by remember { mutableStateOf(edit?.body ?: draft?.body ?: "") }
+    var teeth by remember { mutableStateOf(edit?.let { teethOf(it.details) } ?: emptyList()) }
     var asking by remember { mutableStateOf(false) }
 
     val k = kind
     val pair = if (k == HealthKind.MEASUREMENT) preset?.pair else null
+    // A saved reading keeps its number editable whatever its kind: a lab value read wrong off paper.
+    val hasValue = k != null && (k.hasValue() || edit?.value != null)
     val valid = person.isNotEmpty() && k != null && title.isNotBlank() &&
-        (!k.hasValue() || (numeric(value) != null && (pair == null || numeric(value2) != null)))
+        (!hasValue || (numeric(value) != null && (pair == null || numeric(value2) != null)))
 
     fun save() = scope.launch {
         if (k == null || !valid) return@launch
@@ -158,21 +168,36 @@ fun AddEntry(
             return@launch
         }
         val failures = withContext(Dispatchers.IO) {
-            val entry = repo.addHealthEntry(
+            // A preset's name in any language is saved as its title; a saved entry keeps the one it has.
+            val named = if (title == edit?.title) title else presetNamed(presetsFor(k), title, shown)?.title ?: title.trim()
+            val entry = if (edit != null) {
+                edit.copy(
+                    date = date,
+                    time = time,
+                    title = named,
+                    body = body,
+                    bodyPart = if (k.hasBodyPart()) bodyPart.trim() else edit.bodyPart,
+                    severity = if (k.hasSeverity()) severity.takeIf { it > 0 } else edit.severity,
+                    tags = parseTags(tags),
+                    value = if (hasValue) numeric(value) else edit.value,
+                    value2 = if (!hasValue) edit.value2 else if (pair != null) numeric(value2) else null,
+                    unit = if (hasValue) unit.trim() else edit.unit,
+                    details = if (preset?.teeth == true) detailsWithTeeth(edit.details, teeth) else edit.details,
+                ).also(repo::updateHealthEntry)
+            } else repo.addHealthEntry(
                 NewHealthEntry(
                     personId = person,
                     date = date,
                     time = time,
                     kind = k,
-                    // A preset's name in any language is saved as its title.
-                    title = presetNamed(presetsFor(k), title, shown)?.title ?: title.trim(),
+                    title = named,
                     body = body,
                     bodyPart = if (k.hasBodyPart()) bodyPart.trim() else "",
                     severity = if (k.hasSeverity() && severity > 0) severity else null,
                     tags = parseTags(tags),
-                    value = if (k.hasValue()) numeric(value) else null,
+                    value = if (hasValue) numeric(value) else null,
                     value2 = if (pair != null) numeric(value2) else null,
-                    unit = if (k.hasValue()) unit.trim() else "",
+                    unit = if (hasValue) unit.trim() else "",
                     source = source,
                     details = if (preset?.teeth == true) detailsWithTeeth(teeth) else "",
                 ),
@@ -180,7 +205,7 @@ fun AddEntry(
             // The entry is saved first; a file that cannot be kept is reported, not lost silently.
             files.mapIndexedNotNull { i, f ->
                 try {
-                    addAttachment(repo, entry.id, person, f.bytes, f.name, i)
+                    addAttachment(repo, entry.id, person, f.bytes, f.name, attached + i)
                     null
                 } catch (e: AttachmentException) {
                     when (e.reason) {
@@ -214,7 +239,7 @@ fun AddEntry(
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(if (k == null) t("healthForm.whatToAdd") else t("healthForm.newEntry", "kind" to t("kind.${k.id}"))) },
+                    title = { Text(if (k == null) t("healthForm.whatToAdd") else t(if (edit != null) "healthForm.editEntry" else "healthForm.newEntry", "kind" to t("kind.${k.id}"))) },
                     navigationIcon = { IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = t("common.cancel")) } },
                     actions = { if (k != null) TextButton(onClick = { save() }, enabled = valid) { Text(t("common.save")) } },
                 )
@@ -231,7 +256,7 @@ fun AddEntry(
                 Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (persons.size > 1) {
+                if (persons.size > 1 && edit == null) {
                     Picker(
                         label = t("healthPage.colPerson"),
                         value = person,
@@ -239,7 +264,7 @@ fun AddEntry(
                     ) { person = it }
                 }
                 val presets = presetsFor(k)
-                if (presets.isNotEmpty()) {
+                if (edit == null && presets.isNotEmpty()) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 0.dp)) {
                         items(presets, key = { it.id }) { p ->
                             FilterChip(selected = preset == p, onClick = { pick(if (preset == p) null else p) }, label = { Text(t("preset.${p.id}")) })
@@ -248,14 +273,14 @@ fun AddEntry(
                 }
                 OutlinedTextField(
                     value = title,
-                    onValueChange = { title = it; if (preset?.title != it) preset = null },
+                    onValueChange = { title = it; if (edit == null && preset?.title != it) preset = null },
                     label = { Text(t("healthForm.title.${k.id}")) },
                     placeholder = { Text(t("healthForm.titlePlaceholder.${k.id}")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().onFocusChanged { titleFocused = it.isFocused },
                 )
                 // The presets a typed title matches, until it names one or one is picked.
-                if (titleFocused && title.isNotBlank() && presetNamed(presets, title, shown) == null) {
+                if (edit == null && titleFocused && title.isNotBlank() && presetNamed(presets, title, shown) == null) {
                     PresetSuggestions(presets, title, shown) { pick(it) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -263,7 +288,7 @@ fun AddEntry(
                     TimeField(t("healthForm.time"), time, Modifier.weight(1f)) { time = it }
                     TextButton(onClick = { date = localDate(); time = nowTime() }) { Text(t("healthForm.now")) }
                 }
-                if (k.hasValue()) {
+                if (hasValue) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val scale = if (k == HealthKind.MEASUREMENT) preset?.scale else null
                         if (scale != null) {
@@ -345,7 +370,7 @@ fun AddEntry(
                 if (source.isNotEmpty()) {
                     Text(t("healthLog.transcribedBy", "model" to source.substringBefore(':')), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton(onClick = { kind = null; preset = null }) { Text(t("healthForm.changeType").cap()) }
+                if (edit == null) TextButton(onClick = { kind = null; preset = null }) { Text(t("healthForm.changeType").cap()) }
                 Spacer(Modifier.size(24.dp))
             }
         }

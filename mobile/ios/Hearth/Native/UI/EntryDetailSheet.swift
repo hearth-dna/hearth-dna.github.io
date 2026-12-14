@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Everything about one entry: each field, the full text, the attached documents (opened in the
 /// app, removable behind a confirmation, marked when only their metadata is on this phone), who
-/// transcribed it, and Delete behind a confirmation.
+/// transcribed it, Edit (the add form, filled in) and Delete behind a confirmation.
 struct EntryDetailSheet: View {
     let entry: HealthEntry
     let personName: String
@@ -14,6 +14,8 @@ struct EntryDetailSheet: View {
     let onRemoveAttachment: (Attachment) -> Void
     /// Charts on this entry's metric for its person; nil when it has nothing to draw.
     var charts: ChartsScreen?
+    /// Opens the form on this entry, to change it.
+    let onEdit: () -> Void
     let onDelete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -88,6 +90,7 @@ struct EntryDetailSheet: View {
                     }
                 }
                 Section {
+                    Button(capitalisedFirst(t("common.edit")), action: onEdit)
                     Button(t("common.delete"), role: .destructive) { confirmingDelete = true }
                 }
             }

@@ -153,6 +153,7 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
     var openEntry by remember { mutableStateOf<HealthEntry?>(null) }
     var filtersOpen by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<HealthEntry?>(null) }
     var reading by remember { mutableStateOf(false) }
     var drafted by remember { mutableStateOf<Drafted?>(null) }
     var viewing by remember { mutableStateOf<Pair<Attachment, ByteArray>?>(null) }
@@ -384,6 +385,10 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
                 }
             },
             onDismiss = { openEntry = null },
+            onEdit = {
+                editing = e
+                openEntry = null
+            },
             onDelete = {
                 scope.launch {
                     withContext(Dispatchers.IO) { repo.deleteHealthEntry(e.id) }
@@ -405,20 +410,23 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
     viewing?.let { (a, bytes) -> AttachmentViewer(a, bytes) { viewing = null } }
     charts?.let { focus -> ChartsScreen(kb, persons, entries, focus) { charts = null } }
     val scopedPerson = filter.person.ifEmpty { if (persons.size == 1) persons[0].id else "" }
-    if (adding || drafted != null) {
+    if (adding || drafted != null || editing != null) {
         val d = drafted
         AddEntry(
             repo = repo,
             persons = persons,
             personId = d?.personId ?: scopedPerson,
             tagSuggestions = remember(entries) { entries.flatMap { it.tags }.distinct().sorted() },
-            onDismiss = { adding = false; drafted = null },
+            onDismiss = { adding = false; drafted = null; editing = null },
+            edit = editing,
+            attached = editing?.let { attachments[it.id].orEmpty().size } ?: 0,
             draft = d?.draft,
             source = d?.source ?: "",
             initialFiles = d?.files ?: emptyList(),
             onSaved = { failures ->
                 adding = false
                 drafted = null
+                editing = null
                 reload()
                 if (failures.isNotEmpty()) scope.launch { snackbar.showSnackbar(failures.joinToString("\n")) }
             },

@@ -37,6 +37,14 @@ final class HealthStore: ObservableObject {
         return saved
     }
 
+    /// Saves an edited entry over the stored one and returns it as stored.
+    @discardableResult
+    func update(_ entry: HealthEntry) throws -> HealthEntry {
+        try repo.updateHealthEntry(entry)
+        try reload()
+        return entries.first { $0.id == entry.id } ?? entry
+    }
+
     /// Keeps the files with a saved entry, each on its own: a file that cannot be kept is reported
     /// (one message each), never lost silently, and the entry stays saved either way.
     func attach(_ files: [PickedFile], to entry: HealthEntry) -> [String] {

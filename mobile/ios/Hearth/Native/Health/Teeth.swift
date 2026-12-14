@@ -55,6 +55,14 @@ enum Teeth {
         return "{\"teeth\":\"\(value)\"}"
     }
 
+    /// `details` with its teeth replaced and whatever else it holds kept: the web's other detail fields.
+    static func details(_ details: String, teeth: [Int]) -> String {
+        var obj = (details.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]) ?? [:]
+        if teeth.isEmpty { obj.removeValue(forKey: "teeth") } else { obj["teeth"] = format(teeth) }
+        guard !obj.isEmpty, let data = try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys]) else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
     /// "Teeth 16, 26 · Milk teeth 55", translated; "" when there are none.
     static func text(_ teeth: [Int]) -> String {
         let permanent = teeth.filter { !isMilk($0) }
