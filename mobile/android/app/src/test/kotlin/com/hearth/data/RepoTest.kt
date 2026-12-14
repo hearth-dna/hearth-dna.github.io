@@ -46,6 +46,18 @@ class RepoTest {
         assertEquals("3", generation())
     }
 
+    @Test fun `puts a label on several entries at once and takes it off again`() {
+        val a = repo.addHealthEntry(NewHealthEntry("p", "2026-12-01", "", HealthKind.SYMPTOM, "Cough", "", "", null, listOf("cold"), null, null, ""))
+        val b = repo.addHealthEntry(NewHealthEntry("p", "2026-12-02", "", HealthKind.SYMPTOM, "Fever", "", "", null, emptyList(), null, null, ""))
+        repo.labelHealthEntries(listOf(a, b), " Cold December 2026 ", true)
+        assertEquals(setOf("cold, cold december 2026", "cold december 2026"), sql.query("SELECT tags FROM health_log").map { it["tags"] }.toSet())
+        repo.labelHealthEntries(repo.listHealthLog(), "cold december 2026", true)
+        repo.labelHealthEntries(repo.listHealthLog().filter { it.id == b.id }, "COLD DECEMBER 2026", false)
+        assertEquals(listOf("cold", "cold december 2026"), repo.listHealthLog().single { it.id == a.id }.tags)
+        assertEquals(emptyList<String>(), repo.listHealthLog().single { it.id == b.id }.tags)
+        assertEquals("5", generation())
+    }
+
     @Test fun `normalises body part, unit and tags as the web does`() {
         val e = repo.addHealthEntry(
             NewHealthEntry("p", "2026-09-14", "", HealthKind.SYMPTOM, "Cough", "", " Lungs ", 3, listOf("Cold", "cold "), null, null, " mg "),

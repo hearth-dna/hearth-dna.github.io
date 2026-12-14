@@ -1203,5 +1203,8 @@
   "scale.bad": "mau",
   "scale.good": "bom",
   "scale.low": "baixo",
-  "scale.high": "alto"
+  "scale.high": "alto",
+  "healthTable.label": "Etiqueta, p. ex. constipação dezembro 2026",
+  "healthTable.addLabel": "Adicionar etiqueta",
+  "healthTable.removeLabel": "Remover etiqueta"
 }

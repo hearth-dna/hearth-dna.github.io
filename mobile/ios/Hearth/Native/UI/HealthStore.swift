@@ -45,6 +45,12 @@ final class HealthStore: ObservableObject {
         return entries.first { $0.id == entry.id } ?? entry
     }
 
+    /// Puts a label on several entries at once, or takes it off them.
+    func label(_ entries: [HealthEntry], _ label: String, on: Bool) throws {
+        try repo.labelHealthEntries(entries, label, on: on)
+        try reload()
+    }
+
     /// Keeps the files with a saved entry, each on its own: a file that cannot be kept is reported
     /// (one message each), never lost silently, and the entry stays saved either way.
     func attach(_ files: [PickedFile], to entry: HealthEntry) -> [String] {

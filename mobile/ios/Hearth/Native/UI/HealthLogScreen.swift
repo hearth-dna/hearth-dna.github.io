@@ -36,6 +36,8 @@ struct HealthLogScreen: View {
     @State private var picked: Set<String> = []
     /// The last entry ticked or unticked: where a long press's range starts.
     @State private var lastPicked: String?
+    @State private var labelling = false
+    @State private var label = ""
     @EnvironmentObject private var basket: AskBasket
     @Environment(\.openAsk) private var openAsk
 
@@ -47,6 +49,15 @@ struct HealthLogScreen: View {
     private func pick(_ entry: HealthEntry) {
         if picked.contains(entry.id) { picked.remove(entry.id) } else { picked.insert(entry.id) }
         lastPicked = entry.id
+    }
+
+    private func applyLabel(_ on: Bool) {
+        guard !label.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        do {
+            try store.label(store.entries.filter { picked.contains($0.id) }, label, on: on)
+        } catch {
+            notice = t("native.error", ["error": error.localizedDescription])
+        }
     }
 
     /// A long press on a tick: everything shown from the last one ticked to this one follows it.
@@ -135,6 +146,14 @@ struct HealthLogScreen: View {
                         notice = t("native.error", ["error": error.localizedDescription])
                     }
                 }
+            }
+            // A label groups the ticked entries under a name of the person's own; it is a tag, so
+            // the tag filter finds them again.
+            .alert(t("healthTable.addLabel"), isPresented: $labelling) {
+                TextField(t("healthTable.label"), text: $label)
+                Button(t("healthTable.addLabel")) { applyLabel(true) }
+                Button(t("healthTable.removeLabel"), role: .destructive) { applyLabel(false) }
+                Button(t("common.cancel"), role: .cancel) {}
             }
             .alert(notice ?? "", isPresented: noticeShown) {
                 Button(t("common.close"), role: .cancel) {}
@@ -370,6 +389,11 @@ struct HealthLogScreen: View {
             HStack(spacing: 16) {
                 Button(t("healthTable.selectAll")) { picked.formUnion(shown.map(\.id)) }
                 Button(t("healthTable.clearSelection")) { picked = [] }
+            }
+            .buttonStyle(.borderless)
+            Button(t("healthTable.addLabel")) {
+                label = ""
+                labelling = true
             }
             .buttonStyle(.borderless)
         }

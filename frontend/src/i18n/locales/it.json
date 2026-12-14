@@ -1203,5 +1203,8 @@
   "scale.bad": "male",
   "scale.good": "bene",
   "scale.low": "basso",
-  "scale.high": "alto"
+  "scale.high": "alto",
+  "healthTable.label": "Etichetta, es. raffreddore dicembre 2026",
+  "healthTable.addLabel": "Aggiungi etichetta",
+  "healthTable.removeLabel": "Rimuovi etichetta"
 }

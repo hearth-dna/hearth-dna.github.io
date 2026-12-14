@@ -1203,5 +1203,8 @@
   "scale.bad": "سيئ",
   "scale.good": "جيد",
   "scale.low": "منخفض",
-  "scale.high": "مرتفع"
+  "scale.high": "مرتفع",
+  "healthTable.label": "تسمية، مثلًا: زكام ديسمبر 2026",
+  "healthTable.addLabel": "إضافة تسمية",
+  "healthTable.removeLabel": "إزالة التسمية"
 }

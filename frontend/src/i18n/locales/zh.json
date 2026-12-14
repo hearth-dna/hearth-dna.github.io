@@ -1203,5 +1203,8 @@
   "scale.bad": "差",
   "scale.good": "好",
   "scale.low": "低",
-  "scale.high": "高"
+  "scale.high": "高",
+  "healthTable.label": "标签，例如：感冒 2026年12月",
+  "healthTable.addLabel": "添加标签",
+  "healthTable.removeLabel": "移除标签"
 }

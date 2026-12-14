@@ -4,7 +4,7 @@ import { basket } from '../ask/basket'
 import { healthKey } from '../ask/recommend'
 import { ageYears } from '../charts/reference'
 import { entryMetricKeys, entryReadings } from '../charts/series'
-import { deleteHealthEntries, setHealthConditions, setHealthWhen } from '../db/repo'
+import { deleteHealthEntries, labelHealthEntries, setHealthConditions, setHealthWhen } from '../db/repo'
 import { exportHealthEntries } from '../export/openFormats'
 import { bodyHeat, teethHeat } from '../health/body'
 import {
@@ -126,6 +126,7 @@ export function HealthTable({
   const [editing, setEditing] = useState<string | null>(null)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
+  const [label, setLabel] = useState('')
   const [view, setView] = useState<View>(loadView)
   const [panel, setPanel] = useState(false)
   const name = (id: string) => persons.find((p) => p.id === id)?.displayName ?? id
@@ -235,6 +236,18 @@ export function HealthTable({
     try {
       await deleteHealthEntries(db, [...picked])
       setPicked(new Set())
+      onChange?.()
+    } finally {
+      setBusy(false)
+    }
+  }
+  // A label groups the ticked entries under a name of the person's own; it is a tag, so the tag
+  // filter finds them again.
+  const labelPicked = async (on: boolean) => {
+    setBusy(true)
+    try {
+      await labelHealthEntries(db, selection(), label, on)
+      setLabel('')
       onChange?.()
     } finally {
       setBusy(false)
@@ -717,6 +730,35 @@ export function HealthTable({
           </button>
           <button type="button" className="small" disabled={busy} onClick={downloadPicked}>
             {t('healthTable.downloadSelected')}
+          </button>
+          <input
+            list="hl-labels"
+            aria-label={t('healthTable.addLabel')}
+            placeholder={t('healthTable.label')}
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && label.trim() !== '' && labelPicked(true)}
+          />
+          <datalist id="hl-labels">
+            {tags.map((tag) => (
+              <option key={tag} value={tag} />
+            ))}
+          </datalist>
+          <button
+            type="button"
+            className="small"
+            disabled={busy || label.trim() === ''}
+            onClick={() => labelPicked(true)}
+          >
+            {t('healthTable.addLabel')}
+          </button>
+          <button
+            type="button"
+            className="small"
+            disabled={busy || label.trim() === ''}
+            onClick={() => labelPicked(false)}
+          >
+            {t('healthTable.removeLabel')}
           </button>
           {onDelete && (
             <button type="button" className="small danger" disabled={busy} onClick={deletePicked}>

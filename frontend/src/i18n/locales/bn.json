@@ -1203,5 +1203,8 @@
   "scale.bad": "খারাপ",
   "scale.good": "ভালো",
   "scale.low": "কম",
-  "scale.high": "বেশি"
+  "scale.high": "বেশি",
+  "healthTable.label": "লেবেল, যেমন সর্দি ডিসেম্বর ২০২৬",
+  "healthTable.addLabel": "লেবেল যোগ করুন",
+  "healthTable.removeLabel": "লেবেল সরান"
 }

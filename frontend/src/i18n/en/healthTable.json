@@ -30,5 +30,8 @@
   "healthTable.downloadSelected": "Download CSV",
   "healthTable.deleteSelected": "Delete",
   "healthTable.confirmDeleteMany": "Delete {n} entries? Their attached documents go too. This cannot be undone.",
-  "healthTable.clearSelection": "Clear selection"
+  "healthTable.clearSelection": "Clear selection",
+  "healthTable.label": "Label, e.g. cold december 2026",
+  "healthTable.addLabel": "Add label",
+  "healthTable.removeLabel": "Remove label"
 }

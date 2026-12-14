@@ -1203,5 +1203,8 @@
   "scale.bad": "悪い",
   "scale.good": "良い",
   "scale.low": "低い",
-  "scale.high": "高い"
+  "scale.high": "高い",
+  "healthTable.label": "ラベル（例: 風邪 2026年12月）",
+  "healthTable.addLabel": "ラベルを追加",
+  "healthTable.removeLabel": "ラベルを外す"
 }

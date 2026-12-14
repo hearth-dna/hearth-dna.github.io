@@ -1203,5 +1203,8 @@
   "scale.bad": "나쁨",
   "scale.good": "좋음",
   "scale.low": "낮음",
-  "scale.high": "높음"
+  "scale.high": "높음",
+  "healthTable.label": "라벨, 예: 감기 2026년 12월",
+  "healthTable.addLabel": "라벨 추가",
+  "healthTable.removeLabel": "라벨 제거"
 }

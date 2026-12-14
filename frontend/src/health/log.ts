@@ -20,6 +20,16 @@ export function formatTags(tags: string[]): string {
   return tags.join(', ')
 }
 
+/**
+ * An entry's tags with a label put on or taken off: what groups records under a name of the
+ * person's own ("cold december 2026"), which the tag filter then finds. The text is read as tags
+ * are (`parseTags`), so several comma-separated labels work too.
+ */
+export function relabel(tags: string[], text: string, on: boolean): string[] {
+  const labels = parseTags(text)
+  return on ? [...tags, ...labels.filter((l) => !tags.includes(l))] : tags.filter((t) => !labels.includes(t))
+}
+
 /** The `details` column → an object; anything unreadable is treated as no details. */
 export function parseDetails(text: string): Record<string, DetailValue> {
   if (!text) return {}

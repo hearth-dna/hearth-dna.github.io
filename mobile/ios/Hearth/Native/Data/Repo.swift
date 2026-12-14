@@ -541,6 +541,18 @@ final class Repo {
         }
     }
 
+    /// Puts a label on several entries at once, or takes it off them (repo.ts `labelHealthEntries`).
+    func labelHealthEntries(_ entries: [HealthEntry], _ label: String, on: Bool) throws {
+        try db.transaction {
+            for e in entries {
+                try db.run(
+                    "UPDATE health_log SET tags=? WHERE id=?",
+                    [.text(HealthLog.formatTags(HealthLog.relabel(e.tags, label, on: on))), .text(e.id)]
+                )
+            }
+        }
+    }
+
     /// The entry and, through ON DELETE CASCADE, its attachment rows; then their files, when no
     /// other entry holds the same document.
     func deleteHealthEntry(id: String) throws {

@@ -1203,5 +1203,8 @@
   "scale.bad": "slecht",
   "scale.good": "goed",
   "scale.low": "laag",
-  "scale.high": "hoog"
+  "scale.high": "hoog",
+  "healthTable.label": "Label, bijv. verkoudheid december 2026",
+  "healthTable.addLabel": "Label toevoegen",
+  "healthTable.removeLabel": "Label verwijderen"
 }

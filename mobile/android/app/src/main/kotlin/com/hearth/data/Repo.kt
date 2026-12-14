@@ -5,6 +5,7 @@ import com.hearth.backup.RestoreResult
 import com.hearth.health.formatTags
 import com.hearth.health.normTime
 import com.hearth.health.parseTags
+import com.hearth.health.relabel
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -328,6 +329,14 @@ class Repo(val sql: Sql, val blobs: Blobs) {
                     e.severity, formatTags(parseTags(formatTags(e.tags))), e.value, e.value2, e.unit.trim(), e.details, e.id,
                 ),
             )
+            touch()
+        }
+    }
+
+    /** Puts a label on several entries at once, or takes it off them (repo.ts `labelHealthEntries`). */
+    fun labelHealthEntries(entries: List<HealthEntry>, label: String, on: Boolean) {
+        sql.transaction {
+            for (e in entries) sql.exec("UPDATE health_log SET tags=? WHERE id=?", listOf(formatTags(relabel(e.tags, label, on)), e.id))
             touch()
         }
     }

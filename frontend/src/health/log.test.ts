@@ -18,6 +18,7 @@ import {
   parseDetails,
   parseTags,
   pickRange,
+  relabel,
   sortHealthLog,
   when,
   where,
@@ -410,5 +411,19 @@ describe('pickRange', () => {
     expect(ids(pickRange(shown, new Set(['d']), 'd', 'a'))).toBe('abcd')
     expect(ids(pickRange(shown, new Set(shown), 'b', 'd'))).toBe('ae')
     expect(ids(pickRange(shown, new Set(['a', 'x']), 'a', 'a'))).toBe('x')
+  })
+})
+
+describe('relabel', () => {
+  it('puts a label on the tags once, as tags are written, and takes it off again', () => {
+    expect(relabel(['cold'], ' Cold December 2026 ', true)).toEqual(['cold', 'cold december 2026'])
+    expect(relabel(['cold', 'cold december 2026'], 'Cold december 2026', true)).toEqual([
+      'cold',
+      'cold december 2026',
+    ])
+    expect(relabel(['cold', 'cold december 2026'], 'COLD DECEMBER 2026', false)).toEqual(['cold'])
+    expect(relabel([], 'family fever, dec 2026', true)).toEqual(['family fever', 'dec 2026'])
+    expect(relabel(['a'], '  ', true)).toEqual(['a'])
+    expect(relabel(['a'], 'b', false)).toEqual(['a'])
   })
 })

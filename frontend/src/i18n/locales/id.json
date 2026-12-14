@@ -1203,5 +1203,8 @@
   "scale.bad": "buruk",
   "scale.good": "baik",
   "scale.low": "rendah",
-  "scale.high": "tinggi"
+  "scale.high": "tinggi",
+  "healthTable.label": "Label, mis. pilek desember 2026",
+  "healthTable.addLabel": "Tambah label",
+  "healthTable.removeLabel": "Hapus label"
 }

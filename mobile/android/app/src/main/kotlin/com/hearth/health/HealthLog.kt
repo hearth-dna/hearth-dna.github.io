@@ -18,6 +18,15 @@ fun parseTags(text: String): List<String> =
 /** Inverse of [parseTags]; what the `tags` column stores. */
 fun formatTags(tags: List<String>): String = tags.joinToString(", ")
 
+/**
+ * An entry's tags with a label put on or taken off (log.ts `relabel`): what groups records under a
+ * name of the person's own ("cold december 2026"), which the tag filter then finds.
+ */
+fun relabel(tags: List<String>, text: String, on: Boolean): List<String> {
+    val labels = parseTags(text)
+    return if (on) tags + labels.filter { it !in tags } else tags.filter { it !in labels }
+}
+
 /** "8:05" → "08:05"; anything that is not a valid 24-hour HH:MM (or H:MM) becomes "". */
 fun normTime(s: String): String {
     val m = Regex("""^(\d{1,2}):(\d{2})(?::\d{2})?$""").find(s.trim()) ?: return ""

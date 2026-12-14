@@ -204,6 +204,25 @@ final class RestoreTests: XCTestCase {
         XCTAssertEqual(Teeth.details(#"{"teeth":"16"}"#, teeth: []), "")
     }
 
+    func testPutsALabelOnSeveralEntriesAtOnceAndTakesItOffAgain() throws {
+        let repo = try makeTestRepo()
+        try repo.db.run("INSERT INTO person(id,label,display_name,sex,created_at) VALUES ('p','p','P','unknown','2026-01-01T00:00:00.000Z')")
+        func add(_ title: String, _ tags: [String]) throws -> HealthEntry {
+            try repo.addHealthEntry(HealthEntry(
+                id: "", personId: "p", date: "2026-12-01", time: "", kind: .symptom, title: title,
+                body: "", source: "", bodyPart: "", severity: nil, tags: tags, value: nil, value2: nil, unit: "", createdAt: ""
+            ))
+        }
+        let a = try add("Cough", ["cold"])
+        let b = try add("Fever", [])
+        try repo.labelHealthEntries([a, b], " Cold December 2026 ", on: true)
+        try repo.labelHealthEntries(try repo.healthLog(), "cold december 2026", on: true)
+        try repo.labelHealthEntries(try repo.healthLog().filter { $0.id == b.id }, "COLD DECEMBER 2026", on: false)
+        XCTAssertEqual(try repo.healthLog().first { $0.id == a.id }?.tags, ["cold", "cold december 2026"])
+        XCTAssertEqual(try repo.healthLog().first { $0.id == b.id }?.tags, [])
+        XCTAssertEqual(HealthLog.relabel([], "family fever, dec 2026", on: true), ["family fever", "dec 2026"])
+    }
+
     func testGrantingConsentIsIdempotent() throws {
         let repo = try makeTestRepo()
         try repo.grantConsent(.importDocument, subject: "p")

@@ -1203,5 +1203,8 @@
   "scale.bad": "schlecht",
   "scale.good": "gut",
   "scale.low": "niedrig",
-  "scale.high": "hoch"
+  "scale.high": "hoch",
+  "healthTable.label": "Label, z. B. erkältung dezember 2026",
+  "healthTable.addLabel": "Label hinzufügen",
+  "healthTable.removeLabel": "Label entfernen"
 }
