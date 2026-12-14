@@ -85,6 +85,23 @@ class PresetsTest {
         assertEquals("T(preset.sleep-quality)", entryTitle(e(HealthKind.MEASUREMENT, "Качество сна"), t))
     }
 
+    @Test fun `offers the ratings in the quick symptom row, and picks a range of entries`() {
+        val kinds = listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.MEDICATION, HealthKind.PROCEDURE)
+        val bar = presetOrder(kinds, emptyList(), ratings = true)
+        assertEquals(RATING_PRESETS, bar.takeLast(RATING_PRESETS.size))
+        assertEquals("sleep-quality", presetNamed(bar, "Sleep quality") { it.title }?.id)
+        for (p in RATING_PRESETS) for (n in listOf(p.title) + p.synonyms) assertEquals(n, p.id, presetNamed(bar, n) { it.title }?.id)
+        assertEquals(presetOrder(kinds, emptyList()).size + RATING_PRESETS.size, bar.size)
+
+        val shown = listOf("a", "b", "c", "d", "e")
+        assertEquals(setOf("c"), pickRange(shown, emptySet(), null, "c"))
+        assertEquals(setOf("e"), pickRange(shown, setOf("c", "e"), null, "c"))
+        assertEquals(setOf("b", "z"), pickRange(shown, setOf("z"), "z", "b"))
+        assertEquals(setOf("b", "c", "d"), pickRange(shown, setOf("b"), "b", "d"))
+        assertEquals(setOf("a", "b", "c", "d"), pickRange(shown, setOf("d"), "d", "a"))
+        assertEquals(setOf("a", "e"), pickRange(shown, shown.toSet(), "b", "d"))
+    }
+
     @Test fun `orders the quick symptom list by what was recorded, under any name, events left out`() {
         val kinds = listOf(HealthKind.SYMPTOM, HealthKind.PROCEDURE)
         val all = (SYMPTOM_PRESETS + PROCEDURE_PRESETS).map { it.id }

@@ -34,6 +34,8 @@ struct HealthLogScreen: View {
     @State private var notice: String?
     /// Ticked entry ids: what Ask AI takes from this screen.
     @State private var picked: Set<String> = []
+    /// The last entry ticked or unticked: where a long press's range starts.
+    @State private var lastPicked: String?
     @EnvironmentObject private var basket: AskBasket
     @Environment(\.openAsk) private var openAsk
 
@@ -44,6 +46,13 @@ struct HealthLogScreen: View {
 
     private func pick(_ entry: HealthEntry) {
         if picked.contains(entry.id) { picked.remove(entry.id) } else { picked.insert(entry.id) }
+        lastPicked = entry.id
+    }
+
+    /// A long press on a tick: everything shown from the last one ticked to this one follows it.
+    private func pickRange(_ entry: HealthEntry) {
+        picked = HealthLog.pickRange(shown.map(\.id), picked, last: lastPicked, entry.id)
+        lastPicked = entry.id
     }
 
     /// Charts' "Ask AI about these charts": its readings join the pack and Ask opens over the sheets.
@@ -326,6 +335,7 @@ struct HealthLogScreen: View {
                             activeTag: filter.tag,
                             picked: picked,
                             onPick: pick,
+                            onRange: pickRange,
                             onSort: toggleSort,
                             onOpen: { opened = $0 },
                             onTag: toggleTag
@@ -349,13 +359,19 @@ struct HealthLogScreen: View {
         .searchable(text: $filter.text, prompt: Text(t("healthLog.searchText")))
     }
 
-    /// How many entries are ticked, Ask AI about them, and untick all (HealthTable.tsx `hl-selection`).
+    /// How many entries are ticked, Ask AI about them, tick all that are shown, and untick all (HealthTable.tsx `hl-selection`).
     private var selectionRow: some View {
-        HStack(spacing: 12) {
-            Text(t("healthTable.selected", ["n": ticked.count])).font(.subheadline)
-            Spacer()
-            Button(t("app.askAi"), action: openAsk).buttonStyle(.borderedProminent)
-            Button(t("healthTable.clearSelection")) { picked = [] }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                Text(t("healthTable.selected", ["n": ticked.count])).font(.subheadline)
+                Spacer()
+                Button(t("app.askAi"), action: openAsk).buttonStyle(.borderedProminent)
+            }
+            HStack(spacing: 16) {
+                Button(t("healthTable.selectAll")) { picked.formUnion(shown.map(\.id)) }
+                Button(t("healthTable.clearSelection")) { picked = [] }
+            }
+            .buttonStyle(.borderless)
         }
         .padding(.horizontal)
     }
@@ -474,7 +490,8 @@ struct HealthLogScreen: View {
             activeTag: filter.tag,
             onTag: toggleTag,
             picked: picked.contains(entry.id),
-            onPick: { pick(entry) }
+            onPick: { pick(entry) },
+            onRange: { pickRange(entry) }
         )
         .padding(.horizontal)
         .onTapGesture { opened = entry }
@@ -541,6 +558,7 @@ struct EntryCard: View {
     let onTag: (String) -> Void
     let picked: Bool
     let onPick: () -> Void
+    let onRange: () -> Void
 
     /// Body part, side and teeth: "knees · left", "mouth · Teeth 16, 26".
     private var place: String {
@@ -551,7 +569,7 @@ struct EntryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                PickMark(entry: entry, picked: picked, onPick: onPick)
+                PickMark(entry: entry, picked: picked, onPick: onPick, onRange: onRange)
                 KindBadge(kind: entry.kind)
                 if let personName {
                     Text(personName).font(.subheadline.weight(.semibold))
@@ -627,6 +645,7 @@ struct HealthTableView: View {
     let activeTag: String
     let picked: Set<String>
     let onPick: (HealthEntry) -> Void
+    let onRange: (HealthEntry) -> Void
     let onSort: (HealthSortKey) -> Void
     let onOpen: (HealthEntry) -> Void
     let onTag: (String) -> Void
@@ -667,7 +686,7 @@ struct HealthTableView: View {
                 Divider()
                 ForEach(entries) { entry in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
-                        PickMark(entry: entry, picked: picked.contains(entry.id)) { onPick(entry) }
+                        PickMark(entry: entry, picked: picked.contains(entry.id), onPick: { onPick(entry) }, onRange: { onRange(entry) })
                             .frame(width: HealthTableView.pickWidth, alignment: .leading)
                         ForEach(columns) { column in
                             cell(column.id, entry)

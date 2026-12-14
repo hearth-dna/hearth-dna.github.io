@@ -33,7 +33,8 @@ struct PresetSuggestions: View {
 
 /// One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
 /// for a medicine they took (listed by ingredient; a typed brand counts as its ingredient), or for a
-/// treatment or checkup they had: teeth cleaning, an eye exam. Type to search the lists by any name
+/// treatment or checkup they had: teeth cleaning, an eye exam; a rating of how something was (sleep
+/// quality, mood) is found here too and saved as the measurement it is. Type to search the lists by any name
 /// (the ones this person already records come first; a pick, or a whole name typed, decides symptom,
 /// illness, medication or procedure; one found by another name than the one shown says which) or type
 /// another and say which it is, optionally rate a symptom and add a note, save. Date and time are
@@ -53,6 +54,7 @@ struct QuickSymptom: View {
     /// What typed text is saved as; a preset brings its own kind.
     @State private var custom = HealthKind.symptom
     @State private var severity: Int?
+    @State private var rate: Int?
     @State private var note = ""
     @State private var teeth: [Int] = []
     @State private var asking = false
@@ -62,7 +64,7 @@ struct QuickSymptom: View {
 
     private var order: [HealthPreset] {
         HealthPresets.presetOrder(
-            QuickSymptom.kinds, store.entries.filter { personId.isEmpty || $0.personId == personId }
+            QuickSymptom.kinds, store.entries.filter { personId.isEmpty || $0.personId == personId }, ratings: true
         )
     }
 
@@ -77,7 +79,9 @@ struct QuickSymptom: View {
 
     private var finalTitle: String { preset?.title ?? typedName }
     private var shownName: String { preset.map(shown) ?? finalTitle }
-    private var valid: Bool { !personId.isEmpty && !finalTitle.isEmpty }
+    /// A rating (sleep quality, mood) is found here too and saved as the measurement it is.
+    private var scale: [String]? { preset?.scale }
+    private var valid: Bool { !personId.isEmpty && !finalTitle.isEmpty && (scale == nil || rate != nil) }
 
     var body: some View {
         QuickBar(label: t("quickSymptom.label")) {
@@ -91,7 +95,10 @@ struct QuickSymptom: View {
             TextField(t("quickSymptom.placeholder"), text: $typed)
                 .textFieldStyle(.roundedBorder)
                 .focused($searching)
-                .onChange(of: preset) { _, _ in teeth = [] }
+                .onChange(of: preset) { _, _ in
+                    teeth = []
+                    rate = nil
+                }
             // The list under the box, until a whole name is in it.
             if searching, preset == nil {
                 PresetSuggestions(presets: order, typed: typed, shown: shown) { typed = shown($0) }
@@ -103,7 +110,16 @@ struct QuickSymptom: View {
                 .pickerStyle(.segmented)
             }
             HStack {
-                if kind == .symptom {
+                if let scale {
+                    Picker(t("healthLog.value"), selection: $rate) {
+                        Text("—").tag(Int?.none)
+                        ForEach(1...10, id: \.self) { n in
+                            Text(HealthPresets.scaleStep(scale, n, outOfTen: { t("healthLog.outOfTen", ["n": $0]) }, { t($0) }))
+                                .tag(Int?.some(n))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                } else if kind == .symptom {
                     Picker(t("healthLog.severity"), selection: $severity) {
                         Text("—").tag(Int?.none)
                         ForEach(1...10, id: \.self) { n in
@@ -174,12 +190,13 @@ struct QuickSymptom: View {
                 time: String(format: "%02ld:%02ld", clock.hour ?? 0, clock.minute ?? 0),
                 kind: kind, title: finalTitle, body: note.trimmingCharacters(in: .whitespacesAndNewlines), source: "",
                 bodyPart: preset?.bodyPart ?? "", severity: kind == .symptom ? severity : nil, tags: preset?.tags ?? [],
-                value: nil, value2: nil, unit: "", createdAt: "",
-                details: preset?.teeth == true ? Teeth.details(teeth) : ""
+                value: scale == nil ? nil : rate.map { Double($0) }, value2: nil, unit: scale == nil ? "" : preset?.unit ?? "",
+                createdAt: "", details: preset?.teeth == true ? Teeth.details(teeth) : ""
             ))
-            saved = shownName
+            saved = scale == nil ? shownName : "\(shownName) \(rate ?? 0)\(preset?.unit ?? "")"
             typed = ""
             severity = nil
+            rate = nil
             note = ""
             teeth = []
             failure = nil

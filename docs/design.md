@@ -273,7 +273,11 @@ kb fields at tier 0, so the user gets a decision frame even without any LLM.
   preset names what 1 and 10 mean (`scale`: bad–good or low–high) and the quick bars and the add form offer the
   ten steps instead of a number box. The add form's title searches its type's presets as it is
   typed, like the quick bars: "parac" offers Paracetamol, "nuro" Ibuprofen, and any other text
-  is a custom entry. An **illness** is an entry of its own kind for what the person is
+  is a custom entry. The ratings are offered in the Quick symptom bar too, since how someone slept
+  or feels is looked for beside the symptoms; they are still saved as measurements. In the log,
+  ticked entries are what Ask AI, the download and the delete take; a shift-click on a tick (a long
+  press on the phones) gives every entry from the last one ticked to that one the same state
+  (`pickRange`). An **illness** is an entry of its own kind for what the person is
   down with, named as exactly as they know it: the preset list runs from wide names ("Feeling
   unwell", "Infection", "Cold or flu", "Stomach bug") to narrow ones ("Flu", "COVID-19",
   "Tonsillitis"), each narrow one naming the wider one it refines, so "Feeling unwell" on Monday

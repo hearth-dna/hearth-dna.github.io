@@ -17,6 +17,7 @@ import {
   panelFilterCount,
   parseDetails,
   parseTags,
+  pickRange,
   sortHealthLog,
   when,
   where,
@@ -390,5 +391,24 @@ describe('withValue', () => {
     expect(withValue(lab, 6)).toMatchObject({ value: 6, flag: 'H' })
     expect(withValue({ ...lab, flag: 'H' }, 3)).toMatchObject({ value: 3, flag: '' })
     expect(withValue({ ...lab, refLow: null, refHigh: null }, 9).flag).toBe('')
+  })
+})
+
+describe('pickRange', () => {
+  const shown = ['a', 'b', 'c', 'd', 'e']
+  const ids = (s: Set<string>) => [...s].sort().join('')
+
+  it('ticks or unticks one entry when there is nothing to start a range from', () => {
+    expect(ids(pickRange(shown, new Set(), null, 'c'))).toBe('c')
+    expect(ids(pickRange(shown, new Set(['c', 'e']), null, 'c'))).toBe('e')
+    // The last one ticked was filtered away since.
+    expect(ids(pickRange(shown, new Set(['z']), 'z', 'b'))).toBe('bz')
+  })
+
+  it('gives everything from the last one ticked to this one the state this one gets', () => {
+    expect(ids(pickRange(shown, new Set(['b']), 'b', 'd'))).toBe('bcd')
+    expect(ids(pickRange(shown, new Set(['d']), 'd', 'a'))).toBe('abcd')
+    expect(ids(pickRange(shown, new Set(shown), 'b', 'd'))).toBe('ae')
+    expect(ids(pickRange(shown, new Set(['a', 'x']), 'a', 'a'))).toBe('x')
   })
 })

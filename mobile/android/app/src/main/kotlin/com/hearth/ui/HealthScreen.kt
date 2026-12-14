@@ -95,6 +95,7 @@ import com.hearth.health.defaultDir
 import com.hearth.health.entryTitle
 import com.hearth.health.filterHealthLog
 import com.hearth.health.groupByDate
+import com.hearth.health.pickRange
 import com.hearth.health.sortHealthLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -161,7 +162,12 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
     var charts by remember { mutableStateOf<ChartsFocus?>(null) }
     // The ticked entries are what Ask AI takes from this screen; one deleted since is no longer among them.
     var picked by remember { mutableStateOf(setOf<String>()) }
-    val pick = { id: String -> picked = if (id in picked) picked - id else picked + id }
+    // The last entry ticked or unticked: where a long press's range starts.
+    var lastPicked by remember { mutableStateOf<String?>(null) }
+    val pick = { id: String ->
+        picked = if (id in picked) picked - id else picked + id
+        lastPicked = id
+    }
     val askAi = LocalAskAi.current
     val ticked = remember(entries, picked) { entries.filter { it.id in picked }.map { healthKey(it.personId, it.id) } }
     DisposableEffect(ticked) {
@@ -174,6 +180,10 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
     val name = { id: String -> persons.firstOrNull { it.id == id }?.displayName ?: id }
     val title = { e: HealthEntry -> entryTitle(e) { t(it) } }
     val shown = remember(entries, filter, sortKey, sortDir, persons, t) { sortHealthLog(filterHealthLog(entries, filter, title), sortKey, sortDir, name, title) }
+    val range = { id: String ->
+        picked = pickRange(shown.map { it.id }, picked, lastPicked, id)
+        lastPicked = id
+    }
     // The web's rule: the family timeline names each entry's person; one person's log does not.
     val showPerson = filter.person.isEmpty()
     val kindCounts = remember(entries, filter.person) {
@@ -308,10 +318,15 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
             }
             if (ticked.isNotEmpty()) {
                 item(key = "selection") {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(t("healthTable.selected", "n" to ticked.size), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = askAi.open) { Text(t("app.askAi")) }
-                        TextButton(onClick = { picked = emptySet() }) { Text(t("healthTable.clearSelection")) }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(t("healthTable.selected", "n" to ticked.size), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Button(onClick = askAi.open) { Text(t("app.askAi")) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { picked = picked + shown.map { it.id } }) { Text(t("healthTable.selectAll")) }
+                            TextButton(onClick = { picked = emptySet() }) { Text(t("healthTable.clearSelection")) }
+                        }
                     }
                 }
             }
@@ -340,7 +355,7 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
                     )
                 }
             } else if (view == LogView.TABLE) {
-                entryTable(shown, showPerson, name, sortKey, sortDir, horizontal, picked, pick, onSort = { k ->
+                entryTable(shown, showPerson, name, sortKey, sortDir, horizontal, picked, pick, range, onSort = { k ->
                     if (k == sortKey) sortDir = if (sortDir == SortDir.ASC) SortDir.DESC else SortDir.ASC else { sortKey = k; sortDir = k.defaultDir }
                 }, onOpen = { openEntry = it })
             } else {
@@ -354,6 +369,7 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
                         onTag = { tag -> set(filter.copy(tag = if (filter.tag == tag) "" else tag)) },
                         picked = e.id in picked,
                         onPick = { pick(e.id) },
+                        onRange = { range(e.id) },
                         onClick = { openEntry = e },
                     )
                 }

@@ -37,13 +37,18 @@ struct PickMark: View {
     let entry: HealthEntry
     let picked: Bool
     let onPick: () -> Void
+    /// A long press, the web's shift-click: everything from the last one ticked to this one follows it.
+    let onRange: () -> Void
 
     var body: some View {
-        Button(action: onPick) {
-            Image(systemName: picked ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(picked ? Color.accentColor : .secondary)
-        }
-        .buttonStyle(.borderless)
+        Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(picked ? Color.accentColor : .secondary)
+            .frame(minWidth: 32, minHeight: 32)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onPick)
+            .onLongPressGesture(perform: onRange)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, onPick)
         .accessibilityLabel(t("healthTable.selectRow", ["title": HealthPresets.entryTitle(entry) { t($0) }, "date": entry.date]))
         .accessibilityAddTraits(picked ? .isSelected : [])
     }
