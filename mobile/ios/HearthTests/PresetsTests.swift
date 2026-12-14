@@ -23,12 +23,13 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthPresets.symptoms.map(\.id), try webIds("s"))
         XCTAssertEqual(HealthPresets.procedures.map(\.id), try webIds("proc"))
         XCTAssertEqual(HealthPresets.illnesses.map(\.id), try webIds("ill"))
+        XCTAssertEqual(HealthPresets.medications.map(\.id), try webIds("med"))
     }
 
     func testHasTheWebsSymptomAndProcedureSynonyms() throws {
         let data = try Data(contentsOf: PresetsTests.healthDir.appendingPathComponent("synonyms.json"))
         let web = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: [String]])
-        for p in HealthPresets.symptoms + HealthPresets.illnesses + HealthPresets.procedures + HealthPresets.events.filter({ $0.kind == .symptom }) {
+        for p in HealthPresets.symptoms + HealthPresets.illnesses + HealthPresets.procedures + HealthPresets.medications + HealthPresets.events.filter({ $0.kind == .symptom }) {
             XCTAssertEqual(p.synonyms, web[p.id] ?? [], p.id)
         }
     }
@@ -48,6 +49,9 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthPresets.entryTitle(entry(.symptom, "Eye irritation"), translated), "T(preset.eye-irritation)")
         XCTAssertEqual(HealthPresets.entryTitle(entry(.measurement, "вес"), translated), "T(preset.weight)")
         XCTAssertEqual(HealthPresets.entryTitle(entry(.symptom, "Injury"), translated), "T(preset.injury)")
+        // A medicine is its ingredient, whichever brand it was typed as.
+        XCTAssertEqual(HealthPresets.entryTitle(entry(.medication, "Нурофен"), translated), "T(preset.ibuprofen)")
+        XCTAssertEqual(HealthPresets.presetOf(kind: .medication, title: "Tylenol")?.title, "Paracetamol")
         // Another kind's preset does not claim the entry, and an unknown title stays as typed.
         XCTAssertEqual(HealthPresets.entryTitle(entry(.other, "Headache"), translated), "Headache")
         XCTAssertEqual(HealthPresets.entryTitle(entry(.symptom, "Knee clicks"), translated), "Knee clicks")

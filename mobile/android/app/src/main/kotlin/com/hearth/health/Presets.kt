@@ -7,7 +7,7 @@ import java.text.Normalizer
  * Port of frontend/src/health/presets.ts: common situations offered as one-tap starting points for
  * an entry. A preset only prefills the form. `title` is what is stored (English, like the web);
  * the screen shows the translation under `preset.<id>`. Generated from the web list; keep the ids,
- * and keep it in step: PresetsTest compares ids, titles and symptom synonyms with the web's files.
+ * and keep it in step: PresetsTest compares ids and synonyms with the web's files.
  */
 data class HealthPreset(
     val id: String,
@@ -176,6 +176,44 @@ val ILLNESS_PRESETS = listOf(
     HealthPreset("hay-fever", "Hay fever", HealthKind.ILLNESS, synonyms = listOf("hayfever", "pollen allergy", "seasonal allergy", "поллиноз", "сенная лихорадка", "поліноз", "heuschnupfen", "fiebre del heno", "rhume des foins")),
 )
 
+/**
+ * Everyday medicines, each under its active ingredient (presets.ts `MEDICATION_PRESETS`): that is
+ * the title an entry is saved with; the brand names people know them by are synonyms.
+ */
+val MEDICATION_PRESETS = listOf(
+    HealthPreset("paracetamol", "Paracetamol", HealthKind.MEDICATION, synonyms = listOf("acetaminophen", "apap", "tylenol", "panadol", "calpol", "efferalgan", "doliprane", "dafalgan", "ben-u-ron", "gelocatil", "apiretal", "tempra", "парацетамол", "панадол", "эффералган", "ефералган", "цефекон", "paracétamol")),
+    HealthPreset("ibuprofen", "Ibuprofen", HealthKind.MEDICATION, synonyms = listOf("advil", "motrin", "nurofen", "brufen", "ibuprom", "dolormin", "espidifen", "dalsy", "ибупрофен", "нурофен", "ібупрофен", "ibuprofeno", "ibuprofène")),
+    HealthPreset("aspirin", "Aspirin", HealthKind.MEDICATION, synonyms = listOf("acetylsalicylic acid", "asa", "aspirina", "aspirine", "aspégic", "аспирин", "ацетилсалициловая кислота", "упсарин упса", "аспірин", "ацетилсаліцилова кислота", "acetylsalicylsäure", "ácido acetilsalicílico", "acide acétylsalicylique")),
+    HealthPreset("naproxen", "Naproxen", HealthKind.MEDICATION, synonyms = listOf("aleve", "naprosyn", "anaprox", "nalgesin", "antalgin", "напроксен", "налгезин", "naproxeno", "naproxène")),
+    HealthPreset("diclofenac", "Diclofenac", HealthKind.MEDICATION, synonyms = listOf("voltaren", "voltarol", "voltarène", "cataflam", "диклофенак", "вольтарен", "ортофен", "диклак", "диклоберл", "diclofenaco", "diclofénac")),
+    HealthPreset("metamizole", "Metamizole", HealthKind.MEDICATION, synonyms = listOf("dipyrone", "metamizol", "novalgin", "novaminsulfon", "nolotil", "analgin", "dipirona", "метамизол", "анальгин", "метамізол", "анальгін", "métamizole")),
+    HealthPreset("cetirizine", "Cetirizine", HealthKind.MEDICATION, synonyms = listOf("zyrtec", "zirtec", "reactine", "цетиризин", "зиртек", "зіртек", "цетрин", "зодак", "cetirizin", "cetirizina", "cétirizine")),
+    HealthPreset("loratadine", "Loratadine", HealthKind.MEDICATION, synonyms = listOf("claritin", "clarityn", "claritine", "clarityne", "лоратадин", "кларитин", "ломилан", "loratadin", "loratadina")),
+    HealthPreset("fexofenadine", "Fexofenadine", HealthKind.MEDICATION, synonyms = listOf("allegra", "telfast", "фексофенадин", "телфаст", "аллегра", "фексадин", "fexofenadin", "fexofenadina", "fexofénadine")),
+    HealthPreset("diphenhydramine", "Diphenhydramine", HealthKind.MEDICATION, synonyms = listOf("дифенгидрамин", "димедрол", "дифенгідрамін", "diphenhydramin", "difenhidramina", "diphénhydramine")),
+    HealthPreset("omeprazole", "Omeprazole", HealthKind.MEDICATION, synonyms = listOf("prilosec", "losec", "mopral", "antra", "omep", "омепразол", "омез", "ультоп", "лосек", "omeprazol", "oméprazole")),
+    HealthPreset("famotidine", "Famotidine", HealthKind.MEDICATION, synonyms = listOf("pepcid", "фамотидин", "квамател", "famotidin", "famotidina")),
+    HealthPreset("loperamide", "Loperamide", HealthKind.MEDICATION, synonyms = listOf("imodium", "lopedium", "fortasec", "лоперамид", "имодиум", "лопедиум", "лоперамід", "імодіум", "loperamid", "loperamida", "lopéramide")),
+    HealthPreset("simethicone", "Simethicone", HealthKind.MEDICATION, synonyms = listOf("simeticone", "gas-x", "mylicon", "infacol", "espumisan", "sab simplex", "lefax", "aero-red", "симетикон", "эспумизан", "еспумізан", "боботик", "саб симплекс", "simeticon", "simeticona", "siméticone")),
+    HealthPreset("drotaverine", "Drotaverine", HealthKind.MEDICATION, synonyms = listOf("no-spa", "nospa", "no-shpa", "дротаверин", "но-шпа", "но шпа", "ношпа", "drotaverin", "drotaverina", "drotavérine")),
+    HealthPreset("activated-charcoal", "Activated charcoal", HealthKind.MEDICATION, synonyms = listOf("charcoal", "charcoal tablets", "activated carbon", "активированный уголь", "уголь", "активоване вугілля", "вугілля", "aktivkohle", "kohletabletten", "carbón activado", "charbon actif", "charbon activé")),
+    HealthPreset("oral-rehydration-salts", "Oral rehydration salts", HealthKind.MEDICATION, synonyms = listOf("ors", "oral rehydration solution", "rehydration salts", "electrolytes", "pedialyte", "dioralyte", "elotrans", "regidron", "регидрон", "регідрон", "elektrolyte", "suero oral", "sales de rehidratación oral", "sro")),
+    HealthPreset("xylometazoline", "Xylometazoline", HealthKind.MEDICATION, synonyms = listOf("otrivin", "otrivine", "otriven", "olynth", "ксилометазолин", "ксилометазолін", "отривин", "галазолин", "ксимелин", "снуп", "xylometazolin", "xilometazolina", "xylométazoline")),
+    HealthPreset("oxymetazoline", "Oxymetazoline", HealthKind.MEDICATION, synonyms = listOf("afrin", "nasivin", "respibien", "aturgyl", "оксиметазолин", "оксиметазолін", "називин", "назол", "oxymetazolin", "oximetazolina", "oxymétazoline")),
+    HealthPreset("dextromethorphan", "Dextromethorphan", HealthKind.MEDICATION, synonyms = listOf("dxm", "delsym", "декстрометорфан", "dextrometorfano", "dextrométhorphane")),
+    HealthPreset("guaifenesin", "Guaifenesin", HealthKind.MEDICATION, synonyms = listOf("guaiphenesin", "mucinex", "гвайфенезин", "guaifenesina", "guaïfénésine")),
+    HealthPreset("ambroxol", "Ambroxol", HealthKind.MEDICATION, synonyms = listOf("mucosolvan", "lasolvan", "ambrobene", "mucosan", "амброксол", "лазолван", "амбробене")),
+    HealthPreset("acetylcysteine", "Acetylcysteine", HealthKind.MEDICATION, synonyms = listOf("nac", "n-acetylcysteine", "acc", "fluimucil", "mucomyst", "ацетилцистеин", "ацц", "флуимуцил", "ацетилцистеїн", "acetylcystein", "acetilcisteína", "acétylcystéine")),
+    HealthPreset("amoxicillin", "Amoxicillin", HealthKind.MEDICATION, synonyms = listOf("amoxil", "clamoxyl", "амоксициллин", "флемоксин", "флемоксин солютаб", "амосин", "оспамокс", "амоксицилін", "amoxicilina", "amoxicilline")),
+    HealthPreset("salbutamol", "Salbutamol", HealthKind.MEDICATION, synonyms = listOf("albuterol", "ventolin", "ventoline", "proair", "proventil", "sultanol", "сальбутамол", "вентолин", "вентолін")),
+    HealthPreset("hydrocortisone", "Hydrocortisone", HealthKind.MEDICATION, synonyms = listOf("hydrocortisone cream", "cortizone-10", "cortaid", "гидрокортизон", "гідрокортизон", "hydrocortison", "hidrocortisona")),
+    HealthPreset("melatonin", "Melatonin", HealthKind.MEDICATION, synonyms = listOf("circadin", "мелатонин", "мелаксен", "мелатонін", "melatonina", "mélatonine")),
+    HealthPreset("vitamin-d", "Vitamin D", HealthKind.MEDICATION, synonyms = listOf("vitamin d3", "d3", "cholecalciferol", "colecalciferol", "vigantol", "vigantoletten", "dekristol", "витамин d", "витамин д", "витамин d3", "холекальциферол", "аквадетрим", "вигантол", "вітамін d", "вітамін д", "vitamina d", "vitamine d")),
+    HealthPreset("vitamin-c", "Vitamin C", HealthKind.MEDICATION, synonyms = listOf("ascorbic acid", "витамин c", "витамин с", "аскорбиновая кислота", "аскорбинка", "вітамін c", "вітамін с", "аскорбінова кислота", "ascorbinsäure", "vitamina c", "ácido ascórbico", "vitamine c", "acide ascorbique")),
+    HealthPreset("iron", "Iron", HealthKind.MEDICATION, synonyms = listOf("iron supplement", "iron tablets", "ferrous sulfate", "ferrous sulphate", "ferrous fumarate", "tardyferon", "железо", "препарат железа", "залізо", "препарат заліза", "eisen", "eisentabletten", "hierro", "fer")),
+    HealthPreset("magnesium", "Magnesium", HealthKind.MEDICATION, synonyms = listOf("magnesium supplement", "magnesium citrate", "магний", "магній", "magnesio", "magnésium")),
+)
+
 val EVENT_PRESETS = listOf(
     HealthPreset("took-medication", "Took medication", HealthKind.MEDICATION),
     HealthPreset("vaccination", "Vaccination", HealthKind.MEDICATION, tags = listOf("vaccine")),
@@ -185,7 +223,7 @@ val EVENT_PRESETS = listOf(
     HealthPreset("fainting", "Fainting", HealthKind.SYMPTOM, bodyPart = "head", synonyms = listOf("fainted", "passed out", "syncope", "обморок", "потерял сознание", "потеряла сознание", "непритомність", "знепритомнів", "ohnmacht", "desmayo", "síncope", "évanouissement")),
 )
 
-private val ALL_PRESETS = MEASUREMENT_PRESETS + SYMPTOM_PRESETS + ILLNESS_PRESETS + PROCEDURE_PRESETS + EVENT_PRESETS
+private val ALL_PRESETS = MEASUREMENT_PRESETS + SYMPTOM_PRESETS + ILLNESS_PRESETS + PROCEDURE_PRESETS + MEDICATION_PRESETS + EVENT_PRESETS
 
 fun findPreset(id: String): HealthPreset? = ALL_PRESETS.firstOrNull { it.id == id }
 
@@ -194,6 +232,7 @@ private val QUICK = mapOf(
     HealthKind.MEASUREMENT to MEASUREMENT_PRESETS,
     HealthKind.SYMPTOM to SYMPTOM_PRESETS,
     HealthKind.ILLNESS to ILLNESS_PRESETS,
+    HealthKind.MEDICATION to MEDICATION_PRESETS,
     HealthKind.PROCEDURE to PROCEDURE_PRESETS,
 )
 

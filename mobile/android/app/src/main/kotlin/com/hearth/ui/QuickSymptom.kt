@@ -39,11 +39,15 @@ import java.time.LocalTime
 private const val NONE = ""
 private const val CUSTOM = "*"
 
+/** The kinds the row saves: its lists, in this order, and what typed text can be. */
+private val QUICK_KINDS = listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.MEDICATION, HealthKind.PROCEDURE)
+
 /**
  * One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
- * for what they are down with (a cold, "feeling unwell"), or for a treatment or checkup they had.
- * Pick from the three lists (the ones this person already records come first; the pick decides
- * symptom, illness or procedure) or type
+ * for what they are down with (a cold, "feeling unwell"), for a medicine they took (listed by
+ * ingredient; a typed brand counts as its ingredient), or for a treatment or checkup they had.
+ * Pick from the lists (the ones this person already records come first; the pick decides
+ * symptom, illness, medication or procedure) or type
  * another and say which it is, optionally rate a symptom and add a note, save. Date and time are
  * now. The symptom's structured details and anything else (another date, the side of the body)
  * belong in the full form.
@@ -54,7 +58,7 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
     val scope = rememberCoroutineScope()
     var personId by remember(initialPerson) { mutableStateOf(initialPerson) }
     val order = remember(entries, personId) {
-        presetOrder(listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.PROCEDURE), entries.filter { personId.isEmpty() || it.personId == personId })
+        presetOrder(QUICK_KINDS, entries.filter { personId.isEmpty() || it.personId == personId })
     }
     var choice by remember { mutableStateOf(NONE) }
     var typed by remember { mutableStateOf("") }
@@ -111,8 +115,7 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
         if (choice == CUSTOM) {
             OutlinedTextField(typed, { typed = it }, placeholder = { Text(t("quickSymptom.placeholder")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             if (preset == null) {
-                val kinds = listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.PROCEDURE)
-                Picker(t("healthLog.kind"), custom.id, kinds.map { it.id to t("kind.${it.id}") }, modifier = Modifier.fillMaxWidth()) { id -> custom = kinds.first { it.id == id } }
+                Picker(t("healthLog.kind"), custom.id, QUICK_KINDS.map { it.id to t("kind.${it.id}") }, modifier = Modifier.fillMaxWidth()) { id -> custom = QUICK_KINDS.first { it.id == id } }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

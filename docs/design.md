@@ -266,7 +266,9 @@ kb fields at tier 0, so the user gets a decision frame even without any LLM.
   symptoms and treatments (toothache, bleeding gums, teething, a filling, an extraction…) the teeth,
   picked on a tooth chart of both jaws and stored as FDI numbers (`teeth: "16 26 55"`), where milk
   teeth have their own numbers (51–85, `health/teeth.ts`). The log's Quick
-  symptom bar records one in a tap. An **illness** is an entry of its own kind for what the person is
+  symptom bar records one in a tap. Everyday **medicines** are presets too, each under its active
+  ingredient: a brand name (Tylenol, Nurofen) is a synonym, so either finds it and the entry is
+  saved under the ingredient; only brands with that one ingredient everywhere are listed. An **illness** is an entry of its own kind for what the person is
   down with, named as exactly as they know it: the preset list runs from wide names ("Feeling
   unwell", "Infection", "Cold or flu", "Stomach bug") to narrow ones ("Flu", "COVID-19",
   "Tonsillitis"), each narrow one naming the wider one it refines, so "Feeling unwell" on Monday

@@ -168,6 +168,42 @@ enum HealthPresets {
         HealthPreset(id: "hay-fever", title: "Hay fever", kind: .illness, synonyms: ["hayfever", "pollen allergy", "seasonal allergy", "поллиноз", "сенная лихорадка", "поліноз", "heuschnupfen", "fiebre del heno", "rhume des foins"]),
     ]
 
+    /// Everyday medicines, each under its active ingredient (presets.ts `MEDICATION_PRESETS`): that
+    /// is the title an entry is saved with; the brand names people know them by are synonyms.
+    static let medications: [HealthPreset] = [
+        HealthPreset(id: "paracetamol", title: "Paracetamol", kind: .medication, synonyms: ["acetaminophen", "apap", "tylenol", "panadol", "calpol", "efferalgan", "doliprane", "dafalgan", "ben-u-ron", "gelocatil", "apiretal", "tempra", "парацетамол", "панадол", "эффералган", "ефералган", "цефекон", "paracétamol"]),
+        HealthPreset(id: "ibuprofen", title: "Ibuprofen", kind: .medication, synonyms: ["advil", "motrin", "nurofen", "brufen", "ibuprom", "dolormin", "espidifen", "dalsy", "ибупрофен", "нурофен", "ібупрофен", "ibuprofeno", "ibuprofène"]),
+        HealthPreset(id: "aspirin", title: "Aspirin", kind: .medication, synonyms: ["acetylsalicylic acid", "asa", "aspirina", "aspirine", "aspégic", "аспирин", "ацетилсалициловая кислота", "упсарин упса", "аспірин", "ацетилсаліцилова кислота", "acetylsalicylsäure", "ácido acetilsalicílico", "acide acétylsalicylique"]),
+        HealthPreset(id: "naproxen", title: "Naproxen", kind: .medication, synonyms: ["aleve", "naprosyn", "anaprox", "nalgesin", "antalgin", "напроксен", "налгезин", "naproxeno", "naproxène"]),
+        HealthPreset(id: "diclofenac", title: "Diclofenac", kind: .medication, synonyms: ["voltaren", "voltarol", "voltarène", "cataflam", "диклофенак", "вольтарен", "ортофен", "диклак", "диклоберл", "diclofenaco", "diclofénac"]),
+        HealthPreset(id: "metamizole", title: "Metamizole", kind: .medication, synonyms: ["dipyrone", "metamizol", "novalgin", "novaminsulfon", "nolotil", "analgin", "dipirona", "метамизол", "анальгин", "метамізол", "анальгін", "métamizole"]),
+        HealthPreset(id: "cetirizine", title: "Cetirizine", kind: .medication, synonyms: ["zyrtec", "zirtec", "reactine", "цетиризин", "зиртек", "зіртек", "цетрин", "зодак", "cetirizin", "cetirizina", "cétirizine"]),
+        HealthPreset(id: "loratadine", title: "Loratadine", kind: .medication, synonyms: ["claritin", "clarityn", "claritine", "clarityne", "лоратадин", "кларитин", "ломилан", "loratadin", "loratadina"]),
+        HealthPreset(id: "fexofenadine", title: "Fexofenadine", kind: .medication, synonyms: ["allegra", "telfast", "фексофенадин", "телфаст", "аллегра", "фексадин", "fexofenadin", "fexofenadina", "fexofénadine"]),
+        HealthPreset(id: "diphenhydramine", title: "Diphenhydramine", kind: .medication, synonyms: ["дифенгидрамин", "димедрол", "дифенгідрамін", "diphenhydramin", "difenhidramina", "diphénhydramine"]),
+        HealthPreset(id: "omeprazole", title: "Omeprazole", kind: .medication, synonyms: ["prilosec", "losec", "mopral", "antra", "omep", "омепразол", "омез", "ультоп", "лосек", "omeprazol", "oméprazole"]),
+        HealthPreset(id: "famotidine", title: "Famotidine", kind: .medication, synonyms: ["pepcid", "фамотидин", "квамател", "famotidin", "famotidina"]),
+        HealthPreset(id: "loperamide", title: "Loperamide", kind: .medication, synonyms: ["imodium", "lopedium", "fortasec", "лоперамид", "имодиум", "лопедиум", "лоперамід", "імодіум", "loperamid", "loperamida", "lopéramide"]),
+        HealthPreset(id: "simethicone", title: "Simethicone", kind: .medication, synonyms: ["simeticone", "gas-x", "mylicon", "infacol", "espumisan", "sab simplex", "lefax", "aero-red", "симетикон", "эспумизан", "еспумізан", "боботик", "саб симплекс", "simeticon", "simeticona", "siméticone"]),
+        HealthPreset(id: "drotaverine", title: "Drotaverine", kind: .medication, synonyms: ["no-spa", "nospa", "no-shpa", "дротаверин", "но-шпа", "но шпа", "ношпа", "drotaverin", "drotaverina", "drotavérine"]),
+        HealthPreset(id: "activated-charcoal", title: "Activated charcoal", kind: .medication, synonyms: ["charcoal", "charcoal tablets", "activated carbon", "активированный уголь", "уголь", "активоване вугілля", "вугілля", "aktivkohle", "kohletabletten", "carbón activado", "charbon actif", "charbon activé"]),
+        HealthPreset(id: "oral-rehydration-salts", title: "Oral rehydration salts", kind: .medication, synonyms: ["ors", "oral rehydration solution", "rehydration salts", "electrolytes", "pedialyte", "dioralyte", "elotrans", "regidron", "регидрон", "регідрон", "elektrolyte", "suero oral", "sales de rehidratación oral", "sro"]),
+        HealthPreset(id: "xylometazoline", title: "Xylometazoline", kind: .medication, synonyms: ["otrivin", "otrivine", "otriven", "olynth", "ксилометазолин", "ксилометазолін", "отривин", "галазолин", "ксимелин", "снуп", "xylometazolin", "xilometazolina", "xylométazoline"]),
+        HealthPreset(id: "oxymetazoline", title: "Oxymetazoline", kind: .medication, synonyms: ["afrin", "nasivin", "respibien", "aturgyl", "оксиметазолин", "оксиметазолін", "називин", "назол", "oxymetazolin", "oximetazolina", "oxymétazoline"]),
+        HealthPreset(id: "dextromethorphan", title: "Dextromethorphan", kind: .medication, synonyms: ["dxm", "delsym", "декстрометорфан", "dextrometorfano", "dextrométhorphane"]),
+        HealthPreset(id: "guaifenesin", title: "Guaifenesin", kind: .medication, synonyms: ["guaiphenesin", "mucinex", "гвайфенезин", "guaifenesina", "guaïfénésine"]),
+        HealthPreset(id: "ambroxol", title: "Ambroxol", kind: .medication, synonyms: ["mucosolvan", "lasolvan", "ambrobene", "mucosan", "амброксол", "лазолван", "амбробене"]),
+        HealthPreset(id: "acetylcysteine", title: "Acetylcysteine", kind: .medication, synonyms: ["nac", "n-acetylcysteine", "acc", "fluimucil", "mucomyst", "ацетилцистеин", "ацц", "флуимуцил", "ацетилцистеїн", "acetylcystein", "acetilcisteína", "acétylcystéine"]),
+        HealthPreset(id: "amoxicillin", title: "Amoxicillin", kind: .medication, synonyms: ["amoxil", "clamoxyl", "амоксициллин", "флемоксин", "флемоксин солютаб", "амосин", "оспамокс", "амоксицилін", "amoxicilina", "amoxicilline"]),
+        HealthPreset(id: "salbutamol", title: "Salbutamol", kind: .medication, synonyms: ["albuterol", "ventolin", "ventoline", "proair", "proventil", "sultanol", "сальбутамол", "вентолин", "вентолін"]),
+        HealthPreset(id: "hydrocortisone", title: "Hydrocortisone", kind: .medication, synonyms: ["hydrocortisone cream", "cortizone-10", "cortaid", "гидрокортизон", "гідрокортизон", "hydrocortison", "hidrocortisona"]),
+        HealthPreset(id: "melatonin", title: "Melatonin", kind: .medication, synonyms: ["circadin", "мелатонин", "мелаксен", "мелатонін", "melatonina", "mélatonine"]),
+        HealthPreset(id: "vitamin-d", title: "Vitamin D", kind: .medication, synonyms: ["vitamin d3", "d3", "cholecalciferol", "colecalciferol", "vigantol", "vigantoletten", "dekristol", "витамин d", "витамин д", "витамин d3", "холекальциферол", "аквадетрим", "вигантол", "вітамін d", "вітамін д", "vitamina d", "vitamine d"]),
+        HealthPreset(id: "vitamin-c", title: "Vitamin C", kind: .medication, synonyms: ["ascorbic acid", "витамин c", "витамин с", "аскорбиновая кислота", "аскорбинка", "вітамін c", "вітамін с", "аскорбінова кислота", "ascorbinsäure", "vitamina c", "ácido ascórbico", "vitamine c", "acide ascorbique"]),
+        HealthPreset(id: "iron", title: "Iron", kind: .medication, synonyms: ["iron supplement", "iron tablets", "ferrous sulfate", "ferrous sulphate", "ferrous fumarate", "tardyferon", "железо", "препарат железа", "залізо", "препарат заліза", "eisen", "eisentabletten", "hierro", "fer"]),
+        HealthPreset(id: "magnesium", title: "Magnesium", kind: .medication, synonyms: ["magnesium supplement", "magnesium citrate", "магний", "магній", "magnesio", "magnésium"]),
+    ]
+
     static let events: [HealthPreset] = [
         HealthPreset(id: "took-medication", title: "Took medication", kind: .medication),
         HealthPreset(id: "vaccination", title: "Vaccination", kind: .medication, tags: ["vaccine"]),
@@ -177,11 +213,12 @@ enum HealthPresets {
         HealthPreset(id: "fainting", title: "Fainting", kind: .symptom, bodyPart: "head", synonyms: ["fainted", "passed out", "syncope", "обморок", "потерял сознание", "потеряла сознание", "непритомність", "знепритомнів", "ohnmacht", "desmayo", "síncope", "évanouissement"]),
     ]
 
-    static let all = measurements + symptoms + illnesses + procedures + events
+    static let all = measurements + symptoms + illnesses + procedures + medications + events
 
     /// The lists a quick bar offers, by the kind of entry it saves.
     private static let quick: [HealthKind: [HealthPreset]] = [
-        .measurement: measurements, .symptom: symptoms, .illness: illnesses, .procedure: procedures,
+        .measurement: measurements, .symptom: symptoms, .illness: illnesses, .medication: medications,
+        .procedure: procedures,
     ]
 
     /// Presets of these kinds ordered for a quick bar (presets.ts `presetOrder`): the ones this

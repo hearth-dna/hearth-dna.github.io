@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
-/// or for a treatment or checkup they had: teeth cleaning, an eye exam. Pick from both lists (the
-/// ones this person already records come first; the pick decides symptom or procedure) or type
+/// for a medicine they took (listed by ingredient; a typed brand counts as its ingredient), or for a
+/// treatment or checkup they had: teeth cleaning, an eye exam. Pick from the lists (the ones this
+/// person already records come first; the pick decides symptom, medication or procedure) or type
 /// another and say which it is, optionally rate a symptom and add a note, save. Date and time are
 /// now. The symptom's structured details and anything else (another date, the side of the body)
 /// belong in the full form.
@@ -14,6 +15,8 @@ struct QuickSymptom: View {
     /// Picker tags that are not a preset id: nothing chosen yet, and "something else".
     private static let unchosen = ""
     private static let custom = "*"
+    /// The kinds the row saves: its lists, in this order, and what typed text can be.
+    private static let kinds: [HealthKind] = [.symptom, .illness, .medication, .procedure]
 
     @State private var personId = ""
     @State private var choice = QuickSymptom.unchosen
@@ -30,7 +33,7 @@ struct QuickSymptom: View {
 
     private var order: [HealthPreset] {
         HealthPresets.presetOrder(
-            [.symptom, .illness, .procedure], store.entries.filter { personId.isEmpty || $0.personId == personId }
+            QuickSymptom.kinds, store.entries.filter { personId.isEmpty || $0.personId == personId }
         )
     }
 
@@ -75,7 +78,7 @@ struct QuickSymptom: View {
                 TextField(t("quickSymptom.placeholder"), text: $typed).textFieldStyle(.roundedBorder)
                 if preset == nil {
                     Picker(t("healthLog.kind"), selection: $custom) {
-                        ForEach([HealthKind.symptom, .illness, .procedure]) { k in Text(t("kind.\(k.rawValue)")).tag(k) }
+                        ForEach(QuickSymptom.kinds) { k in Text(t("kind.\(k.rawValue)")).tag(k) }
                     }
                     .pickerStyle(.segmented)
                 }

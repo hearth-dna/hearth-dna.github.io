@@ -20,10 +20,11 @@ class PresetsTest {
         assertEquals(webIds("s"), SYMPTOM_PRESETS.map { it.id })
         assertEquals(webIds("proc"), PROCEDURE_PRESETS.map { it.id })
         assertEquals(webIds("ill"), ILLNESS_PRESETS.map { it.id })
+        assertEquals(webIds("med"), MEDICATION_PRESETS.map { it.id })
     }
 
     @Test fun `has the web's symptom and procedure synonyms`() {
-        for (p in SYMPTOM_PRESETS + ILLNESS_PRESETS + PROCEDURE_PRESETS + EVENT_PRESETS.filter { it.kind == HealthKind.SYMPTOM }) {
+        for (p in SYMPTOM_PRESETS + ILLNESS_PRESETS + PROCEDURE_PRESETS + MEDICATION_PRESETS + EVENT_PRESETS.filter { it.kind == HealthKind.SYMPTOM }) {
             val want = synonyms.optJSONArray(p.id)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             assertEquals(p.id, want, p.synonyms)
         }
@@ -38,6 +39,9 @@ class PresetsTest {
         assertEquals("T(preset.eye-irritation)", entryTitle(e(HealthKind.SYMPTOM, "Eye irritation"), t))
         assertEquals("T(preset.weight)", entryTitle(e(HealthKind.MEASUREMENT, "вес"), t))
         assertEquals("T(preset.injury)", entryTitle(e(HealthKind.SYMPTOM, "Injury"), t))
+        // A medicine is its ingredient, whichever brand it was typed as.
+        assertEquals("T(preset.ibuprofen)", entryTitle(e(HealthKind.MEDICATION, "Нурофен"), t))
+        assertEquals("Paracetamol", presetOf(HealthKind.MEDICATION, "Tylenol")?.title)
         // Another kind's preset does not claim the entry, and an unknown title stays as typed.
         assertEquals("Headache", entryTitle(e(HealthKind.OTHER, "Headache"), t))
         assertEquals("Knee clicks", entryTitle(e(HealthKind.SYMPTOM, "Knee clicks"), t))

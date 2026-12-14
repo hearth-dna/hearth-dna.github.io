@@ -18,12 +18,17 @@ import { PresetSearch } from './PresetSearch'
 import { QuickBar } from './QuickBar'
 import { WhenInputs } from './WhenInputs'
 
+/** The kinds the bar saves: its lists, in this order, and what text that names no preset can be. */
+const CUSTOM = ['symptom', 'illness', 'medication', 'procedure'] as const
+type Custom = (typeof CUSTOM)[number]
+
 /**
  * One line for how someone feels right now — a runny nose, a cough, red eyes, a stool that was
- * not right — for what they are down with (a cold, "feeling unwell"), or for a treatment or checkup
- * they had: teeth cleaning, an eye exam. Search and pick from the three lists (recently used
+ * not right — for what they are down with (a cold, "feeling unwell"), for a medicine they took
+ * (found by ingredient or brand, saved under the ingredient), or for a treatment or checkup
+ * they had: teeth cleaning, an eye exam. Search and pick from the four lists (recently used
  * first; a name that is a known one or one of its synonyms counts as that preset and decides
- * whether it is a symptom, an illness or a procedure, any other text is a custom entry
+ * whether it is a symptom, an illness, a medication or a procedure, any other text is a custom entry
  * of the kind chosen beside it), optionally rate a symptom, fill its details and add a note, save —
  * date and time are now unless changed. Anything more (the side of the body) belongs in the full
  * add form.
@@ -45,7 +50,7 @@ export function QuickSymptom({
   const [personId, setPersonId] = useState(initialPerson)
   const [text, setText] = useState('')
   // What custom text is saved as; a preset brings its own kind.
-  const [custom, setCustom] = useState<'symptom' | 'illness' | 'procedure'>('symptom')
+  const [custom, setCustom] = useState<Custom>('symptom')
   const [severity, setSeverity] = useState('')
   const [note, setNote] = useState('')
   // Empty: now, taken when saving.
@@ -61,7 +66,7 @@ export function QuickSymptom({
     if (personId) hasConsent(db, 'import_document', personId).then(setConsented)
   }, [db, personId])
 
-  const order = useMemo(() => presetOrder(['symptom', 'illness', 'procedure'], entries), [entries])
+  const order = useMemo(() => presetOrder([...CUSTOM], entries), [entries])
   const shown = (p: HealthPreset) => t(`preset.${p.id}`)
   const preset = presetNamed(order, text, shown)
   const kind = preset ? preset.kind : custom
@@ -141,11 +146,13 @@ export function QuickSymptom({
           aria-label={t('healthLog.kind')}
           value={kind}
           disabled={!!preset}
-          onChange={(e) => setCustom(e.target.value as 'symptom' | 'illness' | 'procedure')}
+          onChange={(e) => setCustom(e.target.value as Custom)}
         >
-          <option value="symptom">{t('kind.symptom')}</option>
-          <option value="illness">{t('kind.illness')}</option>
-          <option value="procedure">{t('kind.procedure')}</option>
+          {CUSTOM.map((k) => (
+            <option key={k} value={k}>
+              {t(`kind.${k}`)}
+            </option>
+          ))}
         </select>
         <PresetSearch
           presets={order}

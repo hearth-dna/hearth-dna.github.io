@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  foundBy,
   type HealthPreset,
   illnessNames,
+  MEDICATION_PRESETS,
   presetNamed,
+  presetOf,
   presetOrder,
   sameIllness,
   searchPresets,
@@ -81,5 +84,33 @@ describe('the quick symptom bar', () => {
       ...new Set([p.title, ...(p.synonyms ?? [])].map((n) => n.toLowerCase())),
     ])
     expect(new Set(names).size).toBe(names.length)
+  })
+})
+
+describe('medications', () => {
+  const bar = presetOrder(['symptom', 'illness', 'medication', 'procedure'], [])
+
+  it('are found by ingredient or brand, in any listed language, and are the ingredient', () => {
+    expect(presetNamed(bar, 'Nurofen', shown)).toMatchObject({ id: 'ibuprofen', kind: 'medication' })
+    expect(presetNamed(bar, 'tylenol', shown)?.title).toBe('Paracetamol')
+    expect(presetNamed(bar, 'Acetaminophen', shown)?.id).toBe('paracetamol')
+    expect(presetNamed(bar, 'но-шпа', shown)?.id).toBe('drotaverine')
+    expect(ids(searchPresets(bar, 'pana', shown))).toEqual(['paracetamol'])
+    expect(presetOf({ kind: 'medication', title: 'Нурофен' })?.id).toBe('ibuprofen')
+    // A brand with something else in it is not the ingredient.
+    expect(presetNamed(bar, 'Nurofen Plus', shown)).toBeUndefined()
+  })
+
+  it('say which name found them when the shown one does not have it', () => {
+    const ibuprofen = MEDICATION_PRESETS[1]
+    expect(foundBy(ibuprofen, 'nuro', shown)).toBe('nurofen')
+    expect(foundBy(ibuprofen, 'ibu', shown)).toBe('')
+    expect(foundBy(ibuprofen, '', shown)).toBe('')
+  })
+
+  it('all have other names, and none shares a name with anything else in the bar', () => {
+    for (const p of MEDICATION_PRESETS) expect(p.synonyms?.length, p.id).toBeGreaterThan(0)
+    for (const p of MEDICATION_PRESETS)
+      for (const n of [p.title, ...(p.synonyms ?? [])]) expect(presetNamed(bar, n, shown)?.id, n).toBe(p.id)
   })
 })
