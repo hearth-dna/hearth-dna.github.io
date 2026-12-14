@@ -1,4 +1,15 @@
-import { Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  lazy,
+  type MouseEvent,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useApp } from '../app/context'
 import { basket } from '../ask/basket'
 import { healthKey } from '../ask/recommend'
@@ -261,10 +272,20 @@ export function HealthTable({
       aria-label={t('healthTable.selectRow', { title: title(e), date: e.date })}
       onClick={(ev) => ev.stopPropagation()}
       // With Shift held, everything from the last one ticked to this one follows it.
-      onChange={(ev) => pick(e.id, (ev.nativeEvent as MouseEvent).shiftKey === true)}
+      onChange={(ev) => pick(e.id, (ev.nativeEvent as globalThis.MouseEvent).shiftKey === true)}
     />
   )
   const toggle = (id: string) => setOpen(open === id ? null : id)
+  // A click anywhere on an entry with Shift, Ctrl or ⌘ held ticks it instead of opening it, as in
+  // a file list: Shift takes everything from the last one ticked, the others just this one.
+  const rowClick = (ev: MouseEvent, id: string) => {
+    if (ev.shiftKey || ev.ctrlKey || ev.metaKey) pick(id, ev.shiftKey)
+    else toggle(id)
+  }
+  // Shift-click must not select the text between the two clicks.
+  const noSelect = (ev: MouseEvent) => {
+    if (ev.shiftKey) ev.preventDefault()
+  }
   const pickView = (v: View) => {
     setView(v)
     try {
@@ -450,7 +471,8 @@ export function HealthTable({
         type="button"
         className="hl-card-main"
         aria-expanded={open === e.id}
-        onClick={() => toggle(e.id)}
+        onMouseDown={noSelect}
+        onClick={(ev) => rowClick(ev, e.id)}
       >
         <span className="hl-card-top">
           <span className={`badge kind-${e.kind}`}>{t(`kind.${e.kind}`)}</span>
@@ -854,7 +876,11 @@ export function HealthTable({
             <tbody>
               {shown.map((e) => (
                 <Fragment key={e.id}>
-                  <tr className={open === e.id ? 'open' : ''} onClick={() => toggle(e.id)}>
+                  <tr
+                    className={open === e.id ? 'open' : ''}
+                    onMouseDown={noSelect}
+                    onClick={(ev) => rowClick(ev, e.id)}
+                  >
                     <td className="pick">{checkbox(e)}</td>
                     <td className="nowrap">
                       {e.date}
