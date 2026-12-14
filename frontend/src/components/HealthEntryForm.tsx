@@ -14,6 +14,7 @@ import {
   findPreset,
   presetOf,
   presetsFor,
+  scaleStep,
 } from '../health/presets'
 import { healthCourses } from '../health/recovery'
 import { useT } from '../i18n/context'
@@ -179,6 +180,8 @@ export function HealthEntryForm({
   const fields = kind ? { ...FIELDS[kind], ...(edit && edit.entry.value !== null && { value: true }) } : {}
   const preset = findPreset(form.preset)
   const pair = kind === 'measurement' ? preset?.pair : undefined
+  // A rating offers its ten steps; a saved one that is not a whole step keeps the number box.
+  const scale = kind === 'measurement' && /^(|[1-9]|10)$/.test(form.value.trim()) ? preset?.scale : undefined
   const numeric = (s: string) => s.trim() !== '' && Number.isFinite(Number(s))
   const valid =
     !!personId &&
@@ -385,16 +388,30 @@ export function HealthEntryForm({
       </div>
       {fields.value && (
         <div className="row mt-3">
-          <label className="field">
-            {pair ? t('healthLog.valueOf', { label: t(`preset.pair.${pair[0]}`) }) : t('healthLog.value')}
-            <input
-              type="number"
-              inputMode="decimal"
-              step={preset?.step ?? 'any'}
-              value={form.value}
-              onChange={(e) => setForm({ ...form, value: e.target.value })}
-            />
-          </label>
+          {scale ? (
+            <label className="field">
+              {t('healthLog.value')}
+              <select value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })}>
+                <option value="">—</option>
+                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {scaleStep(scale, n, t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="field">
+              {pair ? t('healthLog.valueOf', { label: t(`preset.pair.${pair[0]}`) }) : t('healthLog.value')}
+              <input
+                type="number"
+                inputMode="decimal"
+                step={preset?.step ?? 'any'}
+                value={form.value}
+                onChange={(e) => setForm({ ...form, value: e.target.value })}
+              />
+            </label>
+          )}
           {pair && (
             <label className="field">
               {t('healthLog.valueOf', { label: t(`preset.pair.${pair[1]}`) })}
