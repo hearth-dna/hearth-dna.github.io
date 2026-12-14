@@ -278,6 +278,8 @@ private struct NativeTabs: View {
     @State private var tab = Tab.health
     @State private var healthScope: String?
     @StateObject private var basket = AskBasket()
+    /// The tab Ask AI was pressed on, for Ask's Back button; forgotten when Ask is left.
+    @State private var askedFrom: Tab?
 
     /// The place data is being loaded from right now (a cloud drive, a folder, a file), if any.
     private var loadingFrom: String? {
@@ -317,7 +319,7 @@ private struct NativeTabs: View {
             DnaScreen(repo: people.repo, kb: Kb.bundled)
                 .tabItem { Label(t("app.navDna"), systemImage: "circle.hexagongrid") }
                 .tag(Tab.dna)
-            AskScreen(repo: people.repo, kb: Kb.bundled, basket: basket)
+            AskScreen(repo: people.repo, kb: Kb.bundled, basket: basket, onBack: askedFrom == nil ? nil : { if let from = askedFrom { tab = from } })
                 .tabItem { Label(t("app.navAsk"), systemImage: "bubble.left.and.bubble.right") }
                 .tag(Tab.ask)
             SettingsScreen(repo: people.repo, kb: Kb.bundled, backups: backups, onLanguage: onLanguage, onErased: onErased)
@@ -326,10 +328,13 @@ private struct NativeTabs: View {
         }
         // Opening Ask, from the bar or a screen's Ask AI button, takes the ticked records.
         .onChange(of: tab) { _, next in
-            if next == .ask { basket.take() }
+            if next == .ask { basket.take() } else { askedFrom = nil }
         }
         .environmentObject(basket)
-        .environment(\.openAsk) { tab = .ask }
+        .environment(\.openAsk) {
+            if tab != .ask { askedFrom = tab }
+            tab = .ask
+        }
         // Data loaded from the backup place: the lists read again.
         .onChange(of: backups.pulled) {
             try? health.reload()

@@ -10,6 +10,8 @@ struct AskScreen: View {
     let repo: Repo
     let kb: Kb
     @ObservedObject var basket: AskBasket
+    /// Returns to the tab Ask AI was pressed on; nil when Ask was opened from the tab bar.
+    let onBack: (() -> Void)?
 
     @State private var persons: [Person] = []
     /// Selected person ids, in the order they were picked.
@@ -87,6 +89,15 @@ struct AskScreen: View {
                 }
             }
             .navigationTitle(t("askPage.title"))
+            .toolbar {
+                if let onBack {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: onBack) {
+                            Label(t("common.back"), systemImage: "chevron.backward").labelStyle(.titleAndIcon)
+                        }
+                    }
+                }
+            }
             .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
                 Button(t("common.close"), role: .cancel) {}
             }

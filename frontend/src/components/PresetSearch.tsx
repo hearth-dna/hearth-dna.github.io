@@ -1,10 +1,11 @@
 import { useId, useState } from 'react'
-import { type HealthPreset, presetNamed, searchPresets } from '../health/presets'
+import { foundBy, type HealthPreset, presetNamed, searchPresets } from '../health/presets'
 
 /**
  * A search box over presets that works the same on a phone and a computer: typing filters the
  * list under it (shown name, English title, synonyms), a tap or Enter picks, and text that names
- * no preset stays as typed, a custom entry. Not a `<datalist>`: phone browsers barely show one.
+ * no preset stays as typed, a custom entry. A preset found by another name than the one shown
+ * says which beside it: "Ibuprofen" for "nuro" shows "nurofen". Not a `<datalist>`: phone browsers barely show one.
  */
 export function PresetSearch({
   presets,
@@ -89,6 +90,7 @@ export function PresetSearch({
               onKeyDown={(e) => e.key === 'Enter' && pick(p)}
             >
               {name(p)}
+              {foundBy(p, value, name) && <span className="muted">{foundBy(p, value, name)}</span>}
             </div>
           ))}
         </div>

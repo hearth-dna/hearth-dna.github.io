@@ -213,7 +213,8 @@ to be the most-used tier.
    ticked on the page that is open (health-log entries, DNA markers) are counted on it, and
    opening Ask by any route takes them into the pack; Charts has a button that takes the readings
    drawn. The question and the pack are kept in memory between pages (`ask/basket.ts`), so the
-   user can go back for more records; they are gone on reload.
+   user can go back for more records; they are gone on reload. Ask opened this way has a Back
+   button to the page it was opened from.
    Tier 3: send after an explicit confirmation dialog.
 5. The user can paste the assistant's reply back into a note attached to the question; the app
    stores Q, context and A locally in `chat`.
@@ -265,7 +266,12 @@ kb fields at tier 0, so the user gets a decision frame even without any LLM.
   symptoms and treatments (toothache, bleeding gums, teething, a filling, an extraction…) the teeth,
   picked on a tooth chart of both jaws and stored as FDI numbers (`teeth: "16 26 55"`), where milk
   teeth have their own numbers (51–85, `health/teeth.ts`). The log's Quick
-  symptom bar records one in a tap. An **illness** is an entry of its own kind for what the person is
+  symptom bar records one in a tap. Everyday **medicines** are presets too, each under its active
+  ingredient: a brand name (Tylenol, Nurofen) is a synonym, so either finds it and the entry is
+  saved under the ingredient; only brands with that one ingredient everywhere are listed. How something **was** (sleep quality,
+  mood, stress, energy) is a measurement on a 1–10 scale, so it charts like any other; such a
+  preset names what 1 and 10 mean (`scale`: bad–good or low–high) and the quick bars and the add form offer the
+  ten steps instead of a number box. An **illness** is an entry of its own kind for what the person is
   down with, named as exactly as they know it: the preset list runs from wide names ("Feeling
   unwell", "Infection", "Cold or flu", "Stomach bug") to narrow ones ("Flu", "COVID-19",
   "Tonsillitis"), each narrow one naming the wider one it refines, so "Feeling unwell" on Monday

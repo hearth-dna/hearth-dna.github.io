@@ -5,6 +5,8 @@ import synonyms from './synonyms.json'
  * Other names for each symptom preset, by id: what a person types or a document says for the
  * same symptom in English, Russian, Ukrainian, German, Spanish and French. The UI name in every
  * language comes from the locale files (`preset.<id>`). Lower case; matching ignores case anyway.
+ * For a medication they are the ingredient's other names and the brands sold with only that
+ * ingredient in them: a brand that means different drugs in different countries is left out.
  */
 const SYNONYMS: Record<string, string[]> = synonyms
 
@@ -24,6 +26,11 @@ export interface HealthPreset {
   unit?: string
   /** Measurements with two numbers (systolic/diastolic); labels shown next to each input. */
   pair?: [string, string]
+  /**
+   * Ratings from 1 to 10 of how something was (sleep, mood): what 1 and 10 mean, as `scale.<word>`.
+   * They stay measurements, so they chart; the quick bar offers the ten steps instead of a number box.
+   */
+  scale?: Scale
   /** Input hints; no validation beyond "is a number". */
   step?: number
   /** Other names a spreadsheet or device export uses for this measurement (CSV import). */
@@ -57,6 +64,15 @@ export type DetailField =
   | { id: string; kind: 'teeth'; milk?: true }
 
 export type DetailValue = number | string | true
+
+export type Scale = ['bad', 'good'] | ['low', 'high']
+
+/** A step of a rating as the picker names it: "7/10", with what the ends mean on 1 and 10. */
+export function scaleStep(scale: Scale, n: number, t: (key: string, vars?: { n: number }) => string): string {
+  const end = n === 1 ? scale[0] : n === 10 ? scale[1] : ''
+  const step = t('healthLog.outOfTen', { n })
+  return end ? `${step} · ${t(`scale.${end}`)}` : step
+}
 
 const times = (f: number) => (v: number) => v * f
 const LB = times(0.45359237)
@@ -212,8 +228,23 @@ export const MEASUREMENT_PRESETS: HealthPreset[] = [
     unitAliases: ['l', 'л', 'litre', 'liter'],
     units: { ml: times(0.001), мл: times(0.001), 'fl oz': times(0.0295735), floz: times(0.0295735) },
   }),
-  m('mood', 'Mood', '/10', 1, { synonyms: ['настроение'] }),
-  m('stress', 'Stress', '/10', 1, { synonyms: ['стресс'] }),
+  m('mood', 'Mood', '/10', 1, { scale: ['bad', 'good'], synonyms: ['настроение'] }),
+  m('stress', 'Stress', '/10', 1, { scale: ['low', 'high'], synonyms: ['стресс'] }),
+  m('sleep-quality', 'Sleep quality', '/10', 1, {
+    scale: ['bad', 'good'],
+    synonyms: [
+      'quality of sleep',
+      'качество сна',
+      'якість сну',
+      'schlafqualität',
+      'calidad del sueño',
+      'qualité du sommeil',
+    ],
+  }),
+  m('energy', 'Energy', '/10', 1, {
+    scale: ['low', 'high'],
+    synonyms: ['energy level', 'энергия', 'бодрость', 'енергія', 'energie', 'energía', 'énergie'],
+  }),
   m('inr', 'INR (blood clotting)', 'ratio', 0.1),
 ]
 
@@ -402,6 +433,51 @@ export const ILLNESS_PRESETS: HealthPreset[] = [
   ill('hay-fever', 'Hay fever', 'allergy'),
 ]
 
+const med = (id: string, title: string): HealthPreset => ({
+  id,
+  title,
+  kind: 'medication',
+  synonyms: SYNONYMS[id],
+})
+
+/**
+ * Everyday medicines, each under its active ingredient: that is the title an entry is saved with,
+ * whichever name found it. The brand names people know them by (Tylenol, Nurofen) are synonyms.
+ */
+export const MEDICATION_PRESETS: HealthPreset[] = [
+  med('paracetamol', 'Paracetamol'),
+  med('ibuprofen', 'Ibuprofen'),
+  med('aspirin', 'Aspirin'),
+  med('naproxen', 'Naproxen'),
+  med('diclofenac', 'Diclofenac'),
+  med('metamizole', 'Metamizole'),
+  med('cetirizine', 'Cetirizine'),
+  med('loratadine', 'Loratadine'),
+  med('fexofenadine', 'Fexofenadine'),
+  med('diphenhydramine', 'Diphenhydramine'),
+  med('omeprazole', 'Omeprazole'),
+  med('famotidine', 'Famotidine'),
+  med('loperamide', 'Loperamide'),
+  med('simethicone', 'Simethicone'),
+  med('drotaverine', 'Drotaverine'),
+  med('activated-charcoal', 'Activated charcoal'),
+  med('oral-rehydration-salts', 'Oral rehydration salts'),
+  med('xylometazoline', 'Xylometazoline'),
+  med('oxymetazoline', 'Oxymetazoline'),
+  med('dextromethorphan', 'Dextromethorphan'),
+  med('guaifenesin', 'Guaifenesin'),
+  med('ambroxol', 'Ambroxol'),
+  med('acetylcysteine', 'Acetylcysteine'),
+  med('amoxicillin', 'Amoxicillin'),
+  med('salbutamol', 'Salbutamol'),
+  med('hydrocortisone', 'Hydrocortisone'),
+  med('melatonin', 'Melatonin'),
+  med('vitamin-d', 'Vitamin D'),
+  med('vitamin-c', 'Vitamin C'),
+  med('iron', 'Iron'),
+  med('magnesium', 'Magnesium'),
+]
+
 export const EVENT_PRESETS: HealthPreset[] = [
   { id: 'took-medication', title: 'Took medication', kind: 'medication' },
   { id: 'vaccination', title: 'Vaccination', kind: 'medication', tags: ['vaccine'] },
@@ -422,6 +498,7 @@ export const PRESET_GROUPS: { label: string; labelKey: string; presets: HealthPr
   { label: 'Symptoms', labelKey: 'preset.group.symptoms', presets: SYMPTOM_PRESETS },
   { label: 'Illnesses', labelKey: 'preset.group.illnesses', presets: ILLNESS_PRESETS },
   { label: 'Procedures', labelKey: 'preset.group.procedures', presets: PROCEDURE_PRESETS },
+  { label: 'Medications', labelKey: 'preset.group.medications', presets: MEDICATION_PRESETS },
   { label: 'Events', labelKey: 'preset.group.events', presets: EVENT_PRESETS },
 ]
 
@@ -467,10 +544,11 @@ export const detailFieldsOf = (e: { kind: string; title: string }): DetailField[
     ?.details ?? []
 
 /** The lists a quick bar offers, by the kind of entry it saves. */
-const QUICK: Record<'measurement' | 'symptom' | 'illness' | 'procedure', HealthPreset[]> = {
+const QUICK: Record<'measurement' | 'symptom' | 'illness' | 'medication' | 'procedure', HealthPreset[]> = {
   measurement: MEASUREMENT_PRESETS,
   symptom: SYMPTOM_PRESETS,
   illness: ILLNESS_PRESETS,
+  medication: MEDICATION_PRESETS,
   procedure: PROCEDURE_PRESETS,
 }
 
@@ -526,6 +604,17 @@ export function searchPresets(
     .filter((x) => x.r < 4)
     .sort((a, b) => a.r - b.r)
     .map((x) => x.p)
+}
+
+/**
+ * The other name typed text found a preset by, when the shown one does not have it: "nuro" finds
+ * Ibuprofen by "nurofen". '' when the shown name matches or nothing is typed.
+ */
+export function foundBy(p: HealthPreset, text: string, label: (p: HealthPreset) => string): string {
+  const q = loose(text)
+  if (!q || loose(label(p)).includes(q)) return ''
+  const others = p.synonyms ?? []
+  return others.find((n) => loose(n).startsWith(q)) ?? others.find((n) => loose(n).includes(q)) ?? ''
 }
 
 /** The preset that typed text names exactly: its shown name, English title or a synonym. */

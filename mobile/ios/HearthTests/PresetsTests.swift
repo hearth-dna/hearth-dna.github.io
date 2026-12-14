@@ -23,12 +23,13 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthPresets.symptoms.map(\.id), try webIds("s"))
         XCTAssertEqual(HealthPresets.procedures.map(\.id), try webIds("proc"))
         XCTAssertEqual(HealthPresets.illnesses.map(\.id), try webIds("ill"))
+        XCTAssertEqual(HealthPresets.medications.map(\.id), try webIds("med"))
     }
 
     func testHasTheWebsSymptomAndProcedureSynonyms() throws {
         let data = try Data(contentsOf: PresetsTests.healthDir.appendingPathComponent("synonyms.json"))
         let web = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: [String]])
-        for p in HealthPresets.symptoms + HealthPresets.illnesses + HealthPresets.procedures + HealthPresets.events.filter({ $0.kind == .symptom }) {
+        for p in HealthPresets.symptoms + HealthPresets.illnesses + HealthPresets.procedures + HealthPresets.medications + HealthPresets.events.filter({ $0.kind == .symptom }) {
             XCTAssertEqual(p.synonyms, web[p.id] ?? [], p.id)
         }
     }
@@ -48,6 +49,9 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthPresets.entryTitle(entry(.symptom, "Eye irritation"), translated), "T(preset.eye-irritation)")
         XCTAssertEqual(HealthPresets.entryTitle(entry(.measurement, "вес"), translated), "T(preset.weight)")
         XCTAssertEqual(HealthPresets.entryTitle(entry(.symptom, "Injury"), translated), "T(preset.injury)")
+        // A medicine is its ingredient, whichever brand it was typed as.
+        XCTAssertEqual(HealthPresets.entryTitle(entry(.medication, "Нурофен"), translated), "T(preset.ibuprofen)")
+        XCTAssertEqual(HealthPresets.presetOf(kind: .medication, title: "Tylenol")?.title, "Paracetamol")
         // Another kind's preset does not claim the entry, and an unknown title stays as typed.
         XCTAssertEqual(HealthPresets.entryTitle(entry(.other, "Headache"), translated), "Headache")
         XCTAssertEqual(HealthPresets.entryTitle(entry(.symptom, "Knee clicks"), translated), "Knee clicks")
@@ -63,6 +67,34 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthLog.filter([a, b], HealthFilter(text: "zz"), title: shown).map(\.id), ["a"])
         XCTAssertEqual(HealthLog.filter([a, b], HealthFilter(text: "headache"), title: shown).map(\.id), ["a"])
         XCTAssertEqual(HealthLog.sort([a, b], .title, .asc, title: shown).map(\.id), ["b", "a"])
+    }
+
+    func testFindsAPresetByAnyOfItsNamesAndSaysWhichOneFoundIt() {
+        let bar = HealthPresets.presetOrder([.symptom, .illness, .medication, .procedure], [])
+        let shown = { (p: HealthPreset) in p.id == "cough" ? "Кашель" : p.title }
+        XCTAssertEqual(HealthPresets.search(bar, "pana", shown).map(\.id), ["paracetamol"])
+        XCTAssertEqual(HealthPresets.search(bar, "каш", shown).map(\.id), ["cough"])
+        XCTAssertEqual(HealthPresets.search(bar, "flu", shown).first?.id, "flu")
+        XCTAssertEqual(HealthPresets.search(bar, " ", shown), bar)
+        XCTAssertEqual(HealthPresets.search(bar, "zzzz", shown), [])
+        XCTAssertEqual(HealthPresets.named(bar, " Nurofen ", shown)?.id, "ibuprofen")
+        XCTAssertEqual(HealthPresets.named(bar, "кашель", shown)?.id, "cough")
+        XCTAssertNil(HealthPresets.named(bar, "Nurofen Plus", shown))
+        XCTAssertNil(HealthPresets.named(bar, "", shown))
+        let ibuprofen = HealthPresets.medications[1]
+        XCTAssertEqual(HealthPresets.foundBy(ibuprofen, "nuro", shown), "nurofen")
+        XCTAssertEqual(HealthPresets.foundBy(ibuprofen, "ibu", shown), "")
+        XCTAssertEqual(HealthPresets.foundBy(ibuprofen, "", shown), "")
+    }
+
+    func testRatesSleepMoodStressAndEnergyFrom1To10WithTheEndsInWords() throws {
+        let rated = HealthPresets.measurements.filter { $0.scale != nil }
+        XCTAssertEqual(rated.map(\.id), ["mood", "stress", "sleep-quality", "energy"])
+        XCTAssertTrue(rated.allSatisfy { $0.unit == "/10" })
+        let scale = try XCTUnwrap(HealthPresets.find("sleep-quality")?.scale)
+        let step = { (n: Int) in HealthPresets.scaleStep(scale, n, outOfTen: { "\($0)/10" }, self.translated) }
+        XCTAssertEqual([step(1), step(7), step(10)], ["1/10 · T(scale.bad)", "7/10", "10/10 · T(scale.good)"])
+        XCTAssertEqual(HealthPresets.entryTitle(entry(.measurement, "Качество сна"), translated), "T(preset.sleep-quality)")
     }
 
     func testOrdersTheQuickSymptomListByWhatWasRecordedUnderAnyNameEventsLeftOut() {

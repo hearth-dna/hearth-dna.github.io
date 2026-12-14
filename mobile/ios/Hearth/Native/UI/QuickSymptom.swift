@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
-/// or for a treatment or checkup they had: teeth cleaning, an eye exam. Pick from both lists (the
-/// ones this person already records come first; the pick decides symptom or procedure) or type
+/// for a medicine they took (listed by ingredient; a typed brand counts as its ingredient), or for a
+/// treatment or checkup they had: teeth cleaning, an eye exam. Type to search the lists by any name
+/// (the ones this person already records come first; a pick, or a whole name typed, decides symptom,
+/// illness, medication or procedure; one found by another name than the one shown says which) or type
 /// another and say which it is, optionally rate a symptom and add a note, save. Date and time are
 /// now. The symptom's structured details and anything else (another date, the side of the body)
 /// belong in the full form.
@@ -11,13 +13,12 @@ struct QuickSymptom: View {
     /// The person in scope, or "" to pick one here.
     let initialPerson: String
 
-    /// Picker tags that are not a preset id: nothing chosen yet, and "something else".
-    private static let unchosen = ""
-    private static let custom = "*"
+    /// The kinds the row saves: its lists, in this order, and what typed text can be.
+    private static let kinds: [HealthKind] = [.symptom, .illness, .medication, .procedure]
 
     @State private var personId = ""
-    @State private var choice = QuickSymptom.unchosen
     @State private var typed = ""
+    @FocusState private var searching: Bool
     /// What typed text is saved as; a preset brings its own kind.
     @State private var custom = HealthKind.symptom
     @State private var severity: Int?
@@ -30,55 +31,63 @@ struct QuickSymptom: View {
 
     private var order: [HealthPreset] {
         HealthPresets.presetOrder(
-            [.symptom, .illness, .procedure], store.entries.filter { personId.isEmpty || $0.personId == personId }
+            QuickSymptom.kinds, store.entries.filter { personId.isEmpty || $0.personId == personId }
         )
     }
 
     private var typedName: String { typed.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// A typed name that is a known one, or one of its synonyms, is saved as that preset.
-    private var preset: HealthPreset? {
-        guard choice == QuickSymptom.custom else { return HealthPresets.find(choice) }
-        return order.first { HealthPresets.presetOf(kind: $0.kind, title: typedName) == $0 }
-    }
+    private var preset: HealthPreset? { HealthPresets.named(order, typed, shown) }
+
+    private func shown(_ p: HealthPreset) -> String { t("preset.\(p.id)") }
 
     private var kind: HealthKind { preset?.kind ?? custom }
 
-    private var finalTitle: String { preset?.title ?? (choice == QuickSymptom.custom ? typedName : "") }
-    private var shownName: String { preset.map { t("preset.\($0.id)") } ?? finalTitle }
+    private var finalTitle: String { preset?.title ?? typedName }
+    private var shownName: String { preset.map(shown) ?? finalTitle }
     private var valid: Bool { !personId.isEmpty && !finalTitle.isEmpty }
 
     var body: some View {
         QuickBar(label: t("quickSymptom.label")) {
-            HStack {
-                if store.persons.count > 1 {
-                    Picker(t("healthPage.colPerson"), selection: $personId) {
-                        Text(t("healthForm.pickPerson")).tag("")
-                        ForEach(store.persons) { p in Text(p.displayName).tag(p.id) }
-                    }
+            if store.persons.count > 1 {
+                Picker(t("healthPage.colPerson"), selection: $personId) {
+                    Text(t("healthForm.pickPerson")).tag("")
+                    ForEach(store.persons) { p in Text(p.displayName).tag(p.id) }
                 }
-                Picker(t("quickSymptom.symptom"), selection: Binding(
-                    get: { choice },
-                    set: { id in
-                        choice = id
-                        typed = ""
-                        teeth = []
-                    }
-                )) {
-                    Text("—").tag(QuickSymptom.unchosen)
-                    ForEach(order) { p in Text(t("preset.\(p.id)")).tag(p.id) }
-                    Text(t("quick.custom")).tag(QuickSymptom.custom)
-                }
+                .pickerStyle(.menu)
             }
-            .pickerStyle(.menu)
-            if choice == QuickSymptom.custom {
-                TextField(t("quickSymptom.placeholder"), text: $typed).textFieldStyle(.roundedBorder)
-                if preset == nil {
-                    Picker(t("healthLog.kind"), selection: $custom) {
-                        ForEach([HealthKind.symptom, .illness, .procedure]) { k in Text(t("kind.\(k.rawValue)")).tag(k) }
+            TextField(t("quickSymptom.placeholder"), text: $typed)
+                .textFieldStyle(.roundedBorder)
+                .focused($searching)
+                .onChange(of: preset) { _, _ in teeth = [] }
+            // The list under the box, until a whole name is in it.
+            if searching, preset == nil {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(HealthPresets.search(order, typed, shown)) { p in
+                            Button {
+                                typed = shown(p)
+                            } label: {
+                                HStack {
+                                    Text(shown(p)).foregroundStyle(.primary)
+                                    Text(HealthPresets.foundBy(p, typed, shown)).foregroundStyle(.secondary)
+                                    Spacer()
+                                }
+                                .padding(.vertical, 8)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
-                    .pickerStyle(.segmented)
                 }
+                .frame(maxHeight: 220)
+            }
+            if !typedName.isEmpty, preset == nil {
+                Picker(t("healthLog.kind"), selection: $custom) {
+                    ForEach(QuickSymptom.kinds) { k in Text(t("kind.\(k.rawValue)")).tag(k) }
+                }
+                .pickerStyle(.segmented)
             }
             HStack {
                 if kind == .symptom {
@@ -156,7 +165,6 @@ struct QuickSymptom: View {
                 details: preset?.teeth == true ? Teeth.details(teeth) : ""
             ))
             saved = shownName
-            choice = QuickSymptom.unchosen
             typed = ""
             severity = nil
             note = ""

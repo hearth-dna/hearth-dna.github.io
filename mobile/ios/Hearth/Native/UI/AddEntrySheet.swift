@@ -251,8 +251,19 @@ struct AddEntrySheet: View {
         }
         if fields.value {
             Section {
-                TextField(valueLabel(pair?.first), text: $value)
-                    .keyboardType(.decimalPad)
+                if kind == .measurement, let scale = HealthPresets.find(preset)?.scale {
+                    // A rating: the ten steps, the ends in words (QuickMeasurement.swift).
+                    Picker(t("healthLog.value"), selection: $value) {
+                        Text("—").tag("")
+                        ForEach(1...10, id: \.self) { n in
+                            Text(HealthPresets.scaleStep(scale, n, outOfTen: { t("healthLog.outOfTen", ["n": $0]) }, { t($0) }))
+                                .tag(String(n))
+                        }
+                    }
+                } else {
+                    TextField(valueLabel(pair?.first), text: $value)
+                        .keyboardType(.decimalPad)
+                }
                 if let second = pair?.last {
                     TextField(valueLabel(second), text: $value2)
                         .keyboardType(.decimalPad)

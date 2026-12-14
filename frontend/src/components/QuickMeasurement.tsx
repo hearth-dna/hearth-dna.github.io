@@ -4,7 +4,7 @@ import { grantConsent, hasConsent } from '../consent/consent'
 import { addHealthEntry } from '../db/repo'
 import { formatValue } from '../health/log'
 import { nowTime, today } from '../health/now'
-import { defaultBodyPart, type HealthPreset, presetNamed, presetOrder } from '../health/presets'
+import { defaultBodyPart, type HealthPreset, presetNamed, presetOrder, scaleStep } from '../health/presets'
 import { useT } from '../i18n/context'
 import type { HealthEntry, Person } from '../types'
 import { ConsentForm } from './ConsentForm'
@@ -15,7 +15,8 @@ import { WhenInputs } from './WhenInputs'
 /**
  * One line for the numbers people record over and over: weight, height, blood pressure, waist,
  * steps… Search and pick the parameter (any other name is a custom one, with its own unit), type
- * the number, save — date and time are now unless changed, the unit comes from the preset.
+ * the number, save — date and time are now unless changed, the unit comes from the preset. A rating
+ * of how something was (sleep quality, mood) offers its ten steps, the ends in words, not a number box.
  * Anything more (a symptom) belongs in the full add form. Parameters already used come first.
  */
 export function QuickMeasurement({
@@ -54,6 +55,7 @@ export function QuickMeasurement({
 
   const preset = presetNamed(order, title, shown)
   const pair = preset?.pair
+  const scale = preset?.scale
   const numeric = (s: string) => s.trim() !== '' && Number.isFinite(Number(s))
   const finalTitle = preset ? preset.title : title.trim()
   const finalUnit = preset ? (preset.unit ?? '') : unit.trim()
@@ -140,18 +142,29 @@ export function QuickMeasurement({
           label={t('quick.parameter')}
           placeholder={t('quick.customPlaceholder')}
         />
-        <input
-          aria-label={
-            pair ? t('healthLog.valueOf', { label: t(`preset.pair.${pair[0]}`) }) : t('healthLog.value')
-          }
-          type="number"
-          inputMode="decimal"
-          step={preset?.step ?? 'any'}
-          placeholder={pair ? t(`preset.pair.${pair[0]}`) : t('healthLog.value')}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && save()}
-        />
+        {scale ? (
+          <select aria-label={t('healthLog.value')} value={value} onChange={(e) => setValue(e.target.value)}>
+            <option value="">{t('healthLog.value')}</option>
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {scaleStep(scale, n, t)}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            aria-label={
+              pair ? t('healthLog.valueOf', { label: t(`preset.pair.${pair[0]}`) }) : t('healthLog.value')
+            }
+            type="number"
+            inputMode="decimal"
+            step={preset?.step ?? 'any'}
+            placeholder={pair ? t(`preset.pair.${pair[0]}`) : t('healthLog.value')}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && save()}
+          />
+        )}
         {pair && (
           <input
             aria-label={t('healthLog.valueOf', { label: t(`preset.pair.${pair[1]}`) })}

@@ -20,10 +20,11 @@ class PresetsTest {
         assertEquals(webIds("s"), SYMPTOM_PRESETS.map { it.id })
         assertEquals(webIds("proc"), PROCEDURE_PRESETS.map { it.id })
         assertEquals(webIds("ill"), ILLNESS_PRESETS.map { it.id })
+        assertEquals(webIds("med"), MEDICATION_PRESETS.map { it.id })
     }
 
     @Test fun `has the web's symptom and procedure synonyms`() {
-        for (p in SYMPTOM_PRESETS + ILLNESS_PRESETS + PROCEDURE_PRESETS + EVENT_PRESETS.filter { it.kind == HealthKind.SYMPTOM }) {
+        for (p in SYMPTOM_PRESETS + ILLNESS_PRESETS + PROCEDURE_PRESETS + MEDICATION_PRESETS + EVENT_PRESETS.filter { it.kind == HealthKind.SYMPTOM }) {
             val want = synonyms.optJSONArray(p.id)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
             assertEquals(p.id, want, p.synonyms)
         }
@@ -38,6 +39,9 @@ class PresetsTest {
         assertEquals("T(preset.eye-irritation)", entryTitle(e(HealthKind.SYMPTOM, "Eye irritation"), t))
         assertEquals("T(preset.weight)", entryTitle(e(HealthKind.MEASUREMENT, "вес"), t))
         assertEquals("T(preset.injury)", entryTitle(e(HealthKind.SYMPTOM, "Injury"), t))
+        // A medicine is its ingredient, whichever brand it was typed as.
+        assertEquals("T(preset.ibuprofen)", entryTitle(e(HealthKind.MEDICATION, "Нурофен"), t))
+        assertEquals("Paracetamol", presetOf(HealthKind.MEDICATION, "Tylenol")?.title)
         // Another kind's preset does not claim the entry, and an unknown title stays as typed.
         assertEquals("Headache", entryTitle(e(HealthKind.OTHER, "Headache"), t))
         assertEquals("Knee clicks", entryTitle(e(HealthKind.SYMPTOM, "Knee clicks"), t))
@@ -52,6 +56,33 @@ class PresetsTest {
         assertEquals(listOf("a"), filterHealthLog(listOf(a, b), HealthFilter(text = "headache"), shown).map { it.id })
         assertEquals(listOf("b", "a"), sortHealthLog(listOf(a, b), SortKey.TITLE, SortDir.ASC, title = shown).map { it.id })
         assertTrue(presetsFor(HealthKind.SYMPTOM).size > 60)
+    }
+
+    @Test fun `finds a preset by any of its names and says which one found it`() {
+        val bar = presetOrder(listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.MEDICATION, HealthKind.PROCEDURE), emptyList())
+        val shown = { p: HealthPreset -> if (p.id == "cough") "Кашель" else p.title }
+        assertEquals(listOf("paracetamol"), searchPresets(bar, "pana", shown).map { it.id })
+        assertEquals(listOf("cough"), searchPresets(bar, "каш", shown).map { it.id })
+        assertEquals("flu", searchPresets(bar, "flu", shown).first().id)
+        assertEquals(bar, searchPresets(bar, " ", shown))
+        assertEquals(emptyList<HealthPreset>(), searchPresets(bar, "zzzz", shown))
+        assertEquals("ibuprofen", presetNamed(bar, " Nurofen ", shown)?.id)
+        assertEquals("cough", presetNamed(bar, "кашель", shown)?.id)
+        assertNull(presetNamed(bar, "Nurofen Plus", shown))
+        assertNull(presetNamed(bar, "", shown))
+        val ibuprofen = MEDICATION_PRESETS[1]
+        assertEquals("nurofen", foundBy(ibuprofen, "nuro", shown))
+        assertEquals("", foundBy(ibuprofen, "ibu", shown))
+        assertEquals("", foundBy(ibuprofen, "", shown))
+    }
+
+    @Test fun `rates sleep, mood, stress and energy from 1 to 10 with the ends in words`() {
+        assertEquals(listOf("mood", "stress", "sleep-quality", "energy"), MEASUREMENT_PRESETS.filter { it.scale != null }.map { it.id })
+        assertTrue(MEASUREMENT_PRESETS.filter { it.scale != null }.all { it.unit == "/10" })
+        val scale = findPreset("sleep-quality")!!.scale!!
+        val step = { n: Int -> scaleStep(scale, n, { "$it/10" }, t) }
+        assertEquals(listOf("1/10 · T(scale.bad)", "7/10", "10/10 · T(scale.good)"), listOf(step(1), step(7), step(10)))
+        assertEquals("T(preset.sleep-quality)", entryTitle(e(HealthKind.MEASUREMENT, "Качество сна"), t))
     }
 
     @Test fun `orders the quick symptom list by what was recorded, under any name, events left out`() {

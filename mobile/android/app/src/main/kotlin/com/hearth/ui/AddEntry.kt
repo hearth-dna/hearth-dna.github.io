@@ -79,6 +79,7 @@ import com.hearth.health.HealthPreset
 import com.hearth.health.localDate
 import com.hearth.health.parseTags
 import com.hearth.health.presetsFor
+import com.hearth.health.scaleStep
 import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -255,10 +256,16 @@ fun AddEntry(
                 }
                 if (k.hasValue()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        NumberField(
-                            if (pair != null) t("healthLog.valueOf", "label" to t("preset.pair.${pair.first}")) else t("healthLog.value"),
-                            value, Modifier.weight(1f),
-                        ) { value = it }
+                        val scale = if (k == HealthKind.MEASUREMENT) preset?.scale else null
+                        if (scale != null) {
+                            // A rating: the ten steps, the ends in words (QuickMeasurement.kt).
+                            Picker(t("healthLog.value"), value, listOf("" to "—") + (1..10).map { n -> n.toString() to scaleStep(scale, n, { t("healthLog.outOfTen", "n" to it) }, { t(it) }) }, modifier = Modifier.weight(1f)) { value = it }
+                        } else {
+                            NumberField(
+                                if (pair != null) t("healthLog.valueOf", "label" to t("preset.pair.${pair.first}")) else t("healthLog.value"),
+                                value, Modifier.weight(1f),
+                            ) { value = it }
+                        }
                         if (pair != null) {
                             NumberField(t("healthLog.valueOf", "label" to t("preset.pair.${pair.second}")), value2, Modifier.weight(1f)) { value2 = it }
                         }

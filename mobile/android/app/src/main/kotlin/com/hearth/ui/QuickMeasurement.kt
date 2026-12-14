@@ -32,6 +32,7 @@ import com.hearth.health.findPreset
 import com.hearth.health.formatValue
 import com.hearth.health.localDate
 import com.hearth.health.presetOrder
+import com.hearth.health.scaleStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -109,11 +110,17 @@ fun QuickMeasurement(repo: Repo, persons: List<Person>, initialPerson: String, e
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done)
-            OutlinedTextField(
-                value, { value = it },
-                placeholder = { Text(if (pair != null) t("preset.pair.${pair.first}") else t("healthLog.value")) },
-                singleLine = true, keyboardOptions = keyboard, keyboardActions = KeyboardActions(onDone = { save() }), modifier = Modifier.weight(1f),
-            )
+            val scale = preset?.scale
+            if (scale != null) {
+                // A rating: the ten steps, the ends in words.
+                Picker(t("healthLog.value"), value, listOf("" to "—") + (1..10).map { n -> n.toString() to scaleStep(scale, n, { t("healthLog.outOfTen", "n" to it) }, { t(it) }) }, modifier = Modifier.weight(1f)) { value = it }
+            } else {
+                OutlinedTextField(
+                    value, { value = it },
+                    placeholder = { Text(if (pair != null) t("preset.pair.${pair.first}") else t("healthLog.value")) },
+                    singleLine = true, keyboardOptions = keyboard, keyboardActions = KeyboardActions(onDone = { save() }), modifier = Modifier.weight(1f),
+                )
+            }
             if (pair != null) {
                 OutlinedTextField(
                     value2, { value2 = it },

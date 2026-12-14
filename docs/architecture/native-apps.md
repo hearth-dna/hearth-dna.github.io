@@ -45,7 +45,7 @@ in People (genome files) and Health (documents); Charts open over the Health tab
 - **Health**: the log below, plus a quick measurement row and a quick symptom row (a symptom or
   a procedure such as teeth cleaning, an optional 1–10 rating for a symptom and an optional note; of
   the structured details only the teeth of a dental entry, on the tooth chart, see below),
-  both folded to their label until tapped; the quick symptom row takes an illness too (a cold, "feeling unwell"). A recovery (the day a
+  both folded to their label until tapped; the quick symptom row takes an illness too (a cold, "feeling unwell") and a medicine (listed by ingredient; a brand name finds its ingredient). Its box searches the lists as you type, by any name, like the web's `PresetSearch`: a preset found by another name than the one shown says which beside it. A recovery (the day a
   symptom or an illness was over) is added through the add form: the web's list of what is still
   going on, its Recovered button and the grouping of symptoms under an illness are not on the
   phones yet; the log as cards, a table, or the **body map** over
@@ -68,6 +68,9 @@ in People (genome files) and Health (documents); Charts open over the Health tab
   has a button that takes the readings drawn. The question and the pack live in `AskBasket`, in
   memory only. On Android only the open screen's ticks count, as on the web; on iOS every tab stays
   alive, so ticks on any of them count, and Ask reads the records again each time it appears.
+  Opened by the button, Ask has a Back button (and Android's system Back) to the tab it was pressed
+  on, which is left as it was: a person's report or the lookup is still open. Opened from the tab
+  bar it has none.
   Copy, share and each assistant act on one tap, with no dialog before or after: the result is said
   in the row (iOS) or a snackbar (Android), and each is logged in the sharing log and the chat
   history. Opening an assistant copies the pack too, since the assistant's own app may open and

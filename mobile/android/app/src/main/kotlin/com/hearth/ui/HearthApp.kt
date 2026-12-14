@@ -193,16 +193,19 @@ private fun Tabs(repo: Repo, backups: Backups, cloud: Cloud?, language: String, 
     val dnaFilters = remember { DnaFilters() }
     // Opening Ask, from the bar or a screen's Ask AI button, takes the records ticked on the screen being left.
     val basket = remember { AskBasket() }
+    // The tab Ask AI was pressed on, for Ask's Back: that tab is left as it was (a person's report, the lookup).
+    var askedFrom by rememberSaveable { mutableStateOf<Tab?>(null) }
     val askAi = remember {
         AskAi(basket) {
             basket.take()
+            if (tab != Tab.ASK) askedFrom = tab
             tab = Tab.ASK
-            open = null
-            lookup = null
         }
     }
+    val backFromAsk = { askedFrom?.let { tab = it }; askedFrom = null }
     // Back from the lookup returns to the DNA tab rather than leaving the app.
     BackHandler(enabled = lookup != null) { lookup = null }
+    BackHandler(enabled = tab == Tab.ASK && askedFrom != null, onBack = backFromAsk)
     CompositionLocalProvider(LocalAskAi provides askAi) {
         Scaffold(
             bottomBar = {
@@ -214,6 +217,7 @@ private fun Tabs(repo: Repo, backups: Backups, cloud: Cloud?, language: String, 
                                 selected = tab == x,
                                 onClick = {
                                     if (x == Tab.ASK) basket.take()
+                                    askedFrom = null
                                     tab = x
                                     open = null
                                     lookup = null
@@ -240,7 +244,7 @@ private fun Tabs(repo: Repo, backups: Backups, cloud: Cloud?, language: String, 
                     tab == Tab.HEALTH -> HealthScreen(repo, kb, backups, healthScope)
                     tab == Tab.DNA && lookup != null -> FamilyScreen(repo, kb, start = lookup, onBack = { lookup = null })
                     tab == Tab.DNA -> DnaScreen(repo, kb, dnaFilters, onLookup = { lookup = it })
-                    tab == Tab.ASK -> AskScreen(repo, kb, basket)
+                    tab == Tab.ASK -> AskScreen(repo, kb, basket, onBack = if (askedFrom != null) backFromAsk else null)
                     tab == Tab.SETTINGS -> SettingsScreen(repo, kb, backups, cloud, language, onLanguage, onErased)
                 }
             }

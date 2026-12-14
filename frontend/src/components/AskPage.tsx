@@ -21,9 +21,10 @@ import { PackPreview } from './PackPreview'
  * previewed exactly as copied, right under what is in it, with the search for more records
  * last. Nothing is sent by the app; every copy is the user's own press and is logged.
  * The question and the included records live in the Ask basket, so records ticked on other pages
- * arrive here and both survive a visit to another page.
+ * arrive here and both survive a visit to another page. `onBack` returns to the page Ask was
+ * opened from, when there is one.
  */
-export function AskPage() {
+export function AskPage({ onBack }: { onBack?: () => void }) {
   const { db, kb, persons } = useApp()
   const t = useT()
   const { question, keys: included } = useBasket()
@@ -131,6 +132,11 @@ export function AskPage() {
 
   return (
     <div>
+      {onBack && (
+        <button type="button" onClick={onBack}>
+          {t('common.back')}
+        </button>
+      )}
       <h1>{t('askPage.title')}</h1>
       <p className="muted">{t('askPage.intro')}</p>
       <div className="card">

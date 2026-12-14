@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+  findPreset,
+  foundBy,
   type HealthPreset,
   illnessNames,
+  MEDICATION_PRESETS,
   presetNamed,
+  presetOf,
   presetOrder,
   sameIllness,
+  scaleStep,
   searchPresets,
 } from './presets'
 
@@ -81,5 +86,49 @@ describe('the quick symptom bar', () => {
       ...new Set([p.title, ...(p.synonyms ?? [])].map((n) => n.toLowerCase())),
     ])
     expect(new Set(names).size).toBe(names.length)
+  })
+})
+
+describe('medications', () => {
+  const bar = presetOrder(['symptom', 'illness', 'medication', 'procedure'], [])
+
+  it('are found by ingredient or brand, in any listed language, and are the ingredient', () => {
+    expect(presetNamed(bar, 'Nurofen', shown)).toMatchObject({ id: 'ibuprofen', kind: 'medication' })
+    expect(presetNamed(bar, 'tylenol', shown)?.title).toBe('Paracetamol')
+    expect(presetNamed(bar, 'Acetaminophen', shown)?.id).toBe('paracetamol')
+    expect(presetNamed(bar, 'но-шпа', shown)?.id).toBe('drotaverine')
+    expect(ids(searchPresets(bar, 'pana', shown))).toEqual(['paracetamol'])
+    expect(presetOf({ kind: 'medication', title: 'Нурофен' })?.id).toBe('ibuprofen')
+    // A brand with something else in it is not the ingredient.
+    expect(presetNamed(bar, 'Nurofen Plus', shown)).toBeUndefined()
+  })
+
+  it('say which name found them when the shown one does not have it', () => {
+    const ibuprofen = MEDICATION_PRESETS[1]
+    expect(foundBy(ibuprofen, 'nuro', shown)).toBe('nurofen')
+    expect(foundBy(ibuprofen, 'ibu', shown)).toBe('')
+    expect(foundBy(ibuprofen, '', shown)).toBe('')
+  })
+
+  it('all have other names, and none shares a name with anything else in the bar', () => {
+    for (const p of MEDICATION_PRESETS) expect(p.synonyms?.length, p.id).toBeGreaterThan(0)
+    for (const p of MEDICATION_PRESETS)
+      for (const n of [p.title, ...(p.synonyms ?? [])]) expect(presetNamed(bar, n, shown)?.id, n).toBe(p.id)
+  })
+})
+
+describe('ratings', () => {
+  it('rate sleep, mood, stress and energy from 1 to 10, with the ends in words', () => {
+    const rated = measurements.filter((p) => p.scale)
+    expect(ids(rated)).toEqual(['mood', 'stress', 'sleep-quality', 'energy'])
+    for (const p of rated) expect(p.unit).toBe('/10')
+    const t = (key: string, vars?: { n: number }) => (vars ? `${vars.n}/10` : `T(${key})`)
+    const scale = findPreset('sleep-quality')?.scale ?? ['low', 'high']
+    expect([1, 7, 10].map((n) => scaleStep(scale, n, t))).toEqual([
+      '1/10 · T(scale.bad)',
+      '7/10',
+      '10/10 · T(scale.good)',
+    ])
+    expect(presetNamed(measurements, 'качество сна', shown)?.id).toBe('sleep-quality')
   })
 })

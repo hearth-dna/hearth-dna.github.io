@@ -68,8 +68,21 @@ struct QuickMeasurement: View {
                 .textFieldStyle(.roundedBorder)
             }
             HStack {
-                TextField(pair.map { t("preset.pair.\($0[0])") } ?? t("healthLog.value"), text: $value)
-                    .keyboardType(.decimalPad)
+                if let scale = preset?.scale {
+                    // A rating: the ten steps, the ends in words.
+                    Picker(t("healthLog.value"), selection: $value) {
+                        Text("—").tag("")
+                        ForEach(1...10, id: \.self) { n in
+                            Text(HealthPresets.scaleStep(scale, n, outOfTen: { t("healthLog.outOfTen", ["n": $0]) }, { t($0) }))
+                                .tag(String(n))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    Spacer()
+                } else {
+                    TextField(pair.map { t("preset.pair.\($0[0])") } ?? t("healthLog.value"), text: $value)
+                        .keyboardType(.decimalPad)
+                }
                 if let pair, pair.count > 1 {
                     TextField(t("preset.pair.\(pair[1])"), text: $value2)
                         .keyboardType(.decimalPad)

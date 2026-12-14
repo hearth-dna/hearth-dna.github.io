@@ -13,6 +13,8 @@ struct HealthPreset: Identifiable, Equatable {
     var unit: String?
     /// Measurements with two numbers (systolic/diastolic): the `preset.pair.*` label of each.
     var pair: [String]?
+    /// Ratings from 1 to 10 of how something was (sleep, mood): what 1 and 10 mean, as `scale.<word>`.
+    var scale: [String]?
     /// Other names for the same thing, as people type them or documents say them (English, Russian,
     /// Ukrainian, German, Spanish, French). The name in the UI language is `preset.<id>`.
     var synonyms: [String] = []
@@ -41,8 +43,10 @@ enum HealthPresets {
         measurement("head-circumference", "Head circumference", "cm", bodyPart: "head", synonyms: ["head", "окружность головы"]),
         measurement("steps", "Steps", "steps", synonyms: ["step count", "шаги"]),
         measurement("water", "Water drunk", "L", synonyms: ["water", "dietary water", "вода"]),
-        measurement("mood", "Mood", "/10", synonyms: ["настроение"]),
-        measurement("stress", "Stress", "/10", synonyms: ["стресс"]),
+        measurement("mood", "Mood", "/10", scale: ["bad", "good"], synonyms: ["настроение"]),
+        measurement("stress", "Stress", "/10", scale: ["low", "high"], synonyms: ["стресс"]),
+        measurement("sleep-quality", "Sleep quality", "/10", scale: ["bad", "good"], synonyms: ["quality of sleep", "качество сна", "якість сну", "schlafqualität", "calidad del sueño", "qualité du sommeil"]),
+        measurement("energy", "Energy", "/10", scale: ["low", "high"], synonyms: ["energy level", "энергия", "бодрость", "енергія", "energie", "energía", "énergie"]),
         measurement("inr", "INR (blood clotting)", "ratio"),
     ]
 
@@ -168,6 +172,42 @@ enum HealthPresets {
         HealthPreset(id: "hay-fever", title: "Hay fever", kind: .illness, synonyms: ["hayfever", "pollen allergy", "seasonal allergy", "поллиноз", "сенная лихорадка", "поліноз", "heuschnupfen", "fiebre del heno", "rhume des foins"]),
     ]
 
+    /// Everyday medicines, each under its active ingredient (presets.ts `MEDICATION_PRESETS`): that
+    /// is the title an entry is saved with; the brand names people know them by are synonyms.
+    static let medications: [HealthPreset] = [
+        HealthPreset(id: "paracetamol", title: "Paracetamol", kind: .medication, synonyms: ["acetaminophen", "apap", "tylenol", "panadol", "calpol", "efferalgan", "doliprane", "dafalgan", "ben-u-ron", "gelocatil", "apiretal", "tempra", "парацетамол", "панадол", "эффералган", "ефералган", "цефекон", "paracétamol"]),
+        HealthPreset(id: "ibuprofen", title: "Ibuprofen", kind: .medication, synonyms: ["advil", "motrin", "nurofen", "brufen", "ibuprom", "dolormin", "espidifen", "dalsy", "ибупрофен", "нурофен", "ібупрофен", "ibuprofeno", "ibuprofène"]),
+        HealthPreset(id: "aspirin", title: "Aspirin", kind: .medication, synonyms: ["acetylsalicylic acid", "asa", "aspirina", "aspirine", "aspégic", "аспирин", "ацетилсалициловая кислота", "упсарин упса", "аспірин", "ацетилсаліцилова кислота", "acetylsalicylsäure", "ácido acetilsalicílico", "acide acétylsalicylique"]),
+        HealthPreset(id: "naproxen", title: "Naproxen", kind: .medication, synonyms: ["aleve", "naprosyn", "anaprox", "nalgesin", "antalgin", "напроксен", "налгезин", "naproxeno", "naproxène"]),
+        HealthPreset(id: "diclofenac", title: "Diclofenac", kind: .medication, synonyms: ["voltaren", "voltarol", "voltarène", "cataflam", "диклофенак", "вольтарен", "ортофен", "диклак", "диклоберл", "diclofenaco", "diclofénac"]),
+        HealthPreset(id: "metamizole", title: "Metamizole", kind: .medication, synonyms: ["dipyrone", "metamizol", "novalgin", "novaminsulfon", "nolotil", "analgin", "dipirona", "метамизол", "анальгин", "метамізол", "анальгін", "métamizole"]),
+        HealthPreset(id: "cetirizine", title: "Cetirizine", kind: .medication, synonyms: ["zyrtec", "zirtec", "reactine", "цетиризин", "зиртек", "зіртек", "цетрин", "зодак", "cetirizin", "cetirizina", "cétirizine"]),
+        HealthPreset(id: "loratadine", title: "Loratadine", kind: .medication, synonyms: ["claritin", "clarityn", "claritine", "clarityne", "лоратадин", "кларитин", "ломилан", "loratadin", "loratadina"]),
+        HealthPreset(id: "fexofenadine", title: "Fexofenadine", kind: .medication, synonyms: ["allegra", "telfast", "фексофенадин", "телфаст", "аллегра", "фексадин", "fexofenadin", "fexofenadina", "fexofénadine"]),
+        HealthPreset(id: "diphenhydramine", title: "Diphenhydramine", kind: .medication, synonyms: ["дифенгидрамин", "димедрол", "дифенгідрамін", "diphenhydramin", "difenhidramina", "diphénhydramine"]),
+        HealthPreset(id: "omeprazole", title: "Omeprazole", kind: .medication, synonyms: ["prilosec", "losec", "mopral", "antra", "omep", "омепразол", "омез", "ультоп", "лосек", "omeprazol", "oméprazole"]),
+        HealthPreset(id: "famotidine", title: "Famotidine", kind: .medication, synonyms: ["pepcid", "фамотидин", "квамател", "famotidin", "famotidina"]),
+        HealthPreset(id: "loperamide", title: "Loperamide", kind: .medication, synonyms: ["imodium", "lopedium", "fortasec", "лоперамид", "имодиум", "лопедиум", "лоперамід", "імодіум", "loperamid", "loperamida", "lopéramide"]),
+        HealthPreset(id: "simethicone", title: "Simethicone", kind: .medication, synonyms: ["simeticone", "gas-x", "mylicon", "infacol", "espumisan", "sab simplex", "lefax", "aero-red", "симетикон", "эспумизан", "еспумізан", "боботик", "саб симплекс", "simeticon", "simeticona", "siméticone"]),
+        HealthPreset(id: "drotaverine", title: "Drotaverine", kind: .medication, synonyms: ["no-spa", "nospa", "no-shpa", "дротаверин", "но-шпа", "но шпа", "ношпа", "drotaverin", "drotaverina", "drotavérine"]),
+        HealthPreset(id: "activated-charcoal", title: "Activated charcoal", kind: .medication, synonyms: ["charcoal", "charcoal tablets", "activated carbon", "активированный уголь", "уголь", "активоване вугілля", "вугілля", "aktivkohle", "kohletabletten", "carbón activado", "charbon actif", "charbon activé"]),
+        HealthPreset(id: "oral-rehydration-salts", title: "Oral rehydration salts", kind: .medication, synonyms: ["ors", "oral rehydration solution", "rehydration salts", "electrolytes", "pedialyte", "dioralyte", "elotrans", "regidron", "регидрон", "регідрон", "elektrolyte", "suero oral", "sales de rehidratación oral", "sro"]),
+        HealthPreset(id: "xylometazoline", title: "Xylometazoline", kind: .medication, synonyms: ["otrivin", "otrivine", "otriven", "olynth", "ксилометазолин", "ксилометазолін", "отривин", "галазолин", "ксимелин", "снуп", "xylometazolin", "xilometazolina", "xylométazoline"]),
+        HealthPreset(id: "oxymetazoline", title: "Oxymetazoline", kind: .medication, synonyms: ["afrin", "nasivin", "respibien", "aturgyl", "оксиметазолин", "оксиметазолін", "називин", "назол", "oxymetazolin", "oximetazolina", "oxymétazoline"]),
+        HealthPreset(id: "dextromethorphan", title: "Dextromethorphan", kind: .medication, synonyms: ["dxm", "delsym", "декстрометорфан", "dextrometorfano", "dextrométhorphane"]),
+        HealthPreset(id: "guaifenesin", title: "Guaifenesin", kind: .medication, synonyms: ["guaiphenesin", "mucinex", "гвайфенезин", "guaifenesina", "guaïfénésine"]),
+        HealthPreset(id: "ambroxol", title: "Ambroxol", kind: .medication, synonyms: ["mucosolvan", "lasolvan", "ambrobene", "mucosan", "амброксол", "лазолван", "амбробене"]),
+        HealthPreset(id: "acetylcysteine", title: "Acetylcysteine", kind: .medication, synonyms: ["nac", "n-acetylcysteine", "acc", "fluimucil", "mucomyst", "ацетилцистеин", "ацц", "флуимуцил", "ацетилцистеїн", "acetylcystein", "acetilcisteína", "acétylcystéine"]),
+        HealthPreset(id: "amoxicillin", title: "Amoxicillin", kind: .medication, synonyms: ["amoxil", "clamoxyl", "амоксициллин", "флемоксин", "флемоксин солютаб", "амосин", "оспамокс", "амоксицилін", "amoxicilina", "amoxicilline"]),
+        HealthPreset(id: "salbutamol", title: "Salbutamol", kind: .medication, synonyms: ["albuterol", "ventolin", "ventoline", "proair", "proventil", "sultanol", "сальбутамол", "вентолин", "вентолін"]),
+        HealthPreset(id: "hydrocortisone", title: "Hydrocortisone", kind: .medication, synonyms: ["hydrocortisone cream", "cortizone-10", "cortaid", "гидрокортизон", "гідрокортизон", "hydrocortison", "hidrocortisona"]),
+        HealthPreset(id: "melatonin", title: "Melatonin", kind: .medication, synonyms: ["circadin", "мелатонин", "мелаксен", "мелатонін", "melatonina", "mélatonine"]),
+        HealthPreset(id: "vitamin-d", title: "Vitamin D", kind: .medication, synonyms: ["vitamin d3", "d3", "cholecalciferol", "colecalciferol", "vigantol", "vigantoletten", "dekristol", "витамин d", "витамин д", "витамин d3", "холекальциферол", "аквадетрим", "вигантол", "вітамін d", "вітамін д", "vitamina d", "vitamine d"]),
+        HealthPreset(id: "vitamin-c", title: "Vitamin C", kind: .medication, synonyms: ["ascorbic acid", "витамин c", "витамин с", "аскорбиновая кислота", "аскорбинка", "вітамін c", "вітамін с", "аскорбінова кислота", "ascorbinsäure", "vitamina c", "ácido ascórbico", "vitamine c", "acide ascorbique"]),
+        HealthPreset(id: "iron", title: "Iron", kind: .medication, synonyms: ["iron supplement", "iron tablets", "ferrous sulfate", "ferrous sulphate", "ferrous fumarate", "tardyferon", "железо", "препарат железа", "залізо", "препарат заліза", "eisen", "eisentabletten", "hierro", "fer"]),
+        HealthPreset(id: "magnesium", title: "Magnesium", kind: .medication, synonyms: ["magnesium supplement", "magnesium citrate", "магний", "магній", "magnesio", "magnésium"]),
+    ]
+
     static let events: [HealthPreset] = [
         HealthPreset(id: "took-medication", title: "Took medication", kind: .medication),
         HealthPreset(id: "vaccination", title: "Vaccination", kind: .medication, tags: ["vaccine"]),
@@ -177,11 +217,12 @@ enum HealthPresets {
         HealthPreset(id: "fainting", title: "Fainting", kind: .symptom, bodyPart: "head", synonyms: ["fainted", "passed out", "syncope", "обморок", "потерял сознание", "потеряла сознание", "непритомність", "знепритомнів", "ohnmacht", "desmayo", "síncope", "évanouissement"]),
     ]
 
-    static let all = measurements + symptoms + illnesses + procedures + events
+    static let all = measurements + symptoms + illnesses + procedures + medications + events
 
     /// The lists a quick bar offers, by the kind of entry it saves.
     private static let quick: [HealthKind: [HealthPreset]] = [
-        .measurement: measurements, .symptom: symptoms, .illness: illnesses, .procedure: procedures,
+        .measurement: measurements, .symptom: symptoms, .illness: illnesses, .medication: medications,
+        .procedure: procedures,
     ]
 
     /// Presets of these kinds ordered for a quick bar (presets.ts `presetOrder`): the ones this
@@ -207,11 +248,11 @@ enum HealthPresets {
 
     private static func measurement(
         _ id: String, _ title: String, _ unit: String, pair: (String, String)? = nil, bodyPart: String? = nil,
-        synonyms: [String] = []
+        scale: [String]? = nil, synonyms: [String] = []
     ) -> HealthPreset {
         HealthPreset(
             id: id, title: title, kind: .measurement, bodyPart: bodyPart, unit: unit,
-            pair: pair.map { [$0.0, $0.1] }, synonyms: synonyms
+            pair: pair.map { [$0.0, $0.1] }, scale: scale, synonyms: synonyms
         )
     }
 
@@ -243,6 +284,51 @@ extension HealthPresets {
     static func presetOf(kind: HealthKind, title: String) -> HealthPreset? {
         let n = loose(title)
         return all.first { p in p.kind == kind && ([p.title] + p.synonyms).contains { loose($0) == n } }
+    }
+
+    private static func names(_ p: HealthPreset, _ label: (HealthPreset) -> String) -> [String] {
+        ([label(p), p.title] + p.synonyms).map(loose)
+    }
+
+    /// Presets whose shown name, English title or a synonym match what is being typed (presets.ts
+    /// `searchPresets`): the one it names exactly first, then names that start with it, then names
+    /// with a word that does, then names that contain it, each group in `order`. Empty text matches
+    /// everything.
+    static func search(_ order: [HealthPreset], _ text: String, _ label: (HealthPreset) -> String) -> [HealthPreset] {
+        let q = loose(text)
+        if q.isEmpty { return order }
+        func rank(_ p: HealthPreset) -> Int {
+            let ns = names(p, label)
+            if ns.contains(q) { return 0 }
+            if ns.contains(where: { $0.hasPrefix(q) }) { return 1 }
+            let words = ns.flatMap { $0.split(whereSeparator: { $0.isWhitespace || "(/-".contains($0) }) }
+            if words.contains(where: { $0.hasPrefix(q) }) { return 2 }
+            return ns.contains(where: { $0.contains(q) }) ? 3 : 4
+        }
+        // Grouped by rank rather than sorted: `sorted` does not promise to keep equal ranks in order.
+        let ranked = order.map { (preset: $0, rank: rank($0)) }
+        return (0..<4).flatMap { r in ranked.filter { $0.rank == r }.map { $0.preset } }
+    }
+
+    /// The preset that typed text names exactly: its shown name, English title or a synonym.
+    static func named(_ order: [HealthPreset], _ text: String, _ label: (HealthPreset) -> String) -> HealthPreset? {
+        let q = loose(text)
+        return q.isEmpty ? nil : order.first { names($0, label).contains(q) }
+    }
+
+    /// The other name typed text found a preset by, when the shown one does not have it (presets.ts
+    /// `foundBy`): "nuro" finds Ibuprofen by "nurofen". "" when the shown name matches or nothing is typed.
+    static func foundBy(_ p: HealthPreset, _ text: String, _ label: (HealthPreset) -> String) -> String {
+        let q = loose(text)
+        if q.isEmpty || loose(label(p)).contains(q) { return "" }
+        return p.synonyms.first { loose($0).hasPrefix(q) } ?? p.synonyms.first { loose($0).contains(q) } ?? ""
+    }
+
+    /// A step of a rating as the picker names it (presets.ts `scaleStep`): "7/10", with what the
+    /// ends mean on 1 and 10.
+    static func scaleStep(_ scale: [String], _ n: Int, outOfTen: (Int) -> String, _ t: (String) -> String) -> String {
+        guard scale.count == 2, n == 1 || n == 10 else { return outOfTen(n) }
+        return "\(outOfTen(n)) · \(t("scale.\(n == 1 ? scale[0] : scale[1])"))"
     }
 
     /// An entry's title as the screen shows it: the preset's name in the UI language, else as saved.
