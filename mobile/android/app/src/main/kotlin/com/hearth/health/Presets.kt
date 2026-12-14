@@ -271,6 +271,45 @@ fun presetOf(kind: HealthKind, title: String): HealthPreset? {
     return ALL_PRESETS.firstOrNull { p -> p.kind == kind && (listOf(p.title) + p.synonyms).any { loose(it) == n } }
 }
 
+private fun names(p: HealthPreset, label: (HealthPreset) -> String) = (listOf(label(p), p.title) + p.synonyms).map(::loose)
+
+/**
+ * Presets whose shown name, English title or a synonym match what is being typed (presets.ts
+ * `searchPresets`): the one it names exactly first, then names that start with it, then names with
+ * a word that does, then names that contain it, each group in [order]. Empty text matches everything.
+ */
+fun searchPresets(order: List<HealthPreset>, text: String, label: (HealthPreset) -> String): List<HealthPreset> {
+    val q = loose(text)
+    if (q.isEmpty()) return order
+    fun rank(p: HealthPreset): Int {
+        val ns = names(p, label)
+        return when {
+            q in ns -> 0
+            ns.any { it.startsWith(q) } -> 1
+            ns.any { n -> n.split(Regex("[\\s(/-]+")).any { it.startsWith(q) } } -> 2
+            ns.any { q in it } -> 3
+            else -> 4
+        }
+    }
+    return order.map { it to rank(it) }.filter { it.second < 4 }.sortedBy { it.second }.map { it.first }
+}
+
+/** The preset that typed text names exactly: its shown name, English title or a synonym. */
+fun presetNamed(order: List<HealthPreset>, text: String, label: (HealthPreset) -> String): HealthPreset? {
+    val q = loose(text)
+    return if (q.isEmpty()) null else order.firstOrNull { q in names(it, label) }
+}
+
+/**
+ * The other name typed text found a preset by, when the shown one does not have it (presets.ts
+ * `foundBy`): "nuro" finds Ibuprofen by "nurofen". "" when the shown name matches or nothing is typed.
+ */
+fun foundBy(p: HealthPreset, text: String, label: (HealthPreset) -> String): String {
+    val q = loose(text)
+    if (q.isEmpty() || q in loose(label(p))) return ""
+    return p.synonyms.firstOrNull { loose(it).startsWith(q) } ?: p.synonyms.firstOrNull { q in loose(it) } ?: ""
+}
+
 /** An entry's title as the screen shows it: the preset's name in the UI language, else as saved. */
 fun entryTitle(e: com.hearth.data.HealthEntry, t: (String) -> String): String =
     presetOf(e.kind, e.title)?.let { t("preset.${it.id}") } ?: e.title

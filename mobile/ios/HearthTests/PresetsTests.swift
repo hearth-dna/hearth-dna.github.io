@@ -69,6 +69,24 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthLog.sort([a, b], .title, .asc, title: shown).map(\.id), ["b", "a"])
     }
 
+    func testFindsAPresetByAnyOfItsNamesAndSaysWhichOneFoundIt() {
+        let bar = HealthPresets.presetOrder([.symptom, .illness, .medication, .procedure], [])
+        let shown = { (p: HealthPreset) in p.id == "cough" ? "Кашель" : p.title }
+        XCTAssertEqual(HealthPresets.search(bar, "pana", shown).map(\.id), ["paracetamol"])
+        XCTAssertEqual(HealthPresets.search(bar, "каш", shown).map(\.id), ["cough"])
+        XCTAssertEqual(HealthPresets.search(bar, "flu", shown).first?.id, "flu")
+        XCTAssertEqual(HealthPresets.search(bar, " ", shown), bar)
+        XCTAssertEqual(HealthPresets.search(bar, "zzzz", shown), [])
+        XCTAssertEqual(HealthPresets.named(bar, " Nurofen ", shown)?.id, "ibuprofen")
+        XCTAssertEqual(HealthPresets.named(bar, "кашель", shown)?.id, "cough")
+        XCTAssertNil(HealthPresets.named(bar, "Nurofen Plus", shown))
+        XCTAssertNil(HealthPresets.named(bar, "", shown))
+        let ibuprofen = HealthPresets.medications[1]
+        XCTAssertEqual(HealthPresets.foundBy(ibuprofen, "nuro", shown), "nurofen")
+        XCTAssertEqual(HealthPresets.foundBy(ibuprofen, "ibu", shown), "")
+        XCTAssertEqual(HealthPresets.foundBy(ibuprofen, "", shown), "")
+    }
+
     func testOrdersTheQuickSymptomListByWhatWasRecordedUnderAnyNameEventsLeftOut() {
         let kinds: [HealthKind] = [.symptom, .procedure]
         let all = (HealthPresets.symptoms + HealthPresets.procedures).map(\.id)

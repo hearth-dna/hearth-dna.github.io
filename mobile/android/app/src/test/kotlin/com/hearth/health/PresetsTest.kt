@@ -58,6 +58,24 @@ class PresetsTest {
         assertTrue(presetsFor(HealthKind.SYMPTOM).size > 60)
     }
 
+    @Test fun `finds a preset by any of its names and says which one found it`() {
+        val bar = presetOrder(listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.MEDICATION, HealthKind.PROCEDURE), emptyList())
+        val shown = { p: HealthPreset -> if (p.id == "cough") "Кашель" else p.title }
+        assertEquals(listOf("paracetamol"), searchPresets(bar, "pana", shown).map { it.id })
+        assertEquals(listOf("cough"), searchPresets(bar, "каш", shown).map { it.id })
+        assertEquals("flu", searchPresets(bar, "flu", shown).first().id)
+        assertEquals(bar, searchPresets(bar, " ", shown))
+        assertEquals(emptyList<HealthPreset>(), searchPresets(bar, "zzzz", shown))
+        assertEquals("ibuprofen", presetNamed(bar, " Nurofen ", shown)?.id)
+        assertEquals("cough", presetNamed(bar, "кашель", shown)?.id)
+        assertNull(presetNamed(bar, "Nurofen Plus", shown))
+        assertNull(presetNamed(bar, "", shown))
+        val ibuprofen = MEDICATION_PRESETS[1]
+        assertEquals("nurofen", foundBy(ibuprofen, "nuro", shown))
+        assertEquals("", foundBy(ibuprofen, "ibu", shown))
+        assertEquals("", foundBy(ibuprofen, "", shown))
+    }
+
     @Test fun `orders the quick symptom list by what was recorded, under any name, events left out`() {
         val kinds = listOf(HealthKind.SYMPTOM, HealthKind.PROCEDURE)
         val all = (SYMPTOM_PRESETS + PROCEDURE_PRESETS).map { it.id }

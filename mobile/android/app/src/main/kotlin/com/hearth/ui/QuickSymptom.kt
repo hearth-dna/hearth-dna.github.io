@@ -1,9 +1,15 @@
 package com.hearth.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.hearth.data.ConsentKind
 import com.hearth.data.HealthEntry
@@ -26,18 +33,15 @@ import com.hearth.data.NewHealthEntry
 import com.hearth.data.Person
 import com.hearth.data.Repo
 import com.hearth.health.detailsWithTeeth
-import com.hearth.health.findPreset
+import com.hearth.health.foundBy
 import com.hearth.health.localDate
-import com.hearth.health.presetOf
+import com.hearth.health.presetNamed
 import com.hearth.health.presetOrder
+import com.hearth.health.searchPresets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalTime
-
-/** Picker values that are not a preset id: nothing chosen yet, and "something else…". */
-private const val NONE = ""
-private const val CUSTOM = "*"
 
 /** The kinds the row saves: its lists, in this order, and what typed text can be. */
 private val QUICK_KINDS = listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthKind.MEDICATION, HealthKind.PROCEDURE)
@@ -46,8 +50,9 @@ private val QUICK_KINDS = listOf(HealthKind.SYMPTOM, HealthKind.ILLNESS, HealthK
  * One line for how someone feels right now (QuickSymptom.tsx) — a runny nose, a cough, red eyes —
  * for what they are down with (a cold, "feeling unwell"), for a medicine they took (listed by
  * ingredient; a typed brand counts as its ingredient), or for a treatment or checkup they had.
- * Pick from the lists (the ones this person already records come first; the pick decides
- * symptom, illness, medication or procedure) or type
+ * Type to search the lists by any name (the ones this person already records come first; a pick,
+ * or a whole name typed, decides symptom, illness, medication or procedure; one found by another
+ * name than the one shown says which beside it) or type
  * another and say which it is, optionally rate a symptom and add a note, save. Date and time are
  * now. The symptom's structured details and anything else (another date, the side of the body)
  * belong in the full form.
@@ -60,9 +65,9 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
     val order = remember(entries, personId) {
         presetOrder(QUICK_KINDS, entries.filter { personId.isEmpty() || it.personId == personId })
     }
-    var choice by remember { mutableStateOf(NONE) }
     var typed by remember { mutableStateOf("") }
-    // What typed text is saved as; a preset brings its own kind.
+    var focused by remember { mutableStateOf(false) }
+    // What text that names no preset is saved as; a preset brings its own kind.
     var custom by remember { mutableStateOf(HealthKind.SYMPTOM) }
     var severity by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
@@ -71,9 +76,10 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
     var saved by remember { mutableStateOf<String?>(null) }
 
     // A typed name that is a known one, or one of its synonyms, is saved as that preset.
-    val preset = if (choice == CUSTOM) order.firstOrNull { presetOf(it.kind, typed) == it } else findPreset(choice)
+    val shown = { p: com.hearth.health.HealthPreset -> t("preset.${p.id}") }
+    val preset = presetNamed(order, typed, shown)
     val kind = preset?.kind ?: custom
-    val finalTitle = preset?.title ?: if (choice == CUSTOM) typed.trim() else ""
+    val finalTitle = preset?.title ?: typed.trim()
     val shownName = preset?.let { t("preset.${it.id}") } ?: finalTitle
     val valid = personId.isNotEmpty() && finalTitle.isNotEmpty()
 
@@ -93,7 +99,6 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
             )
         }
         saved = shownName
-        choice = NONE
         typed = ""
         severity = ""
         note = ""
@@ -102,21 +107,36 @@ fun QuickSymptom(repo: Repo, persons: List<Person>, initialPerson: String, entri
     }
 
     QuickBar(t("quickSymptom.label")) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (persons.size > 1) {
-                Picker(t("healthPage.colPerson"), personId, listOf("" to t("healthForm.pickPerson")) + persons.map { it.id to it.displayName }, modifier = Modifier.weight(1f)) { personId = it }
-            }
-            Picker(t("quickSymptom.symptom"), choice, listOf(NONE to "—") + order.map { it.id to t("preset.${it.id}") } + (CUSTOM to t("quick.custom")), modifier = Modifier.weight(1f)) {
-                choice = it
-                typed = ""
-                teeth = emptyList()
+        if (persons.size > 1) {
+            Picker(t("healthPage.colPerson"), personId, listOf("" to t("healthForm.pickPerson")) + persons.map { it.id to it.displayName }, modifier = Modifier.fillMaxWidth()) { personId = it }
+        }
+        OutlinedTextField(
+            typed,
+            {
+                if (presetNamed(order, it, shown) != preset) teeth = emptyList()
+                typed = it
+            },
+            label = { Text(t("quickSymptom.symptom")) },
+            placeholder = { Text(t("quickSymptom.placeholder")) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        )
+        // The list under the box, until a whole name is in it.
+        if (focused && preset == null) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                for (p in searchPresets(order, typed, shown)) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { typed = shown(p); teeth = emptyList() }.padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(shown(p))
+                        foundBy(p, typed, shown).takeIf { it.isNotEmpty() }?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
             }
         }
-        if (choice == CUSTOM) {
-            OutlinedTextField(typed, { typed = it }, placeholder = { Text(t("quickSymptom.placeholder")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            if (preset == null) {
-                Picker(t("healthLog.kind"), custom.id, QUICK_KINDS.map { it.id to t("kind.${it.id}") }, modifier = Modifier.fillMaxWidth()) { id -> custom = QUICK_KINDS.first { it.id == id } }
-            }
+        if (typed.isNotBlank() && preset == null) {
+            Picker(t("healthLog.kind"), custom.id, QUICK_KINDS.map { it.id to t("kind.${it.id}") }, modifier = Modifier.fillMaxWidth()) { id -> custom = QUICK_KINDS.first { it.id == id } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (kind == HealthKind.SYMPTOM) {

@@ -282,6 +282,44 @@ extension HealthPresets {
         return all.first { p in p.kind == kind && ([p.title] + p.synonyms).contains { loose($0) == n } }
     }
 
+    private static func names(_ p: HealthPreset, _ label: (HealthPreset) -> String) -> [String] {
+        ([label(p), p.title] + p.synonyms).map(loose)
+    }
+
+    /// Presets whose shown name, English title or a synonym match what is being typed (presets.ts
+    /// `searchPresets`): the one it names exactly first, then names that start with it, then names
+    /// with a word that does, then names that contain it, each group in `order`. Empty text matches
+    /// everything.
+    static func search(_ order: [HealthPreset], _ text: String, _ label: (HealthPreset) -> String) -> [HealthPreset] {
+        let q = loose(text)
+        if q.isEmpty { return order }
+        func rank(_ p: HealthPreset) -> Int {
+            let ns = names(p, label)
+            if ns.contains(q) { return 0 }
+            if ns.contains(where: { $0.hasPrefix(q) }) { return 1 }
+            let words = ns.flatMap { $0.split(whereSeparator: { $0.isWhitespace || "(/-".contains($0) }) }
+            if words.contains(where: { $0.hasPrefix(q) }) { return 2 }
+            return ns.contains(where: { $0.contains(q) }) ? 3 : 4
+        }
+        // Grouped by rank rather than sorted: `sorted` does not promise to keep equal ranks in order.
+        let ranked = order.map { (preset: $0, rank: rank($0)) }
+        return (0..<4).flatMap { r in ranked.filter { $0.rank == r }.map { $0.preset } }
+    }
+
+    /// The preset that typed text names exactly: its shown name, English title or a synonym.
+    static func named(_ order: [HealthPreset], _ text: String, _ label: (HealthPreset) -> String) -> HealthPreset? {
+        let q = loose(text)
+        return q.isEmpty ? nil : order.first { names($0, label).contains(q) }
+    }
+
+    /// The other name typed text found a preset by, when the shown one does not have it (presets.ts
+    /// `foundBy`): "nuro" finds Ibuprofen by "nurofen". "" when the shown name matches or nothing is typed.
+    static func foundBy(_ p: HealthPreset, _ text: String, _ label: (HealthPreset) -> String) -> String {
+        let q = loose(text)
+        if q.isEmpty || loose(label(p)).contains(q) { return "" }
+        return p.synonyms.first { loose($0).hasPrefix(q) } ?? p.synonyms.first { loose($0).contains(q) } ?? ""
+    }
+
     /// An entry's title as the screen shows it: the preset's name in the UI language, else as saved.
     static func entryTitle(_ e: HealthEntry, _ t: (String) -> String) -> String {
         presetOf(kind: e.kind, title: e.title).map { t("preset.\($0.id)") } ?? e.title
