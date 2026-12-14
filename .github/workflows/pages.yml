@@ -11,15 +11,16 @@ name: Pages
 # fallback: Pages has no rewrite rules, so a deep link like /health-log/<id> is served 404.html,
 # which boots the app and lets src/app/routes.ts resolve the URL.
 #
-# Push triggers are commented out until the first deploy is verified by hand.
+# Every push to main that touches what the site is built from publishes it.
 on:
-  # push:
-  #   branches: [main]
-  #   paths:
-  #     - 'frontend/**'
-  #     - 'kb/**'
-  #     - 'landing/**'
-  #     - '.github/workflows/pages.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'kb/**'
+      - 'landing/**'
+      - 'Makefile'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 concurrency:
@@ -46,7 +47,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: actions/configure-pages@v5
+      - id: pages
+        uses: actions/configure-pages@v5
 
       # No tests here: ci.yml owns the suite, and running it twice buys no extra signal.
       - name: Install
@@ -54,13 +56,20 @@ jobs:
         run: npm ci
 
       # The landing page owns /, the app /app/ (ADR 0011); 404.html is the app shell, so a deep
-      # link anywhere opens the app. The repository URL comes from the workflow, not the source.
+      # link anywhere opens the app. The repository URL and the site's own address (canonical links,
+      # sitemap, link previews) come from the workflow, not the source.
       - name: Build and assemble the site
         env:
           VITE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
           # The contact address on the privacy page; unset, the placeholder is published.
           HEARTH_CONTACT_EMAIL: ${{ secrets.HEARTH_CONTACT_EMAIL }}
-        run: make pages-site REPO_URL="$VITE_REPO_URL" ${HEARTH_CONTACT_EMAIL:+CONTACT_EMAIL="$HEARTH_CONTACT_EMAIL"}
+          # Search Console's ownership token (repository variable); unset, the tag is left out.
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+        run: >
+          make pages-site REPO_URL="$VITE_REPO_URL" SITE_URL="${SITE_URL%/}"
+          GOOGLE_SITE_VERIFICATION="$GOOGLE_SITE_VERIFICATION"
+          ${HEARTH_CONTACT_EMAIL:+CONTACT_EMAIL="$HEARTH_CONTACT_EMAIL"}
 
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -8,6 +8,7 @@ const [root = '.site', port = '5181'] = process.argv.slice(2)
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json',
+  '.xml': 'application/xml', '.txt': 'text/plain', '.png': 'image/png',
 }
 createServer((req, res) => {
   let path = join(root, normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)))
