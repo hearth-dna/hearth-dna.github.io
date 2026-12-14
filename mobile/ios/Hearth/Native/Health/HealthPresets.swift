@@ -13,6 +13,8 @@ struct HealthPreset: Identifiable, Equatable {
     var unit: String?
     /// Measurements with two numbers (systolic/diastolic): the `preset.pair.*` label of each.
     var pair: [String]?
+    /// Ratings from 1 to 10 of how something was (sleep, mood): what 1 and 10 mean, as `scale.<word>`.
+    var scale: [String]?
     /// Other names for the same thing, as people type them or documents say them (English, Russian,
     /// Ukrainian, German, Spanish, French). The name in the UI language is `preset.<id>`.
     var synonyms: [String] = []
@@ -41,8 +43,10 @@ enum HealthPresets {
         measurement("head-circumference", "Head circumference", "cm", bodyPart: "head", synonyms: ["head", "окружность головы"]),
         measurement("steps", "Steps", "steps", synonyms: ["step count", "шаги"]),
         measurement("water", "Water drunk", "L", synonyms: ["water", "dietary water", "вода"]),
-        measurement("mood", "Mood", "/10", synonyms: ["настроение"]),
-        measurement("stress", "Stress", "/10", synonyms: ["стресс"]),
+        measurement("mood", "Mood", "/10", scale: ["bad", "good"], synonyms: ["настроение"]),
+        measurement("stress", "Stress", "/10", scale: ["low", "high"], synonyms: ["стресс"]),
+        measurement("sleep-quality", "Sleep quality", "/10", scale: ["bad", "good"], synonyms: ["quality of sleep", "качество сна", "якість сну", "schlafqualität", "calidad del sueño", "qualité du sommeil"]),
+        measurement("energy", "Energy", "/10", scale: ["low", "high"], synonyms: ["energy level", "энергия", "бодрость", "енергія", "energie", "energía", "énergie"]),
         measurement("inr", "INR (blood clotting)", "ratio"),
     ]
 
@@ -244,11 +248,11 @@ enum HealthPresets {
 
     private static func measurement(
         _ id: String, _ title: String, _ unit: String, pair: (String, String)? = nil, bodyPart: String? = nil,
-        synonyms: [String] = []
+        scale: [String]? = nil, synonyms: [String] = []
     ) -> HealthPreset {
         HealthPreset(
             id: id, title: title, kind: .measurement, bodyPart: bodyPart, unit: unit,
-            pair: pair.map { [$0.0, $0.1] }, synonyms: synonyms
+            pair: pair.map { [$0.0, $0.1] }, scale: scale, synonyms: synonyms
         )
     }
 
@@ -318,6 +322,13 @@ extension HealthPresets {
         let q = loose(text)
         if q.isEmpty || loose(label(p)).contains(q) { return "" }
         return p.synonyms.first { loose($0).hasPrefix(q) } ?? p.synonyms.first { loose($0).contains(q) } ?? ""
+    }
+
+    /// A step of a rating as the picker names it (presets.ts `scaleStep`): "7/10", with what the
+    /// ends mean on 1 and 10.
+    static func scaleStep(_ scale: [String], _ n: Int, outOfTen: (Int) -> String, _ t: (String) -> String) -> String {
+        guard scale.count == 2, n == 1 || n == 10 else { return outOfTen(n) }
+        return "\(outOfTen(n)) · \(t("scale.\(n == 1 ? scale[0] : scale[1])"))"
     }
 
     /// An entry's title as the screen shows it: the preset's name in the UI language, else as saved.

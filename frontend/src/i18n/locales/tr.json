@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "D vitamini",
   "preset.vitamin-c": "C vitamini",
   "preset.iron": "Demir",
-  "preset.magnesium": "Magnezyum"
+  "preset.magnesium": "Magnezyum",
+  "preset.sleep-quality": "Uyku kalitesi",
+  "preset.energy": "Enerji",
+  "scale.bad": "kötü",
+  "scale.good": "iyi",
+  "scale.low": "düşük",
+  "scale.high": "yüksek"
 }

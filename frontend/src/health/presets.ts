@@ -26,6 +26,11 @@ export interface HealthPreset {
   unit?: string
   /** Measurements with two numbers (systolic/diastolic); labels shown next to each input. */
   pair?: [string, string]
+  /**
+   * Ratings from 1 to 10 of how something was (sleep, mood): what 1 and 10 mean, as `scale.<word>`.
+   * They stay measurements, so they chart; the quick bar offers the ten steps instead of a number box.
+   */
+  scale?: Scale
   /** Input hints; no validation beyond "is a number". */
   step?: number
   /** Other names a spreadsheet or device export uses for this measurement (CSV import). */
@@ -59,6 +64,15 @@ export type DetailField =
   | { id: string; kind: 'teeth'; milk?: true }
 
 export type DetailValue = number | string | true
+
+export type Scale = ['bad', 'good'] | ['low', 'high']
+
+/** A step of a rating as the picker names it: "7/10", with what the ends mean on 1 and 10. */
+export function scaleStep(scale: Scale, n: number, t: (key: string, vars?: { n: number }) => string): string {
+  const end = n === 1 ? scale[0] : n === 10 ? scale[1] : ''
+  const step = t('healthLog.outOfTen', { n })
+  return end ? `${step} · ${t(`scale.${end}`)}` : step
+}
 
 const times = (f: number) => (v: number) => v * f
 const LB = times(0.45359237)
@@ -214,8 +228,23 @@ export const MEASUREMENT_PRESETS: HealthPreset[] = [
     unitAliases: ['l', 'л', 'litre', 'liter'],
     units: { ml: times(0.001), мл: times(0.001), 'fl oz': times(0.0295735), floz: times(0.0295735) },
   }),
-  m('mood', 'Mood', '/10', 1, { synonyms: ['настроение'] }),
-  m('stress', 'Stress', '/10', 1, { synonyms: ['стресс'] }),
+  m('mood', 'Mood', '/10', 1, { scale: ['bad', 'good'], synonyms: ['настроение'] }),
+  m('stress', 'Stress', '/10', 1, { scale: ['low', 'high'], synonyms: ['стресс'] }),
+  m('sleep-quality', 'Sleep quality', '/10', 1, {
+    scale: ['bad', 'good'],
+    synonyms: [
+      'quality of sleep',
+      'качество сна',
+      'якість сну',
+      'schlafqualität',
+      'calidad del sueño',
+      'qualité du sommeil',
+    ],
+  }),
+  m('energy', 'Energy', '/10', 1, {
+    scale: ['low', 'high'],
+    synonyms: ['energy level', 'энергия', 'бодрость', 'енергія', 'energie', 'energía', 'énergie'],
+  }),
   m('inr', 'INR (blood clotting)', 'ratio', 0.1),
 ]
 

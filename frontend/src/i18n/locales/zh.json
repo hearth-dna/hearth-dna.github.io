@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "维生素D",
   "preset.vitamin-c": "维生素C",
   "preset.iron": "铁剂",
-  "preset.magnesium": "镁"
+  "preset.magnesium": "镁",
+  "preset.sleep-quality": "睡眠质量",
+  "preset.energy": "精力",
+  "scale.bad": "差",
+  "scale.good": "好",
+  "scale.low": "低",
+  "scale.high": "高"
 }

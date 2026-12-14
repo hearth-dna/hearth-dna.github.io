@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  findPreset,
   foundBy,
   type HealthPreset,
   illnessNames,
@@ -8,6 +9,7 @@ import {
   presetOf,
   presetOrder,
   sameIllness,
+  scaleStep,
   searchPresets,
 } from './presets'
 
@@ -112,5 +114,21 @@ describe('medications', () => {
     for (const p of MEDICATION_PRESETS) expect(p.synonyms?.length, p.id).toBeGreaterThan(0)
     for (const p of MEDICATION_PRESETS)
       for (const n of [p.title, ...(p.synonyms ?? [])]) expect(presetNamed(bar, n, shown)?.id, n).toBe(p.id)
+  })
+})
+
+describe('ratings', () => {
+  it('rate sleep, mood, stress and energy from 1 to 10, with the ends in words', () => {
+    const rated = measurements.filter((p) => p.scale)
+    expect(ids(rated)).toEqual(['mood', 'stress', 'sleep-quality', 'energy'])
+    for (const p of rated) expect(p.unit).toBe('/10')
+    const t = (key: string, vars?: { n: number }) => (vars ? `${vars.n}/10` : `T(${key})`)
+    const scale = findPreset('sleep-quality')?.scale ?? ['low', 'high']
+    expect([1, 7, 10].map((n) => scaleStep(scale, n, t))).toEqual([
+      '1/10 · T(scale.bad)',
+      '7/10',
+      '10/10 · T(scale.good)',
+    ])
+    expect(presetNamed(measurements, 'качество сна', shown)?.id).toBe('sleep-quality')
   })
 })

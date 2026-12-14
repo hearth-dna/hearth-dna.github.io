@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "ভিটামিন ডি",
   "preset.vitamin-c": "ভিটামিন সি",
   "preset.iron": "আয়রন",
-  "preset.magnesium": "ম্যাগনেসিয়াম"
+  "preset.magnesium": "ম্যাগনেসিয়াম",
+  "preset.sleep-quality": "ঘুমের মান",
+  "preset.energy": "শক্তি",
+  "scale.bad": "খারাপ",
+  "scale.good": "ভালো",
+  "scale.low": "কম",
+  "scale.high": "বেশি"
 }

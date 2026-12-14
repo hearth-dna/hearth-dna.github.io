@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "Витамин D",
   "preset.vitamin-c": "Витамин C",
   "preset.iron": "Железо",
-  "preset.magnesium": "Магний"
+  "preset.magnesium": "Магний",
+  "preset.sleep-quality": "Качество сна",
+  "preset.energy": "Энергия",
+  "scale.bad": "плохо",
+  "scale.good": "хорошо",
+  "scale.low": "низко",
+  "scale.high": "высоко"
 }

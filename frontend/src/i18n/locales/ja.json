@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "ビタミンD",
   "preset.vitamin-c": "ビタミンC",
   "preset.iron": "鉄剤",
-  "preset.magnesium": "マグネシウム"
+  "preset.magnesium": "マグネシウム",
+  "preset.sleep-quality": "睡眠の質",
+  "preset.energy": "活力",
+  "scale.bad": "悪い",
+  "scale.good": "良い",
+  "scale.low": "低い",
+  "scale.high": "高い"
 }

@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "فيتامين د",
   "preset.vitamin-c": "فيتامين سي",
   "preset.iron": "حديد",
-  "preset.magnesium": "مغنيسيوم"
+  "preset.magnesium": "مغنيسيوم",
+  "preset.sleep-quality": "جودة النوم",
+  "preset.energy": "الطاقة",
+  "scale.bad": "سيئ",
+  "scale.good": "جيد",
+  "scale.low": "منخفض",
+  "scale.high": "مرتفع"
 }

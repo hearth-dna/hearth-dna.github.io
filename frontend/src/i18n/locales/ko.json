@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "비타민 D",
   "preset.vitamin-c": "비타민 C",
   "preset.iron": "철분제",
-  "preset.magnesium": "마그네슘"
+  "preset.magnesium": "마그네슘",
+  "preset.sleep-quality": "수면의 질",
+  "preset.energy": "활력",
+  "scale.bad": "나쁨",
+  "scale.good": "좋음",
+  "scale.low": "낮음",
+  "scale.high": "높음"
 }

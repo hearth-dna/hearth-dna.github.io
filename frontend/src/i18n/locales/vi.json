@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "Vitamin D",
   "preset.vitamin-c": "Vitamin C",
   "preset.iron": "Sắt",
-  "preset.magnesium": "Magie"
+  "preset.magnesium": "Magie",
+  "preset.sleep-quality": "Chất lượng giấc ngủ",
+  "preset.energy": "Năng lượng",
+  "scale.bad": "kém",
+  "scale.good": "tốt",
+  "scale.low": "thấp",
+  "scale.high": "cao"
 }

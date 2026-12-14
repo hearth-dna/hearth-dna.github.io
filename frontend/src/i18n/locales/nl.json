@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "Vitamine D",
   "preset.vitamin-c": "Vitamine C",
   "preset.iron": "IJzer",
-  "preset.magnesium": "Magnesium"
+  "preset.magnesium": "Magnesium",
+  "preset.sleep-quality": "Slaapkwaliteit",
+  "preset.energy": "Energie",
+  "scale.bad": "slecht",
+  "scale.good": "goed",
+  "scale.low": "laag",
+  "scale.high": "hoog"
 }

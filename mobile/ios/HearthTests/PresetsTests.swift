@@ -87,6 +87,16 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthPresets.foundBy(ibuprofen, "", shown), "")
     }
 
+    func testRatesSleepMoodStressAndEnergyFrom1To10WithTheEndsInWords() throws {
+        let rated = HealthPresets.measurements.filter { $0.scale != nil }
+        XCTAssertEqual(rated.map(\.id), ["mood", "stress", "sleep-quality", "energy"])
+        XCTAssertTrue(rated.allSatisfy { $0.unit == "/10" })
+        let scale = try XCTUnwrap(HealthPresets.find("sleep-quality")?.scale)
+        let step = { (n: Int) in HealthPresets.scaleStep(scale, n, outOfTen: { "\($0)/10" }, self.translated) }
+        XCTAssertEqual([step(1), step(7), step(10)], ["1/10 · T(scale.bad)", "7/10", "10/10 · T(scale.good)"])
+        XCTAssertEqual(HealthPresets.entryTitle(entry(.measurement, "Качество сна"), translated), "T(preset.sleep-quality)")
+    }
+
     func testOrdersTheQuickSymptomListByWhatWasRecordedUnderAnyNameEventsLeftOut() {
         let kinds: [HealthKind] = [.symptom, .procedure]
         let all = (HealthPresets.symptoms + HealthPresets.procedures).map(\.id)

@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "विटामिन डी",
   "preset.vitamin-c": "विटामिन सी",
   "preset.iron": "आयरन",
-  "preset.magnesium": "मैग्नीशियम"
+  "preset.magnesium": "मैग्नीशियम",
+  "preset.sleep-quality": "नींद की गुणवत्ता",
+  "preset.energy": "ऊर्जा",
+  "scale.bad": "खराब",
+  "scale.good": "अच्छा",
+  "scale.low": "कम",
+  "scale.high": "अधिक"
 }

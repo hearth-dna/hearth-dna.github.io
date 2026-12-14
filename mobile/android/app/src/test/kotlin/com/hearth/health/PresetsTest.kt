@@ -76,6 +76,15 @@ class PresetsTest {
         assertEquals("", foundBy(ibuprofen, "", shown))
     }
 
+    @Test fun `rates sleep, mood, stress and energy from 1 to 10 with the ends in words`() {
+        assertEquals(listOf("mood", "stress", "sleep-quality", "energy"), MEASUREMENT_PRESETS.filter { it.scale != null }.map { it.id })
+        assertTrue(MEASUREMENT_PRESETS.filter { it.scale != null }.all { it.unit == "/10" })
+        val scale = findPreset("sleep-quality")!!.scale!!
+        val step = { n: Int -> scaleStep(scale, n, { "$it/10" }, t) }
+        assertEquals(listOf("1/10 · T(scale.bad)", "7/10", "10/10 · T(scale.good)"), listOf(step(1), step(7), step(10)))
+        assertEquals("T(preset.sleep-quality)", entryTitle(e(HealthKind.MEASUREMENT, "Качество сна"), t))
+    }
+
     @Test fun `orders the quick symptom list by what was recorded, under any name, events left out`() {
         val kinds = listOf(HealthKind.SYMPTOM, HealthKind.PROCEDURE)
         val all = (SYMPTOM_PRESETS + PROCEDURE_PRESETS).map { it.id }

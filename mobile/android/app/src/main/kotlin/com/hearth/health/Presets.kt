@@ -20,6 +20,8 @@ data class HealthPreset(
     /** Measurements with two numbers (systolic/diastolic): the i18n suffixes of `preset.pair.*`. */
     val pair: Pair<String, String>? = null,
     val step: Double? = null,
+    /** Ratings from 1 to 10 of how something was (sleep, mood): what 1 and 10 mean, as `scale.<word>`. */
+    val scale: Pair<String, String>? = null,
     /**
      * Other names for the same thing, as people type them or documents say them (English, Russian,
      * Ukrainian, German, Spanish, French). The name in the UI language is `preset.<id>`.
@@ -49,8 +51,10 @@ val MEASUREMENT_PRESETS = listOf(
     HealthPreset("head-circumference", "Head circumference", HealthKind.MEASUREMENT, bodyPart = "head", unit = "cm", step = 0.5, synonyms = listOf("head", "окружность головы")),
     HealthPreset("steps", "Steps", HealthKind.MEASUREMENT, unit = "steps", step = 100.0, synonyms = listOf("step count", "шаги")),
     HealthPreset("water", "Water drunk", HealthKind.MEASUREMENT, unit = "L", step = 0.1, synonyms = listOf("water", "dietary water", "вода")),
-    HealthPreset("mood", "Mood", HealthKind.MEASUREMENT, unit = "/10", step = 1.0, synonyms = listOf("настроение")),
-    HealthPreset("stress", "Stress", HealthKind.MEASUREMENT, unit = "/10", step = 1.0, synonyms = listOf("стресс")),
+    HealthPreset("mood", "Mood", HealthKind.MEASUREMENT, unit = "/10", step = 1.0, scale = "bad" to "good", synonyms = listOf("настроение")),
+    HealthPreset("stress", "Stress", HealthKind.MEASUREMENT, unit = "/10", step = 1.0, scale = "low" to "high", synonyms = listOf("стресс")),
+    HealthPreset("sleep-quality", "Sleep quality", HealthKind.MEASUREMENT, unit = "/10", step = 1.0, scale = "bad" to "good", synonyms = listOf("quality of sleep", "качество сна", "якість сну", "schlafqualität", "calidad del sueño", "qualité du sommeil")),
+    HealthPreset("energy", "Energy", HealthKind.MEASUREMENT, unit = "/10", step = 1.0, scale = "low" to "high", synonyms = listOf("energy level", "энергия", "бодрость", "енергія", "energie", "energía", "énergie")),
     HealthPreset("inr", "INR (blood clotting)", HealthKind.MEASUREMENT, unit = "ratio", step = 0.1),
 )
 
@@ -308,6 +312,12 @@ fun foundBy(p: HealthPreset, text: String, label: (HealthPreset) -> String): Str
     val q = loose(text)
     if (q.isEmpty() || q in loose(label(p))) return ""
     return p.synonyms.firstOrNull { loose(it).startsWith(q) } ?: p.synonyms.firstOrNull { q in loose(it) } ?: ""
+}
+
+/** A step of a rating as the picker names it (presets.ts `scaleStep`): "7/10", with what the ends mean on 1 and 10. */
+fun scaleStep(scale: Pair<String, String>, n: Int, outOfTen: (Int) -> String, t: (String) -> String): String {
+    val end = when (n) { 1 -> scale.first; 10 -> scale.second; else -> return outOfTen(n) }
+    return "${outOfTen(n)} · ${t("scale.$end")}"
 }
 
 /** An entry's title as the screen shows it: the preset's name in the UI language, else as saved. */

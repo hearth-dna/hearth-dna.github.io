@@ -1197,5 +1197,11 @@
   "preset.vitamin-d": "Vitamin D",
   "preset.vitamin-c": "Vitamin C",
   "preset.iron": "Zat besi",
-  "preset.magnesium": "Magnesium"
+  "preset.magnesium": "Magnesium",
+  "preset.sleep-quality": "Kualitas tidur",
+  "preset.energy": "Energi",
+  "scale.bad": "buruk",
+  "scale.good": "baik",
+  "scale.low": "rendah",
+  "scale.high": "tinggi"
 }

@@ -268,7 +268,10 @@ kb fields at tier 0, so the user gets a decision frame even without any LLM.
   teeth have their own numbers (51–85, `health/teeth.ts`). The log's Quick
   symptom bar records one in a tap. Everyday **medicines** are presets too, each under its active
   ingredient: a brand name (Tylenol, Nurofen) is a synonym, so either finds it and the entry is
-  saved under the ingredient; only brands with that one ingredient everywhere are listed. An **illness** is an entry of its own kind for what the person is
+  saved under the ingredient; only brands with that one ingredient everywhere are listed. How something **was** (sleep quality,
+  mood, stress, energy) is a measurement on a 1–10 scale, so it charts like any other; such a
+  preset names what 1 and 10 mean (`scale`: bad–good or low–high) and the quick bars offer the ten
+  steps instead of a number box. An **illness** is an entry of its own kind for what the person is
   down with, named as exactly as they know it: the preset list runs from wide names ("Feeling
   unwell", "Infection", "Cold or flu", "Stomach bug") to narrow ones ("Flu", "COVID-19",
   "Tonsillitis"), each narrow one naming the wider one it refines, so "Feeling unwell" on Monday
