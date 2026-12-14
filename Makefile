@@ -48,6 +48,11 @@ frontend-build-pages: ## Build the GitHub Pages bundle (adds the 404.html SPA fa
 REPO_URL ?= \#
 # The address on the privacy page; the Pages workflow passes the real one, the placeholder stays in git.
 CONTACT_EMAIL ?= contact@hearth.example
+# The site's own address, for the canonical links, the sitemap and link previews; the Pages workflow
+# passes the real one, the placeholder stays in git.
+SITE_URL ?= https://hearth.example
+# The Search Console ownership token (its "HTML tag" method); unset, the tag is left out.
+GOOGLE_SITE_VERIFICATION ?=
 
 pages-site: frontend-build-pages ## Assemble the GitHub Pages site in .site/: landing at /, the app at /app/
 	rm -rf .site && mkdir -p .site
@@ -55,6 +60,9 @@ pages-site: frontend-build-pages ## Assemble the GitHub Pages site in .site/: la
 	cp -R $(FRONTEND_DIR)/dist .site/app
 	mv .site/app/404.html .site/404.html
 	perl -pi -e 's|\{\{REPO_URL\}\}|$(REPO_URL)|g' .site/*.html
+	perl -pi -e 's|\{\{SITE_URL\}\}|$(SITE_URL)|g' .site/*.html .site/robots.txt .site/sitemap.xml
+	GOOGLE_SITE_VERIFICATION='$(GOOGLE_SITE_VERIFICATION)' perl -ni -e \
+		'next if /google-site-verification/ && !$$ENV{GOOGLE_SITE_VERIFICATION}; s|\{\{GOOGLE_SITE_VERIFICATION\}\}|$$ENV{GOOGLE_SITE_VERIFICATION}|; print' .site/index.html
 	CONTACT_EMAIL='$(CONTACT_EMAIL)' perl -pi -e 's|\{\{CONTACT_EMAIL\}\}|$$ENV{CONTACT_EMAIL}|g' .site/*.html
 
 frontend-preview-pages: pages-site ## Serve the assembled Pages site locally on :5181, as Pages does

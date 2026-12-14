@@ -1,11 +1,35 @@
 # Hearth
 
-Local-first family genome browser. A PWA that stores a whole family's raw DNA files, pedigree,
-medical documents and notes **in the browser only**, answers questions against a bundled
-knowledge base, and lets you build a context pack to paste into any chat assistant you already
-trust. No account, no server-side copy of your data.
+**Your family's DNA and health record, on your own device.** Free, open source, no account and no
+server: **[open Hearth in your browser](https://hearth-dna.github.io/)**.
 
-Design: [`docs/design.md`](docs/design.md) (the full proposal, ported from the `family_dna` repo).
+<p>
+  <img src="mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/1_health.png" alt="The health log: lab results and symptoms for each family member" width="230">
+  <img src="mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/4_dna.png" alt="DNA findings from the reviewed knowledge base" width="230">
+  <img src="mobile/fastlane/metadata/android/en-US/images/phoneScreenshots/3_people.png" alt="The family and its pedigree" width="230">
+</p>
+
+Hearth is a local-first family genome and health browser, built as a PWA with native Android and
+iOS apps on the way.
+
+- **Reads the raw DNA files you already have**: AncestryDNA, 23andMe, MyHeritage, FamilyTreeDNA,
+  LivingDNA, Genotek, VCF and generic files, for the whole family at once.
+- **Findings with evidence**: your genotypes against a hand-reviewed knowledge base
+  (pharmacogenomics, cardiometabolic, traits), with a grade and sources for every statement.
+- **A health log for everyone**: symptoms, measurements, lab results, diagnoses and medications,
+  charted over time; children against the WHO growth curves.
+- **A pedigree**, with Mendelian consistency checks and shared-genotype comparisons.
+- **Ask on your terms**: build a context pack, read every line of it, then paste it into a chat
+  assistant you already trust or send it with your own API key.
+- **Private by design**: everything is stored **in the browser only**. There is no backend that
+  could receive it, no analytics and no tracking. Every network call goes through one module, and
+  a test fails if anything else opens a connection. Backups are encrypted files in a folder you
+  choose.
+- Twenty languages, light and dark themes, works offline.
+
+Hearth is an informational tool, not a medical device.
+
+Design: [`docs/design.md`](docs/design.md).
 Hosting: GitHub Pages, and nothing else — see
 [ADR 0005](docs/decisions/0005-github-pages-hosting.md). The site root is the landing page
 (`landing/`); the app lives under `/app/` ([ADR 0011](docs/decisions/0011-landing-at-root-app-under-app.md)).

@@ -27,7 +27,14 @@ never kills a process from another repo.
 ## Deploy to GitHub Pages
 
 The only deployment target (ADR 0005). `.github/workflows/pages.yml` builds `frontend/dist`, copies
-the landing pages beside it, and publishes the artifact; Pages Source must be "GitHub Actions".
+the landing pages beside it, and publishes the artifact; Pages Source must be "GitHub Actions". It
+runs on every push to `main` that touches `frontend/`, `kb/`, `landing/`, the `Makefile` or the
+workflow, and on demand.
+
+The landing pages carry `{{SITE_URL}}` wherever a search engine or a link preview needs the site's
+own address (canonical links, `sitemap.xml`, `robots.txt`, the Open Graph tags); the workflow fills
+it in. To prove ownership to Google Search Console, pick its "HTML tag" method and store the token
+as the repository variable `GOOGLE_SITE_VERIFICATION`; unset, the tag is left out.
 
 ```bash
 make frontend-build-pages     # dist/ + the 404.html SPA fallback

@@ -40,3 +40,28 @@ describe('landing page languages', () => {
     })
   }
 })
+
+// Canonical links, the sitemap and link previews need absolute URLs; the address itself is filled
+// in when the site is assembled (make pages-site), so none is committed.
+describe('landing page addresses', () => {
+  const pages = readdirSync(dir).filter((f) => f.endsWith('.html'))
+  const sitemap = readFileSync(`${dir}/sitemap.xml`, 'utf8')
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+
+  it('lists every page in the sitemap, each with a canonical link to itself', () => {
+    const urls = pages.map((f) => `{{SITE_URL}}/${f === 'index.html' ? '' : f}`)
+    expect([...locs].sort()).toEqual([...urls].sort())
+    pages.forEach((f, i) => {
+      expect(readFileSync(`${dir}/${f}`, 'utf8'), f).toContain(`<link rel="canonical" href="${urls[i]}">`)
+    })
+  })
+
+  it('writes its own address only as the placeholder', () => {
+    const own = [
+      ...[...html.matchAll(/property="og:(?:url|image)" content="([^"]+)"/g)].map((m) => m[1]),
+      ...[...readFileSync(`${dir}/robots.txt`, 'utf8').matchAll(/^Sitemap: (.+)$/gm)].map((m) => m[1]),
+    ]
+    expect(own).toHaveLength(3)
+    for (const url of own) expect(url.startsWith('{{SITE_URL}}/'), url).toBe(true)
+  })
+})
