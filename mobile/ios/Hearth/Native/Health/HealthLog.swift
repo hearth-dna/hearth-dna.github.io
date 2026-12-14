@@ -149,6 +149,13 @@ struct DayGroup: Identifiable, Equatable {
 }
 
 enum HealthLog {
+    /// An entry's tags with a label put on or taken off (log.ts `relabel`): what groups records under
+    /// a name of the person's own ("cold december 2026"), which the tag filter then finds.
+    static func relabel(_ tags: [String], _ text: String, on: Bool) -> [String] {
+        let labels = parseTags(text)
+        return on ? tags + labels.filter { !tags.contains($0) } : tags.filter { !labels.contains($0) }
+    }
+
     /// The selection after a range pick (log.ts `pickRange`; a long press on a tick): every shown
     /// entry from the last one ticked to this one takes the state this one gets. With no last one,
     /// or one no longer shown, only this one changes. `shown` is the ids in the order on screen.

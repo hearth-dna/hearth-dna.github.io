@@ -1203,5 +1203,8 @@
   "scale.bad": "погано",
   "scale.good": "добре",
   "scale.low": "низько",
-  "scale.high": "високо"
+  "scale.high": "високо",
+  "healthTable.label": "Мітка, наприклад, застуда грудень 2026",
+  "healthTable.addLabel": "Додати мітку",
+  "healthTable.removeLabel": "Прибрати мітку"
 }

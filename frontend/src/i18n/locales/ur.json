@@ -1203,5 +1203,8 @@
   "scale.bad": "خراب",
   "scale.good": "اچھا",
   "scale.low": "کم",
-  "scale.high": "زیادہ"
+  "scale.high": "زیادہ",
+  "healthTable.label": "لیبل، مثلاً زکام دسمبر 2026",
+  "healthTable.addLabel": "لیبل شامل کریں",
+  "healthTable.removeLabel": "لیبل ہٹائیں"
 }

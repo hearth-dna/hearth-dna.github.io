@@ -1203,5 +1203,8 @@
   "scale.bad": "mauvais",
   "scale.good": "bon",
   "scale.low": "faible",
-  "scale.high": "élevé"
+  "scale.high": "élevé",
+  "healthTable.label": "Étiquette, p. ex. rhume décembre 2026",
+  "healthTable.addLabel": "Ajouter l’étiquette",
+  "healthTable.removeLabel": "Retirer l’étiquette"
 }

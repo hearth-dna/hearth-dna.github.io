@@ -50,6 +50,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -155,6 +158,7 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
     var filtersOpen by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<HealthEntry?>(null) }
+    var labelling by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
     var drafted by remember { mutableStateOf<Drafted?>(null) }
     var viewing by remember { mutableStateOf<Pair<Attachment, ByteArray>?>(null) }
@@ -327,6 +331,7 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
                             TextButton(onClick = { picked = picked + shown.map { it.id } }) { Text(t("healthTable.selectAll")) }
                             TextButton(onClick = { picked = emptySet() }) { Text(t("healthTable.clearSelection")) }
                         }
+                        TextButton(onClick = { labelling = true }) { Text(t("healthTable.addLabel")) }
                     }
                 }
             }
@@ -410,6 +415,40 @@ fun HealthScreen(repo: Repo, kb: Kb, backups: Backups, onlyPerson: String = "") 
                     withContext(Dispatchers.IO) { repo.deleteHealthEntry(e.id) }
                     openEntry = null
                     reload()
+                }
+            },
+        )
+    }
+    if (labelling) {
+        // A label groups the ticked entries under a name of the person's own; it is a tag, so the
+        // tag filter finds them again.
+        var label by remember { mutableStateOf("") }
+        val known = remember(entries) { entries.flatMap { it.tags }.distinct().sorted() }
+        val apply = { on: Boolean ->
+            val chosen = entries.filter { it.id in picked }
+            labelling = false
+            scope.launch {
+                withContext(Dispatchers.IO) { repo.labelHealthEntries(chosen, label, on) }
+                reload()
+            }
+            Unit
+        }
+        AlertDialog(
+            onDismissRequest = { labelling = false },
+            title = { Text(t("healthTable.addLabel")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(label, { label = it }, placeholder = { Text(t("healthTable.label")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (tag in known.take(12)) SuggestionChip(onClick = { label = tag }, label = { Text(tag) })
+                    }
+                }
+            },
+            confirmButton = { TextButton(enabled = label.isNotBlank(), onClick = { apply(true) }) { Text(t("healthTable.addLabel")) } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { labelling = false }) { Text(t("common.cancel")) }
+                    TextButton(enabled = label.isNotBlank(), onClick = { apply(false) }) { Text(t("healthTable.removeLabel")) }
                 }
             },
         )

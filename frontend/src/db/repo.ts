@@ -1,5 +1,5 @@
 import { attachmentBlobName } from '../attachments/file'
-import { formatDetailsJson, formatTags, normTime, parseDetails, parseTags } from '../health/log'
+import { formatDetailsJson, formatTags, normTime, parseDetails, parseTags, relabel } from '../health/log'
 import type {
   Attachment,
   BodySide,
@@ -498,6 +498,17 @@ export async function setHealthConditions(db: Database, id: string, ids: string[
 /** Moves an entry to another date and time (an empty time: none recorded). */
 export async function setHealthWhen(db: Database, id: string, date: string, time: string): Promise<void> {
   await db.exec('UPDATE health_log SET date=?, time=? WHERE id=?', [date, time, id])
+}
+
+/** Puts a label on several entries at once, or takes it off them (`relabel`). */
+export async function labelHealthEntries(
+  db: Database,
+  entries: Pick<HealthEntry, 'id' | 'tags'>[],
+  label: string,
+  on: boolean,
+): Promise<void> {
+  for (const e of entries)
+    await db.exec('UPDATE health_log SET tags=? WHERE id=?', [formatTags(relabel(e.tags, label, on)), e.id])
 }
 
 export async function deleteHealthEntry(db: Database, id: string): Promise<void> {

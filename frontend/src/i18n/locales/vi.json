@@ -1203,5 +1203,8 @@
   "scale.bad": "kém",
   "scale.good": "tốt",
   "scale.low": "thấp",
-  "scale.high": "cao"
+  "scale.high": "cao",
+  "healthTable.label": "Nhãn, vd. cảm lạnh tháng 12 2026",
+  "healthTable.addLabel": "Thêm nhãn",
+  "healthTable.removeLabel": "Gỡ nhãn"
 }

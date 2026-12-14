@@ -277,7 +277,9 @@ kb fields at tier 0, so the user gets a decision frame even without any LLM.
   or feels is looked for beside the symptoms; they are still saved as measurements. In the log,
   ticked entries are what Ask AI, the download and the delete take; a shift-click on a tick (a long
   press on the phones) gives every entry from the last one ticked to that one the same state
-  (`pickRange`). An **illness** is an entry of its own kind for what the person is
+  (`pickRange`). The ticked entries can be given a **label** of the person's own ("cold december
+  2026", "family fever dec 2026"), or have one taken off: a label is a tag (`relabel`), lower-cased
+  like any other, so the tag filter and a click on it find the group again. An **illness** is an entry of its own kind for what the person is
   down with, named as exactly as they know it: the preset list runs from wide names ("Feeling
   unwell", "Infection", "Cold or flu", "Stomach bug") to narrow ones ("Flu", "COVID-19",
   "Tonsillitis"), each narrow one naming the wider one it refines, so "Feeling unwell" on Monday

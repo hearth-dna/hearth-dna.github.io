@@ -1203,5 +1203,8 @@
   "scale.bad": "mal",
   "scale.good": "bien",
   "scale.low": "bajo",
-  "scale.high": "alto"
+  "scale.high": "alto",
+  "healthTable.label": "Etiqueta, p. ej. resfriado diciembre 2026",
+  "healthTable.addLabel": "Añadir etiqueta",
+  "healthTable.removeLabel": "Quitar etiqueta"
 }

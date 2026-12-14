@@ -332,6 +332,14 @@ class Repo(val sql: Sql, val blobs: Blobs) {
         }
     }
 
+    /** Puts a label on several entries at once, or takes it off them (repo.ts `labelHealthEntries`). */
+    fun labelHealthEntries(entries: List<HealthEntry>, label: String, on: Boolean) {
+        sql.transaction {
+            for (e in entries) sql.exec("UPDATE health_log SET tags=? WHERE id=?", listOf(formatTags(relabel(e.tags, label, on)), e.id))
+            touch()
+        }
+    }
+
     /** The attachment rows go with the entry (ON DELETE CASCADE); their files need collecting. */
     fun deleteHealthEntry(id: String) {
         sql.transaction {

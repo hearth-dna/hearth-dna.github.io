@@ -1203,5 +1203,8 @@
   "scale.bad": "खराब",
   "scale.good": "अच्छा",
   "scale.low": "कम",
-  "scale.high": "अधिक"
+  "scale.high": "अधिक",
+  "healthTable.label": "लेबल, जैसे ज़ुकाम दिसंबर 2026",
+  "healthTable.addLabel": "लेबल जोड़ें",
+  "healthTable.removeLabel": "लेबल हटाएँ"
 }

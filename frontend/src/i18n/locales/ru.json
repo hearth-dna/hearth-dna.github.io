@@ -1203,5 +1203,8 @@
   "scale.bad": "плохо",
   "scale.good": "хорошо",
   "scale.low": "низко",
-  "scale.high": "высоко"
+  "scale.high": "высоко",
+  "healthTable.label": "Метка, например, простуда декабрь 2026",
+  "healthTable.addLabel": "Добавить метку",
+  "healthTable.removeLabel": "Убрать метку"
 }

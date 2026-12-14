@@ -1203,5 +1203,8 @@
   "scale.bad": "kötü",
   "scale.good": "iyi",
   "scale.low": "düşük",
-  "scale.high": "yüksek"
+  "scale.high": "yüksek",
+  "healthTable.label": "Etiket, ör. soğuk algınlığı aralık 2026",
+  "healthTable.addLabel": "Etiket ekle",
+  "healthTable.removeLabel": "Etiketi kaldır"
 }
