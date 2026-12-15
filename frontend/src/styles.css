@@ -124,6 +124,9 @@ label.check input { margin-top: 0.2rem; flex: none; }
 
 /* ---- Layout ------------------------------------------------------------------------------ */
 main { max-width: 1080px; margin: 0 auto; padding: var(--space-4) var(--space-4) var(--space-6); }
+/* Pages that are mostly a table or a chart take a wide screen; their prose keeps a readable line. */
+main.wide { max-width: 1680px; }
+main.wide h1 + p { max-width: 80ch; }
 .row { display: flex; gap: var(--space-2) var(--space-3); flex-wrap: wrap; align-items: center; }
 .row:has(> .field) { align-items: flex-end; }
 .row.filters, .toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
@@ -198,7 +201,13 @@ header.top nav.topnav { display: flex; gap: var(--space-1); overflow-x: auto; sc
 header.top nav.topnav button { background: none; border: 0; border-radius: var(--radius-sm); min-height: var(--control-h-sm); padding: 0 0.7rem; color: var(--muted); white-space: nowrap; font-weight: 500; }
 header.top nav.topnav button:hover { background: var(--surface-2); color: var(--fg); }
 header.top nav.topnav button.active { color: var(--fg); background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
-header.top .tools { margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+/* Only the page tabs give way when the line is short: the tools keep their size and stay on screen. */
+header.top .tools { margin-inline-start: auto; display: flex; align-items: center; gap: var(--space-2); flex: none; }
+/* Between a phone and a wide window the tabs take a line of their own under the brand and tools. */
+@media (min-width: 641px) and (max-width: 1200px) {
+  header.top { flex-wrap: wrap; row-gap: var(--space-1); }
+  header.top nav.topnav { order: 1; flex-basis: 100%; }
+}
 header.top .status { font-size: var(--text-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 18rem; }
 @media (max-width: 1400px) { header.top .status { display: none; } }
 header.top .tools button { white-space: nowrap; }
@@ -443,6 +452,33 @@ table.healthtable .hl-detail pre.pack { margin-top: 0; }
 }
 /* Health log selection: a checkbox column, a checkbox on each card, the batch bar. */
 table.healthtable .pick { width: 1px; padding-inline-end: 0; }
+/* The table's columns follow the room the table has, not the screen, so it never scrolls sideways
+   for a column that could fold: under each width the next columns move under the title. */
+.hl-tablewrap { container-type: inline-size; }
+table.healthtable .hl-date, table.healthtable .hl-num, table.healthtable .badge { white-space: nowrap; }
+table.healthtable .hl-main { min-width: 14rem; overflow-wrap: anywhere; }
+table.healthtable .hl-tagcell { min-width: 11rem; }
+.hl-folded { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); color: var(--muted); }
+.hl-folded > * { display: none; margin-top: var(--space-1); }
+.hl-folded button.tag { height: auto; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+@container (max-width: 66rem) {
+  table.healthtable :is(th, td).fold-l { display: none; }
+  table.healthtable .hl-main { min-width: 9rem; }
+  .hl-folded > .fold-l { display: inline; }
+}
+@container (max-width: 52rem) {
+  table.healthtable :is(th, td).fold-m { display: none; }
+  .hl-folded > .fold-m { display: block; }
+}
+@container (max-width: 40rem) {
+  table.healthtable :is(th, td).fold-s { display: none; }
+  .hl-folded > .fold-s { display: inline; }
+  table.healthtable .hl-date > .muted { display: block; }
+  table.healthtable .hl-num { white-space: normal; color: var(--fg); font-weight: 600; flex-basis: 100%; }
+  table.healthtable .hl-main { min-width: 7rem; }
+  table.healthtable .hl-folded .badge { white-space: normal; }
+}
+.hl-folded > :empty { display: none; }
 .hl-card { position: relative; }
 .hl-card > .hl-pick { position: absolute; inset-inline-start: 0.8rem; top: 0.85rem; margin: 0; }
 .hl-card > .hl-pick + .hl-card-main { padding-inline-start: 2.4rem; }

@@ -49,6 +49,19 @@ mode. `--card` and `--radius` are aliases kept for older page rules.
 - **Tables.** Wrap them in `.tablewrap` for scrolling and a sticky header. Numbers use tabular
   figures.
 
+## Screen sizes
+
+- **Page width.** `main` is 1080px wide at most, a comfortable line for prose and forms. The
+  pages that are mostly a table or a chart (People, a person, Family lookup, Health, DNA, Charts)
+  get `main.wide`, up to 1680px, set in `App.tsx`; the intro under their `h1` keeps an 80ch line.
+- **The health table folds, it does not scroll.** `.hl-tablewrap` is a size container, so the
+  columns follow the room the table has (a person's page, a phone, a wide window), not the
+  screen. Under 66rem Body part and Severity move under the title, under 52rem the tags do, and
+  under 40rem Person, Kind and Value do, leaving the date and one cell. A column and its folded
+  copy share a `fold-l/m/s` class; the container rules show one or the other.
+- **Header.** Only the page tabs give way when the line is short. From 641 to 1200px they take a
+  second line under the brand and the tools; the tools never leave the screen.
+
 ## Spacing utilities
 
 Add spacing between blocks with `.stack`, `.mt-0/2/3/4`, `.mb-3`, `.m-0`, `.grow`, `.ms-auto` and
@@ -57,7 +70,7 @@ data: a person's series colour, or a chart's measured size.
 
 ## Navigation
 
-- **Desktop:** a single header line with the brand, the page tabs (the current page has an
+- **Desktop (above 1200px):** a single header line with the brand, the page tabs (the current page has an
   accent underline), then Ask AI (`button.askai`: the sparkle icon, its label and a count of the
   records it would take; the label is dropped at ≤ 640px), the theme, sync and Erase data. The
   status text is shown only above 1400px, and
