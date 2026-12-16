@@ -55,6 +55,8 @@ const BodyMap = lazy(() => import('./BodyMap').then((m) => ({ default: m.BodyMap
 
 type View = 'cards' | 'table' | 'body'
 const VIEWS: View[] = ['cards', 'table', 'body']
+/** The table width under which a column folds into the title cell: small, medium, large. */
+type Fold = 's' | 'm' | 'l'
 const VIEW_LABEL: Record<View, string> = {
   cards: 'healthTable.viewCards',
   table: 'healthTable.viewTable',
@@ -325,8 +327,11 @@ export function HealthTable({
         ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' }
         : { key, dir: HEALTH_SORT_DEFAULT_DIR[key] },
     )
-  const SortTh = ({ k }: { k: HealthSortKey }) => (
-    <th aria-sort={sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+  const SortTh = ({ k, fold }: { k: HealthSortKey; fold?: Fold }) => (
+    <th
+      className={fold && `fold-${fold}`}
+      aria-sort={sort.key === k ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+    >
       <button type="button" className="sort" onClick={() => toggleSort(k)}>
         {sortLabels[k]}
         <span className="muted"> {sort.key === k ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'}</span>
@@ -390,8 +395,27 @@ export function HealthTable({
         {conditionLabel(id)}
       </button>
     ))
+  const kindBadge = (e: HealthEntry) => <span className={`badge kind-${e.kind}`}>{t(`kind.${e.kind}`)}</span>
+  const bodyPart = (e: HealthEntry) => (
+    <>
+      {e.bodyPart}
+      {e.bodyPart && e.side && <span className="muted"> · {t(`side.${e.side}`)}</span>}
+    </>
+  )
+  const severity = (e: HealthEntry) =>
+    e.severity === null ? null : <span className={severityClass(e.severity)}>{e.severity}/10</span>
   const flag = (e: HealthEntry) =>
     e.flag ? <span className="danger"> {e.flag === 'H' ? '↑' : '↓'}</span> : null
+  const value = (e: HealthEntry) => (
+    <>
+      {formatValue(e)}
+      {lastedText(e) && <span className="muted">{lastedText(e)}</span>}
+      {Object.keys(e.details).length > 0 && (
+        <span className="muted">{detailsText(detailFieldsOf(e), e.details)}</span>
+      )}
+      {flag(e)}
+    </>
+  )
   const clip = (e: HealthEntry): ReactNode =>
     attachments?.[e.id]?.length ? (
       <span className="muted" title={t('healthTable.hasAttachments', { n: attachments[e.id].length })}>
@@ -475,7 +499,7 @@ export function HealthTable({
         onClick={(ev) => rowClick(ev, e.id)}
       >
         <span className="hl-card-top">
-          <span className={`badge kind-${e.kind}`}>{t(`kind.${e.kind}`)}</span>
+          {kindBadge(e)}
           {showPerson && <span className="hl-person">{name(e.personId)}</span>}
           <span className="hl-when muted">{grouped ? e.time : when(e)}</span>
         </span>
@@ -503,7 +527,7 @@ export function HealthTable({
             {lastedText(e) && <span>{lastedText(e)}</span>}
             {e.severity !== null && (
               <span>
-                {t('healthLog.severity')} <span className={severityClass(e.severity)}>{e.severity}/10</span>
+                {t('healthLog.severity')} {severity(e)}
               </span>
             )}
             {e.body && <span>¶</span>}
@@ -858,19 +882,19 @@ export function HealthTable({
           <ul className="hl-cards">{shown.map((e) => card(e, false))}</ul>
         )
       ) : (
-        <div className="tablewrap">
+        <div className="tablewrap hl-tablewrap">
           <table className="healthtable">
             <thead>
               <tr>
                 <th className="pick" aria-label={t('healthTable.selectAll')} />
                 <SortTh k="date" />
-                {showPerson && <SortTh k="person" />}
-                <SortTh k="kind" />
+                {showPerson && <SortTh k="person" fold="s" />}
+                <SortTh k="kind" fold="s" />
                 <SortTh k="title" />
-                <SortTh k="value" />
-                <SortTh k="bodyPart" />
-                <SortTh k="severity" />
-                <th>{t('healthTable.colTags')}</th>
+                <SortTh k="value" fold="s" />
+                <SortTh k="bodyPart" fold="l" />
+                <SortTh k="severity" fold="l" />
+                <th className="fold-m">{t('healthTable.colTags')}</th>
               </tr>
             </thead>
             <tbody>
@@ -882,38 +906,35 @@ export function HealthTable({
                     onClick={(ev) => rowClick(ev, e.id)}
                   >
                     <td className="pick">{checkbox(e)}</td>
-                    <td className="nowrap">
+                    <td className="hl-date">
                       {e.date}
                       {e.time && <span className="muted"> {e.time}</span>}
                     </td>
-                    {showPerson && <td>{name(e.personId)}</td>}
-                    <td>
-                      <span className={`badge kind-${e.kind}`}>{t(`kind.${e.kind}`)}</span>
-                    </td>
-                    <td>
+                    {showPerson && <td className="fold-s nowrap">{name(e.personId)}</td>}
+                    <td className="fold-s">{kindBadge(e)}</td>
+                    <td className="hl-main">
                       {title(e)}
                       {e.body && <span className="muted"> ¶</span>} {clip(e)}
+                      <div className="hl-folded">
+                        <span className="fold-s hl-num">{value(e)}</span>
+                        <span className="fold-s">
+                          {kindBadge(e)}
+                          {showPerson && name(e.personId)}
+                        </span>
+                        {e.bodyPart && <span className="fold-l">{bodyPart(e)}</span>}
+                        {e.severity !== null && <span className="fold-l">{severity(e)}</span>}
+                        {e.conditions.length + e.tags.length > 0 && (
+                          <span className="fold-m">
+                            {conditionButtons(e)}
+                            {tagButtons(e)}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td className="nowrap">
-                      {formatValue(e)}
-                      {lastedText(e) && <span className="muted">{lastedText(e)}</span>}
-                      {Object.keys(e.details).length > 0 && (
-                        <span className="muted">{detailsText(detailFieldsOf(e), e.details)}</span>
-                      )}
-                      {flag(e)}
-                    </td>
-                    <td>
-                      {e.bodyPart}
-                      {e.bodyPart && e.side && <span className="muted"> · {t(`side.${e.side}`)}</span>}
-                    </td>
-                    <td>
-                      {e.severity === null ? (
-                        ''
-                      ) : (
-                        <span className={severityClass(e.severity)}>{e.severity}/10</span>
-                      )}
-                    </td>
-                    <td>
+                    <td className="fold-s hl-num">{value(e)}</td>
+                    <td className="fold-l">{bodyPart(e)}</td>
+                    <td className="fold-l">{severity(e)}</td>
+                    <td className="fold-m hl-tagcell">
                       {conditionButtons(e)}
                       {tagButtons(e)}
                     </td>

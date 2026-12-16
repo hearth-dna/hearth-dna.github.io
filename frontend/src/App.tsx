@@ -30,6 +30,9 @@ import { restoreBytes } from './export/restore'
 import { useT } from './i18n/context'
 import { type Kb, loadKb } from './kb/kb'
 
+/** Pages that are mostly a table or a chart: they take the width of a wide screen. */
+const WIDE = new Set<Page['name']>(['people', 'person', 'family', 'health', 'dna', 'charts'])
+
 export function App() {
   const t = useT()
   const [loaded, setState] = useState<Omit<AppState, 'go'> | null>(null)
@@ -285,7 +288,7 @@ export function App() {
       {erasing && <EraseDialog onClose={() => setErasing(false)} />}
       {archive && <div className="banner">{t('app.archiveBanner')}</div>}
       {!state.db.persistent && !archive && <div className="banner danger">{t('app.memoryBanner')}</div>}
-      <main>
+      <main className={WIDE.has(page.name) ? 'wide' : undefined}>
         {page.name === 'people' && <PeoplePage onOpen={(id) => setPage({ name: 'person', id })} />}
         {page.name === 'person' && <PersonPage id={page.id} onBack={() => setPage({ name: 'people' })} />}
         {page.name === 'family' && <FamilyPage />}
