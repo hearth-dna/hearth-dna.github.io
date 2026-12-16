@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from './languages'
 
@@ -54,6 +54,21 @@ describe('landing page addresses', () => {
     pages.forEach((f, i) => {
       expect(readFileSync(`${dir}/${f}`, 'utf8'), f).toContain(`<link rel="canonical" href="${urls[i]}">`)
     })
+  })
+
+  // Search engines show the site's icon from the home page's links; Google wants a square of a
+  // multiple of 48px it can fetch, and looks for /favicon.ico when it finds none.
+  it('links an icon every page can fetch, with a 48px multiple for search results', () => {
+    for (const f of pages) {
+      const icons = [
+        ...readFileSync(`${dir}/${f}`, 'utf8').matchAll(
+          /<link rel="(?:icon|apple-touch-icon)" href="\/([^"]+)"/g,
+        ),
+      ]
+      expect(icons.length, f).toBeGreaterThan(0)
+      for (const [, file] of icons) expect(existsSync(`${dir}/${file}`), `${f}: ${file}`).toBe(true)
+    }
+    expect(html).toContain('<link rel="icon" href="/favicon.ico" sizes="48x48">')
   })
 
   it('writes its own address only as the placeholder', () => {
