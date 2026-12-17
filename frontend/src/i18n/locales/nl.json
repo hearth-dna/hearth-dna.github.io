@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Map wijzigen…",
   "backupCard.forgetConfirm": "Ook de back-upbestanden in de map verwijderen? (Annuleren behoudt ze.)",
   "backupCard.forgottenKept": "Map vergeten; bestanden behouden.",
+  "backupCard.forgottenNotDeleted": "Map vergeten, maar de back-upbestanden konden niet worden verwijderd ({message}). Verwijder ze zelf uit de map.",
   "backupCard.forgetFolder": "Map vergeten",
   "batchImportDialog.title": "Meerdere DNA-bestanden importeren",
   "batchImportDialog.intro": "Eén nieuwe persoon per bestand, genoemd naar het bestand. Hernoem daarna elke persoon en stel ouders in op de pagina Personen. Geaccepteerd: ruwe tekst/CSV/VCF, of .zip / .gz met zo'n bestand erin.",

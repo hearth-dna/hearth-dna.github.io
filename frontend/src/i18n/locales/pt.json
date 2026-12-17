@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Trocar pasta…",
   "backupCard.forgetConfirm": "Excluir também os arquivos de backup da pasta? (Cancelar os mantém.)",
   "backupCard.forgottenKept": "Pasta esquecida; arquivos mantidos.",
+  "backupCard.forgottenNotDeleted": "Pasta esquecida, mas não foi possível excluir os arquivos de backup ({message}). Exclua-os você mesmo na pasta.",
   "backupCard.forgetFolder": "Esquecer pasta",
   "batchImportDialog.title": "Importar vários arquivos de DNA",
   "batchImportDialog.intro": "Uma pessoa nova por arquivo, com o nome do arquivo. Depois, renomeie cada pessoa e defina os pais na página Pessoas. Aceitos: texto bruto/CSV/VCF, ou .zip / .gz contendo um.",

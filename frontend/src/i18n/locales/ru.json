@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Сменить папку…",
   "backupCard.forgetConfirm": "Также удалить файлы резервных копий в папке? (Отмена сохранит их.)",
   "backupCard.forgottenKept": "Папка забыта; файлы сохранены.",
+  "backupCard.forgottenNotDeleted": "Папка забыта, но файлы резервной копии в ней удалить не удалось ({message}). Удалите их в папке вручную.",
   "backupCard.forgetFolder": "Забыть папку",
   "batchImportDialog.title": "Импортировать несколько файлов ДНК",
   "batchImportDialog.intro": "Один новый человек на файл, с именем по файлу. Затем переименуйте каждого и укажите родителей на странице Люди. Принимаются: сырой текст/CSV/VCF или .zip / .gz с таким файлом.",

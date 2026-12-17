@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Klasörü değiştir…",
   "backupCard.forgetConfirm": "Klasördeki yedek dosyaları da silinsin mi? (İptal onları korur.)",
   "backupCard.forgottenKept": "Klasör unutuldu; dosyalar korundu.",
+  "backupCard.forgottenNotDeleted": "Klasör unutuldu, ancak yedek dosyaları silinemedi ({message}). Bunları klasörden kendiniz silin.",
   "backupCard.forgetFolder": "Klasörü unut",
   "batchImportDialog.title": "Birden fazla DNA dosyasını içe aktar",
   "batchImportDialog.intro": "Her dosya için, dosya adıyla bir yeni kişi. Sonra Kişiler sayfasında her kişiyi yeniden adlandırın ve ebeveynleri ayarlayın. Kabul edilenler: ham metin/CSV/VCF ya da bunlardan birini içeren .zip / .gz.",

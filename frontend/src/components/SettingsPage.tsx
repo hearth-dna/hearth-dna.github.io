@@ -21,7 +21,7 @@ import { exportDumpFile } from '../export/exportDump'
 import { LANGUAGES, useI18n } from '../i18n/context'
 import { isLanguage } from '../i18n/languages'
 import { ArchiveCard } from './ArchiveCard'
-import { BackupCard, PickFiles, useFileLoader } from './BackupCard'
+import { BackupCard, forgetFolder, forgottenMessage, PickFiles, useFileLoader } from './BackupCard'
 import { EraseDialog } from './EraseDialog'
 import { GeminiKeySteps } from './GeminiKeySteps'
 import { OpenFormatsCard } from './OpenFormatsCard'
@@ -55,6 +55,9 @@ export function SettingsPage() {
   useEffect(() => {
     reload()
   }, [db])
+  // Consents are granted and withdrawn elsewhere on this page too (choosing or forgetting the
+  // backup folder): keep the list current.
+  useEffect(() => db.onChange(() => void listConsents(db).then(setConsents)), [db])
 
   const exportDump = async () => {
     setMsg(t('settingsPage.buildingDump'))
@@ -218,7 +221,12 @@ export function SettingsPage() {
                           !confirm(t('settingsPage.revokeConfirm', { who, what }))
                         )
                           return
-                        await revokeConsent(db, c.kind, c.subject)
+                        // The folder goes with its consent: revoking must stop the backups, not only
+                        // the record of having agreed to them.
+                        if (c.kind === 'backup_folder') {
+                          const r = await forgetFolder(db, t)
+                          if (r) alert(forgottenMessage(t, r))
+                        } else await revokeConsent(db, c.kind, c.subject)
                         // Withdrawing the first-launch consent puts the app back behind the gate.
                         if (c.kind === 'first_launch') return location.reload()
                         await refresh()

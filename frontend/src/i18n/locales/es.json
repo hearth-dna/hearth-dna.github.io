@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Cambiar carpeta…",
   "backupCard.forgetConfirm": "¿Eliminar también los archivos de copia de la carpeta? (Cancelar los conserva.)",
   "backupCard.forgottenKept": "Carpeta olvidada; archivos conservados.",
+  "backupCard.forgottenNotDeleted": "Carpeta olvidada, pero no se pudieron eliminar sus archivos de copia de seguridad ({message}). Elimínalos tú mismo en la carpeta.",
   "backupCard.forgetFolder": "Olvidar carpeta",
   "batchImportDialog.title": "Importar varios archivos de ADN",
   "batchImportDialog.intro": "Una persona nueva por archivo, con el nombre del archivo. Después, renombre a cada persona y asigne los padres en la página Personas. Se acepta: texto bruto/CSV/VCF, o .zip / .gz que contenga uno.",

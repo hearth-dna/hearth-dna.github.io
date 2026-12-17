@@ -68,6 +68,13 @@ export interface LoadResult {
 /** Genomes a loaded snapshot keeps in its folder's `genomes`; kept until their files are picked. */
 const ELSEWHERE_KEY = 'genomes-elsewhere'
 
+/** What forgetting a folder did to its files; `error` says why they are still there. */
+export interface Forgotten {
+  snapshots: number
+  attachments: number
+  error: string | null
+}
+
 export type Status =
   | {
       state: 'manual'
@@ -215,6 +222,40 @@ class Backups {
     }, wait)
   }
 
+  /**
+   * Whether `saved` is still the chosen folder. Work started for a folder that was forgotten or
+   * replaced meanwhile (a slow cloud mount answers long after the click) must not write its state
+   * back: it would put the old folder on the card again, or into the new folder's record.
+   */
+  private owns(saved: folder.Saved | null): saved is folder.Saved {
+    return saved !== null && this.saved === saved
+  }
+
+  private cancelRetry(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = null
+    this.failures = 0
+  }
+
+  /** Stops everything waiting to run against the current folder, before it is replaced or dropped. */
+  private stopAll(): void {
+    this.cancelPending()
+    this.cancelPhoneCopy()
+    this.cancelRetry()
+    this.phoneBehindSince = null
+    this.sharedLater = []
+    this.missing = []
+  }
+
+  /**
+   * Ends a run. One that outlived its folder (forgotten or replaced while it ran) held `busy`, so
+   * the new folder's first sync stood aside: run it now.
+   */
+  private release(saved: folder.Saved): void {
+    this.busy = false
+    if (!this.owns(saved) && this.saved) void this.refresh()
+  }
+
   get name(): string {
     return this.saved ? folder.placeName(this.saved.place) : ''
   }
@@ -324,31 +365,36 @@ class Backups {
    */
   async refresh(): Promise<void> {
     if (this.shared) return this.refreshShared()
-    if (!this.saved) return this.set({ state: 'none' })
+    const saved = this.saved
+    if (!saved) return this.set({ state: 'none' })
     const name = this.name
-    if ((await folder.permission(this.saved.place)) !== 'granted')
-      return this.set({ state: 'reconnect', name })
+    const granted = (await folder.permission(saved.place)) === 'granted'
+    if (!this.owns(saved)) return
+    if (!granted) return this.set({ state: 'reconnect', name })
     const device = (await getMeta(this.db, 'device')) ?? ''
+    if (!this.owns(saved)) return
     this.checking(name)
     let current: Awaited<ReturnType<typeof folder.currentHeader>>
     try {
       current = await withTimeout(folder.currentHeader(this.dir, this.file), FOLDER_TIMEOUT_MS, name)
     } catch (e) {
-      return this.fail(name, e)
+      return this.owns(saved) ? this.fail(name, e) : undefined
     }
+    if (!this.owns(saved)) return
     // Follow the folder: with no passphrase here and an unencrypted backup there (the other device
     // chose not to use one), keep writing it unencrypted rather than stop syncing. Unticking
     // "store unencrypted" and setting a passphrase encrypts from the next backup on.
-    if (current && !current.encrypted && !this.passphrase() && !this.saved.plain) {
-      this.saved.plain = true
-      await folder.save(this.profile, this.saved)
+    if (current && !current.encrypted && !this.passphrase() && !saved.plain) {
+      saved.plain = true
+      await folder.save(this.profile, saved)
     }
-    const newer = hasNewer(current, device, this.saved.lastSeen)
+    const newer = hasNewer(current, device, saved.lastSeen)
     if (newer && current?.encrypted && !this.passphrase())
       return this.set({ state: 'needs-passphrase', name })
     // A phone's snapshot waiting in the folder is read in the same sync; one it cannot open is left
     // for later and never holds up the folder's own backups.
     const shared = await withTimeout(this.sharedNames(), FOLDER_TIMEOUT_MS, name).catch(() => [])
+    if (!this.owns(saved)) return
     if (newer || shared.length) {
       // Newer data wins, without asking: pull it in, then write the union back when there is
       // anything of ours to add.
@@ -361,16 +407,18 @@ class Backups {
     // Counted from the database, never by listing the folder: refresh runs often and a cloud
     // mount is slow enough that a scan here would stall the whole card.
     const blobs = (await countAttachments(this.db)).blobs
+    const attachmentsMissing = (await missingLocally(this.db)).length
+    if (!this.owns(saved)) return
     this.set({
       state: 'ready',
       name,
       pending: this.timer !== null,
       dirty,
-      lastAt: this.saved.lastAt ?? null,
+      lastAt: saved.lastAt ?? null,
       file: this.file,
       updatedAt: current?.exported_at ?? null,
-      attachmentsPending: Math.max(0, blobs - (this.saved.mirrored ?? 0)),
-      attachmentsMissing: (await missingLocally(this.db)).length,
+      attachmentsPending: Math.max(0, blobs - (saved.mirrored ?? 0)),
+      attachmentsMissing,
       missing: this.missing,
       unopened: this.sharedLater.map((k) => k.split('|')[0]),
     })
@@ -440,39 +488,69 @@ class Backups {
   async choose(): Promise<void> {
     const place = await folder.pick()
     if (!place) return
+    this.stopAll()
     this.saved = { place, lastSeen: null, plain: false, auto: true }
     await folder.save(this.profile, this.saved)
     await this.refresh()
   }
 
   async reconnect(): Promise<void> {
-    if (!this.saved) return
-    const place = await folder.reconnect(this.saved.place)
-    if (!place) return
-    this.saved.place = place
-    await folder.save(this.profile, this.saved)
+    const saved = this.saved
+    if (!saved) return
+    const place = await folder.reconnect(saved.place)
+    if (!place || !this.owns(saved)) return
+    saved.place = place
+    await folder.save(this.profile, saved)
     await this.refresh()
   }
 
-  /** Forgets the folder and, if asked, deletes the snapshots in it. */
-  async forget(deleteFiles: boolean): Promise<{ snapshots: number; attachments: number }> {
-    let n = 0
-    let files = 0
-    if (this.saved && deleteFiles) {
-      n = await folder.deleteSnapshots(this.dir, this.file)
-      files = await folder.removeDir(this.dir, attachmentsDirName(this.profile))
-      n += await folder.removeDir(this.dir, genomesDirName(this.profile))
-      if (await this.dir.read(phoneCopyName(this.profile))) {
-        await this.dir.remove(phoneCopyName(this.profile))
-        n++
-      }
+  /**
+   * Forgets the folder and, if asked, deletes the backup files in it. Forgetting never depends on
+   * the folder: it is this browser's record, and goes even when the folder cannot be reached, its
+   * permission has lapsed or the deletion fails. Must run from a click, so that a lapsed permission
+   * can be asked for again before deleting. `forgotten` runs once the folder is forgotten and before
+   * its files are deleted.
+   */
+  async forget(deleteFiles: boolean, forgotten: () => Promise<void> = async () => {}): Promise<Forgotten> {
+    const saved = this.saved
+    const base = this.file
+    // Asked first, while the click still counts as one: the browser drops the permission at restart.
+    let granted = false
+    if (saved && deleteFiles) {
+      granted =
+        (await folder.permission(saved.place).catch(() => 'prompt')) === 'granted' ||
+        (await folder.reconnect(saved.place).catch(() => null)) !== null
     }
-    this.cancelPhoneCopy()
+    this.stopAll()
     this.saved = null
     await folder.forget(this.profile)
     this.setPassphrase('')
     this.set({ state: 'none' })
-    return { snapshots: n, attachments: files }
+    // Before the files: deleting them on a slow cloud mount can take a minute.
+    await forgotten()
+    if (!saved || !deleteFiles) return { snapshots: 0, attachments: 0, error: null }
+    if (!granted) return { snapshots: 0, attachments: 0, error: 'NotAllowedError' }
+    const dir = folder.open(saved.place)
+    let snapshots = 0
+    let attachments = 0
+    try {
+      await withTimeout(
+        (async () => {
+          snapshots = await folder.deleteSnapshots(dir, base)
+          attachments = await folder.removeDir(dir, attachmentsDirName(this.profile))
+          snapshots += await folder.removeDir(dir, genomesDirName(this.profile))
+          if (await dir.read(phoneCopyName(this.profile))) {
+            await dir.remove(phoneCopyName(this.profile))
+            snapshots++
+          }
+        })(),
+        6 * FOLDER_TIMEOUT_MS,
+        saved.place.handle.name,
+      )
+    } catch (e) {
+      return { snapshots, attachments, error: e instanceof Error ? e.message : String(e) }
+    }
+    return { snapshots, attachments, error: null }
   }
 
   /**
@@ -518,7 +596,8 @@ class Backups {
    * status already says why (a wrong passphrase, an unreadable file).
    */
   private async pullIfNewer(onProgress: Progress): Promise<'pulled' | 'current' | 'failed'> {
-    if (!this.saved) return 'current'
+    const saved = this.saved
+    if (!saved) return 'current'
     const name = this.name
     this.busy = true
     this.checking(name)
@@ -526,34 +605,38 @@ class Backups {
       const device = (await getMeta(this.db, 'device')) ?? ''
       // A folder that hangs here would leave `busy` set, and every later sync a silent no-op.
       const current = await withTimeout(folder.currentHeader(this.dir, this.file), FOLDER_TIMEOUT_MS, name)
-      const newer = hasNewer(current, device, this.saved.lastSeen)
+      const newer = hasNewer(current, device, saved.lastSeen)
       const shared = await withTimeout(this.sharedNames(), FOLDER_TIMEOUT_MS, name)
+      if (!this.owns(saved)) return 'failed'
       if (!newer && !shared.length) return 'current'
       this.set({ state: 'writing', name, step: 'loading' })
       if (newer) await this.pull(onProgress)
       await this.loadShared(shared, onProgress)
       return 'pulled'
     } catch (e) {
-      this.fail(name, e)
+      if (this.owns(saved)) this.fail(name, e)
       return 'failed'
     } finally {
-      this.busy = false
+      this.release(saved)
     }
   }
 
   /** Writes a snapshot now, after loading anything newer the folder holds. */
   async backupNow(): Promise<void> {
-    if (!this.saved || this.busy) return
+    const saved = this.saved
+    if (!saved || this.busy) return
     this.cancelPending()
     const name = this.name
-    if ((await folder.permission(this.saved.place)) !== 'granted')
-      return this.set({ state: 'reconnect', name })
-    if ((await this.pullIfNewer(() => {})) === 'failed') return
+    const granted = (await folder.permission(saved.place)) === 'granted'
+    if (!this.owns(saved)) return
+    if (!granted) return this.set({ state: 'reconnect', name })
+    if ((await this.pullIfNewer(() => {})) === 'failed' || !this.owns(saved)) return
     const pass = this.passphrase()
     if (!this.plain && !pass) return this.set({ state: 'needs-passphrase', name })
     const device = (await getMeta(this.db, 'device')) ?? ''
     // Nothing of ours the folder lacks (a pull just brought it level): no write, no new rotation.
     if (!(await this.behind())) return this.refresh()
+    if (!this.owns(saved)) return
     this.busy = true
     this.set({ state: 'writing', name, step: 'building' })
     try {
@@ -561,23 +644,25 @@ class Backups {
       const dir = this.dir
       const key = this.plain ? undefined : pass
       // Genomes beside the snapshot, written once; after an edit this writes the journal alone.
-      const snap = await folderSnapshot(this.db, this.appVersion, key, this.saved.merged)
+      const snap = await folderSnapshot(this.db, this.appVersion, key, saved.merged)
+      if (!this.owns(saved)) return
       this.set({ state: 'writing', name, step: 'writing' })
       await mirrorGenomes(dir, this.db, this.profile, snap.files, key ?? null)
       await folder.writeSnapshot(dir, base, snap.bytes, location.origin)
+      if (!this.owns(saved)) return
       // The generation the snapshot holds, not the one now: an edit made while it was written
       // is not in it and goes out with the next.
-      this.saved.lastSeen = { device, generation: snap.generation }
-      this.saved.level = this.saved.wrote = snap.generation
-      this.saved.lastAt = new Date().toISOString()
-      await folder.save(this.profile, this.saved)
+      saved.lastSeen = { device, generation: snap.generation }
+      saved.level = saved.wrote = snap.generation
+      saved.lastAt = new Date().toISOString()
+      await folder.save(this.profile, saved)
       this.set({ state: 'writing', name, step: 'attachments' })
       await this.mirror()
     } catch (e) {
-      this.fail(name, e)
+      if (this.owns(saved)) this.fail(name, e)
       return
     } finally {
-      this.busy = false
+      this.release(saved)
     }
     await this.refresh()
   }
@@ -587,7 +672,8 @@ class Backups {
    * written by this point, and a folder that refuses a file must not cost the user the snapshot.
    */
   private async mirror(): Promise<void> {
-    if (!this.saved) return
+    const saved = this.saved
+    if (!saved) return
     try {
       const dir = this.dir
       const r = await withTimeout(
@@ -596,18 +682,22 @@ class Backups {
         this.name,
       )
       const sub = await dir.subdir(attachmentsDirName(this.profile))
-      this.saved.mirrored = sub ? (await sub.names()).length : r.written
-      await folder.save(this.profile, this.saved)
+      const mirrored = sub ? (await sub.names()).length : r.written
+      if (!this.owns(saved)) return
+      saved.mirrored = mirrored
+      await folder.save(this.profile, saved)
     } catch {
       // Left for the next backup; `attachmentsPending` keeps saying there is work to do.
     }
   }
 
   private async schedulePhoneCopy(): Promise<void> {
-    if (!this.saved) return
+    const saved = this.saved
+    if (!saved) return
     const generation = Number((await getMeta(this.db, 'generation')) ?? 0)
+    if (!this.owns(saved)) return
     const now = Date.now()
-    const delay = phoneCopyDelay(generation, this.saved.phoneCopyGen, this.phoneBehindSince ?? now, now)
+    const delay = phoneCopyDelay(generation, saved.phoneCopyGen, this.phoneBehindSince ?? now, now)
     this.cancelPhoneCopy()
     if (delay === null) {
       this.phoneBehindSince = null
@@ -627,7 +717,8 @@ class Backups {
    * (`phoneCopyDelay`). Deliberately not fatal, like `mirror`: the snapshot is already written.
    */
   private async writePhoneCopy(): Promise<void> {
-    if (!this.saved) return
+    const saved = this.saved
+    if (!saved) return
     // A backup is running; it ends in a refresh, which schedules the copy again.
     if (this.busy) return
     const pass = this.passphrase()
@@ -638,14 +729,15 @@ class Backups {
       const bytes = await snapshotBytes(this.db, this.appVersion, this.plain ? undefined : pass)
       // The whole family in one file: give a cloud mount longer than for the small files.
       await withTimeout(this.dir.write(phoneCopyName(this.profile), bytes), 6 * FOLDER_TIMEOUT_MS, this.name)
-      this.saved.phoneCopyGen = generation
+      if (!this.owns(saved)) return
+      saved.phoneCopyGen = generation
       this.phoneBehindSince = null
-      await folder.save(this.profile, this.saved)
+      await folder.save(this.profile, saved)
     } catch {
       // Tried again a quiet period from now, never in a loop.
       this.phoneBehindSince = Date.now()
     } finally {
-      this.busy = false
+      this.release(saved)
     }
     // An edit made meanwhile found the folder busy; this sends it on.
     await this.refresh()
@@ -675,7 +767,8 @@ class Backups {
 
   /** The load itself: the snapshot, then its documents; remembers what was seen. */
   private async pull(onProgress: Progress): Promise<RestoreResult> {
-    if (!this.saved) throw new Error('no folder chosen')
+    const saved = this.saved
+    if (!saved) throw new Error('no folder chosen')
     const base = this.file
     const dir = this.dir
     const device = (await getMeta(this.db, 'device')) ?? ''
@@ -698,16 +791,19 @@ class Backups {
     onProgress('restore.pullingAttachments')
     await pullAttachments(dir, this.db, this.profile, this.passphrase() || null)
     const header = readHeader(bytes)
+    // The data is in either way (a union adds, never takes); only the record belongs to the folder.
+    if (!this.owns(saved)) return r
     if (header) {
-      this.saved.lastSeen = { device: header.device, generation: header.generation }
-      this.saved.merged = mergeSeen(this.saved.merged, header, device)
+      saved.lastSeen = { device: header.device, generation: header.generation }
+      saved.merged = mergeSeen(saved.merged, header, device)
     }
     // Level with the folder when this browser had nothing new and the snapshot already held its
     // last write: then there is nothing to write back, and the other device has nothing to load
     // again. (An edit made in the moment the load ran counts as synced until the next one.)
-    this.saved.level =
-      wasLevel && holdsOurs(header, device, this.saved.wrote) ? await this.generation() : null
-    await folder.save(this.profile, this.saved)
+    const level = wasLevel && holdsOurs(header, device, saved.wrote) ? await this.generation() : null
+    if (!this.owns(saved)) return r
+    saved.level = level
+    await folder.save(this.profile, saved)
     for (const l of this.pulledListeners) l()
     return r
   }
@@ -729,10 +825,12 @@ class Backups {
    * phone loads back: the round trip a phone browser can make.
    */
   private async loadShared(names: string[], onProgress: Progress): Promise<void> {
-    if (!this.saved || !names.length) return
+    const saved = this.saved
+    if (!saved || !names.length) return
     const dir = this.dir
     const pass = this.passphrase() || undefined
     for (const n of names) {
+      if (!this.owns(saved)) return
       const bytes = await dir.read(n).catch(() => null)
       // Unreadable for now (the drive is still fetching it): the next sync tries again.
       if (!bytes) continue
@@ -747,7 +845,7 @@ class Backups {
         try {
           await restoreBytes(this.db, bytes, pass, onProgress)
           // What a phone shared is not in the folder's own snapshot until this browser writes it.
-          this.saved.level = null
+          saved.level = null
         } catch {
           // Sealed with another passphrase, or damaged: shown on the card, tried again later.
           this.sharedLater.push(key)
@@ -755,11 +853,12 @@ class Backups {
         }
       }
       const have = new Set(await dir.names())
-      const kept = (this.saved.loadedShared ?? []).filter(
+      if (!this.owns(saved)) return
+      const kept = (saved.loadedShared ?? []).filter(
         (x) => x.split('|')[0] !== n && have.has(x.split('|')[0]),
       )
-      this.saved.loadedShared = [...kept, key]
-      await folder.save(this.profile, this.saved)
+      saved.loadedShared = [...kept, key]
+      await folder.save(this.profile, saved)
     }
     for (const l of this.pulledListeners) l()
   }

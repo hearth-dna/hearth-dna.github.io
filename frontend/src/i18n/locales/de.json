@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Ordner ändern…",
   "backupCard.forgetConfirm": "Auch die Backup-Dateien im Ordner löschen? (Abbrechen behält sie.)",
   "backupCard.forgottenKept": "Ordner vergessen; Dateien behalten.",
+  "backupCard.forgottenNotDeleted": "Ordner vergessen, aber seine Sicherungsdateien konnten nicht gelöscht werden ({message}). Löschen Sie sie selbst im Ordner.",
   "backupCard.forgetFolder": "Ordner vergessen",
   "batchImportDialog.title": "Mehrere DNA-Dateien importieren",
   "batchImportDialog.intro": "Eine neue Person pro Datei, benannt nach der Datei. Benennen Sie danach jede Person um und legen Sie auf der Seite Personen die Eltern fest. Akzeptiert: Rohtext/CSV/VCF oder .zip / .gz mit einer solchen Datei.",

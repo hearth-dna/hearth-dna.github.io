@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "폴더 변경…",
   "backupCard.forgetConfirm": "폴더의 백업 파일도 삭제할까요? (취소하면 유지됩니다.)",
   "backupCard.forgottenKept": "폴더 연결 해제됨. 파일은 유지됨.",
+  "backupCard.forgottenNotDeleted": "폴더 연결을 해제했지만 백업 파일을 삭제하지 못했습니다({message}). 폴더에서 직접 삭제하세요.",
   "backupCard.forgetFolder": "폴더 연결 해제",
   "batchImportDialog.title": "여러 DNA 파일 가져오기",
   "batchImportDialog.intro": "파일마다 파일 이름을 딴 새 구성원이 하나씩 만들어집니다. 그 뒤 구성원 페이지에서 이름을 바꾸고 부모를 설정하세요. 지원 형식: 원본 텍스트/CSV/VCF 또는 이를 담은 .zip / .gz.",

@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Cambia cartella…",
   "backupCard.forgetConfirm": "Eliminare anche i file di backup nella cartella? (Annulla li conserva.)",
   "backupCard.forgottenKept": "Cartella dimenticata; file conservati.",
+  "backupCard.forgottenNotDeleted": "Cartella dimenticata, ma non è stato possibile eliminare i suoi file di backup ({message}). Eliminali tu stesso nella cartella.",
   "backupCard.forgetFolder": "Dimentica cartella",
   "batchImportDialog.title": "Importa più file DNA",
   "batchImportDialog.intro": "Una nuova persona per file, con il nome del file. Poi rinomina ogni persona e imposta i genitori nella pagina Persone. Accettati: testo grezzo/CSV/VCF, oppure .zip / .gz che ne contenga uno.",

@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Changer de dossier…",
   "backupCard.forgetConfirm": "Supprimer aussi les fichiers de sauvegarde du dossier ? (Annuler les conserve.)",
   "backupCard.forgottenKept": "Dossier oublié ; fichiers conservés.",
+  "backupCard.forgottenNotDeleted": "Dossier oublié, mais ses fichiers de sauvegarde n’ont pas pu être supprimés ({message}). Supprimez-les vous-même dans le dossier.",
   "backupCard.forgetFolder": "Oublier le dossier",
   "batchImportDialog.title": "Importer plusieurs fichiers ADN",
   "batchImportDialog.intro": "Une nouvelle personne par fichier, nommée d'après le fichier. Renommez ensuite chaque personne et définissez les parents sur la page Personnes. Acceptés : texte brut/CSV/VCF, ou .zip / .gz en contenant un.",

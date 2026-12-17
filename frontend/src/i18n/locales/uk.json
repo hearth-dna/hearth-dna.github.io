@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Змінити теку…",
   "backupCard.forgetConfirm": "Також видалити файли резервних копій у теці? (Скасувати збереже їх.)",
   "backupCard.forgottenKept": "Теку забуто; файли збережено.",
+  "backupCard.forgottenNotDeleted": "Папку забуто, але файли резервної копії в ній видалити не вдалося ({message}). Видаліть їх у папці вручну.",
   "backupCard.forgetFolder": "Забути теку",
   "batchImportDialog.title": "Імпортувати кілька файлів ДНК",
   "batchImportDialog.intro": "Одна нова особа на файл, з ім'ям за файлом. Потім перейменуйте кожну та вкажіть батьків на сторінці Люди. Приймаються: сирий текст/CSV/VCF або .zip / .gz з таким файлом.",

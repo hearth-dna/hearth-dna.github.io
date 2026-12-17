@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Đổi thư mục…",
   "backupCard.forgetConfirm": "Xóa luôn các tệp sao lưu trong thư mục? (Hủy sẽ giữ lại chúng.)",
   "backupCard.forgottenKept": "Đã quên thư mục; các tệp được giữ lại.",
+  "backupCard.forgottenNotDeleted": "Đã quên thư mục, nhưng không thể xóa các tệp sao lưu trong đó ({message}). Hãy tự xóa chúng trong thư mục.",
   "backupCard.forgetFolder": "Quên thư mục",
   "batchImportDialog.title": "Nhập nhiều tệp DNA",
   "batchImportDialog.intro": "Mỗi tệp tạo một người mới, đặt tên theo tệp. Sau đó hãy đổi tên từng người và đặt cha mẹ ở trang Mọi người. Được nhận: text/CSV/VCF thô, hoặc .zip / .gz chứa một tệp như vậy.",
