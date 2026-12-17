@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "تغيير المجلد…",
   "backupCard.forgetConfirm": "هل تحذف أيضًا ملفات النسخ الاحتياطي في المجلد؟ (الإلغاء يُبقيها.)",
   "backupCard.forgottenKept": "نُسي المجلد؛ وأُبقيت الملفات.",
+  "backupCard.forgottenNotDeleted": "تم نسيان المجلد، لكن تعذّر حذف ملفات النسخ الاحتياطي فيه ({message}). احذفها من المجلد بنفسك.",
   "backupCard.forgetFolder": "نسيان المجلد",
   "batchImportDialog.title": "استيراد عدة ملفات حمض نووي",
   "batchImportDialog.intro": "شخص جديد واحد لكل ملف، يُسمّى باسم الملف. بعد ذلك أعد تسمية كل شخص وحدّد والديه في صفحة الأشخاص. المقبول: نص/CSV/VCF خام، أو ‎.zip / ‎.gz يحتوي على واحد منها.",

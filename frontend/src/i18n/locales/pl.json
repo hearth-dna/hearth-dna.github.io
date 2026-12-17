@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Zmień folder…",
   "backupCard.forgetConfirm": "Usunąć również pliki kopii zapasowych w folderze? (Anuluj je zachowa.)",
   "backupCard.forgottenKept": "Folder zapomniany; pliki zachowane.",
+  "backupCard.forgottenNotDeleted": "Folder zapomniany, ale nie udało się usunąć jego plików kopii zapasowej ({message}). Usuń je samodzielnie z folderu.",
   "backupCard.forgetFolder": "Zapomnij folder",
   "batchImportDialog.title": "Importuj kilka plików DNA",
   "batchImportDialog.intro": "Jedna nowa osoba na plik, nazwana od pliku. Potem zmień nazwę każdej osoby i ustaw rodziców na stronie Osoby. Akceptowane: surowy tekst/CSV/VCF lub .zip / .gz zawierający taki plik.",

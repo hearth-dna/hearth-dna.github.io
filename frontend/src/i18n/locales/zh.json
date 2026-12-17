@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "更换文件夹…",
   "backupCard.forgetConfirm": "同时删除文件夹中的备份文件？（取消则保留。）",
   "backupCard.forgottenKept": "已忘记文件夹；文件已保留。",
+  "backupCard.forgottenNotDeleted": "已忘记该文件夹，但无法删除其中的备份文件（{message}）。请自行在文件夹中删除。",
   "backupCard.forgetFolder": "忘记文件夹",
   "batchImportDialog.title": "导入多个 DNA 文件",
   "batchImportDialog.intro": "每个文件对应一位新成员，以文件名命名。之后请在成员页面重命名每位成员并设置父母。支持：原始文本/CSV/VCF，或包含上述文件的 .zip / .gz。",

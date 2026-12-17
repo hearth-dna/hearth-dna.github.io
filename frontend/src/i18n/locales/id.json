@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "Ganti folder…",
   "backupCard.forgetConfirm": "Hapus juga berkas cadangan di folder itu? (Batal berarti tetap disimpan.)",
   "backupCard.forgottenKept": "Folder dilupakan; berkas tetap disimpan.",
+  "backupCard.forgottenNotDeleted": "Folder dilupakan, tetapi file cadangannya tidak dapat dihapus ({message}). Hapus sendiri di folder tersebut.",
   "backupCard.forgetFolder": "Lupakan folder",
   "batchImportDialog.title": "Impor beberapa berkas DNA",
   "batchImportDialog.intro": "Satu orang baru per berkas, dinamai sesuai nama berkas. Setelah itu, ganti nama setiap orang dan tetapkan orang tuanya di halaman Orang. Yang diterima: text/CSV/VCF mentah, atau .zip / .gz yang memuat salah satunya.",

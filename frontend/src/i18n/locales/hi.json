@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "फ़ोल्डर बदलें…",
   "backupCard.forgetConfirm": "फ़ोल्डर की बैकअप फ़ाइलें भी मिटाएँ? (रद्द करने पर वे बनी रहेंगी।)",
   "backupCard.forgottenKept": "फ़ोल्डर भुला दिया गया; फ़ाइलें रखी गईं।",
+  "backupCard.forgottenNotDeleted": "फ़ोल्डर भुला दिया गया, लेकिन इसकी बैकअप फ़ाइलें हटाई नहीं जा सकीं ({message})। उन्हें फ़ोल्डर में स्वयं हटाएँ।",
   "backupCard.forgetFolder": "फ़ोल्डर भुला दें",
   "batchImportDialog.title": "कई DNA फ़ाइलें आयात करें",
   "batchImportDialog.intro": "प्रति फ़ाइल एक नया व्यक्ति, फ़ाइल के नाम पर। उसके बाद People पेज पर प्रत्येक व्यक्ति का नाम बदलें और माता-पिता तय करें। स्वीकार्य: कच्चा text/CSV/VCF, या एक फ़ाइल वाला .zip / .gz।",

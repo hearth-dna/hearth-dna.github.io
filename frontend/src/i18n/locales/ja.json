@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "フォルダを変更…",
   "backupCard.forgetConfirm": "フォルダ内のバックアップファイルも削除しますか? (キャンセルで残します。)",
   "backupCard.forgottenKept": "フォルダを解除しました。ファイルは残しました。",
+  "backupCard.forgottenNotDeleted": "フォルダーの登録を解除しましたが、バックアップファイルを削除できませんでした（{message}）。フォルダー内のファイルをご自身で削除してください。",
   "backupCard.forgetFolder": "フォルダを解除",
   "batchImportDialog.title": "複数の DNA ファイルをインポート",
   "batchImportDialog.intro": "ファイルごとにファイル名を付けた新しいメンバーを 1 人作ります。その後メンバーページで名前を変更し、親を設定してください。対応形式: 生テキスト/CSV/VCF、またはそれを含む .zip / .gz。",

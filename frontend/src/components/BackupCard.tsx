@@ -1,11 +1,41 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../app/context'
 import { isArchive } from '../archive/mode'
-import { backups, type Status } from '../backup/scheduler'
+import { backups, type Forgotten, type Status } from '../backup/scheduler'
 import { canShareFiles } from '../backup/share'
 import { grantConsent, hasConsent, revokeConsent } from '../consent/consent'
-import { rich, useT } from '../i18n/context'
+import type { Database } from '../db/db'
+import { rich, type Translate, useT } from '../i18n/context'
 import { ConsentForm } from './ConsentForm'
+
+/**
+ * Forgets the backup folder and withdraws the consent that covered it, from the card or from the
+ * consent list alike; asks whether to delete the files first. Must run from a click: deleting may
+ * need the folder's permission again. Null when there was no folder to forget.
+ */
+export async function forgetFolder(
+  db: Database,
+  t: Translate,
+): Promise<(Forgotten & { deleted: boolean }) | null> {
+  const had = backups.status.state !== 'none' && backups.status.state !== 'manual'
+  const deleted = had && confirm(t('backupCard.forgetConfirm'))
+  const revoke = () => revokeConsent(db, 'backup_folder')
+  if (!had) {
+    await revoke()
+    return null
+  }
+  return { ...(await backups.forget(deleted, revoke)), deleted }
+}
+
+/** What forgetting did, in words. */
+export const forgottenMessage = (t: Translate, r: Forgotten & { deleted: boolean }) =>
+  !r.deleted
+    ? t('backupCard.forgottenKept')
+    : r.error
+      ? t('backupCard.forgottenNotDeleted', {
+          message: r.error === 'NotAllowedError' ? t('backupCard.reconnectNotice') : r.error,
+        })
+      : t('backupCard.forgottenDeletedWithFiles', { n: r.snapshots, files: r.attachments })
 
 /** Local wall-clock time of an ISO timestamp. */
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -52,6 +82,7 @@ export function BackupCard() {
     if (!(await hasConsent(db, 'backup_folder'))) return setConsenting(true)
     try {
       await backups.choose()
+      setPass(backups.passphrase())
       setMsg(null)
     } catch (e) {
       setMsg(String(e))
@@ -234,12 +265,9 @@ export function BackupCard() {
               disabled={working}
               onClick={() =>
                 run(async () => {
-                  const del = confirm(t('backupCard.forgetConfirm'))
-                  const { snapshots, attachments } = await backups.forget(del)
-                  await revokeConsent(db, 'backup_folder')
-                  return del
-                    ? t('backupCard.forgottenDeletedWithFiles', { n: snapshots, files: attachments })
-                    : t('backupCard.forgottenKept')
+                  const r = await forgetFolder(db, t)
+                  setPass('')
+                  return r === null ? undefined : forgottenMessage(t, r)
                 })
               }
             >

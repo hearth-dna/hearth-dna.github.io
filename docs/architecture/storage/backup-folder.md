@@ -203,6 +203,16 @@ user can mend (a wrong passphrase, a sign-in that ran out) is not. On iOS a sync
 running when the app is left (a background task), and a change still waiting out its quiet period
 is backed up at that moment.
 
+**Forgetting the folder** (*Forget folder* on the card, or revoking *Backing up to a folder* in
+Settings' consent list, which does the same) never depends on the folder. This browser's record
+goes, the consent is withdrawn and every timer and retry for the folder stops before any file is
+touched, so it works with the folder unreachable, a cloud mount hung, or its permission lapsed (the
+*Reconnect* state every Chrome restart leaves). Deleting the files is the optional part after it:
+a lapsed permission is asked for again within the same click, the deletion gets a minute, and
+when it cannot happen the card says the folder is forgotten but its files are still there.
+A sync that was running against the forgotten (or a replaced) folder finishes without writing
+its state back; when it ends it starts the new folder's first sync, which waited for it.
+
 **Missing genomes.** A snapshot is never written with a manifest entry whose bytes are neither in
 the zip nor, for `external_genomes`, beside it. A file that lacks one anyway (a bad copy, a
 partial sync) still opens: the missing genome is left out and everything else restores. Loading

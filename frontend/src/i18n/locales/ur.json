@@ -75,6 +75,7 @@
   "backupCard.changeFolder": "فولڈر بدلیں…",
   "backupCard.forgetConfirm": "کیا فولڈر کی بیک اپ فائلیں بھی مٹا دیں؟ (منسوخ کرنے پر وہ باقی رہیں گی۔)",
   "backupCard.forgottenKept": "فولڈر بھلا دیا گیا؛ فائلیں رکھی گئیں۔",
+  "backupCard.forgottenNotDeleted": "فولڈر بھلا دیا گیا، لیکن اس کی بیک اپ فائلیں حذف نہیں ہو سکیں ({message})۔ انہیں فولڈر میں خود حذف کریں۔",
   "backupCard.forgetFolder": "فولڈر بھلا دیں",
   "batchImportDialog.title": "کئی DNA فائلیں درآمد کریں",
   "batchImportDialog.intro": "ہر فائل کے لیے ایک نیا فرد، فائل کے نام پر۔ اِس کے بعد افراد کے صفحے پر ہر فرد کا نام بدلیں اور والدین متعین کریں۔ قابلِ قبول: خام text/CSV/VCF، یا ایک فائل رکھنے والا ‎.zip / ‎.gz۔",
