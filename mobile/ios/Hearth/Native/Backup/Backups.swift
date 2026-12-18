@@ -416,7 +416,7 @@ final class Backups: ObservableObject {
             // Follow the place: with no passphrase here and an unencrypted backup there, keep
             // writing it unencrypted rather than stop syncing.
             if let current, current.encrypted != true, passphrase().isEmpty, !s.plain { update { $0.plain = true } }
-            let newer = Backup.hasNewer(current, ourDevice: device(), lastSeen: s.lastSeen)
+            let newer = Backup.hasNewer(current, ourDevice: device(), lastSeen: s.lastSeen, localGeneration: generation())
             if newer && current?.encrypted == true && passphrase().isEmpty { return publish(.needsPassphrase(name)) }
             if newer {
                 publish(.writing(name: name, step: "loading"))
@@ -497,6 +497,11 @@ final class Backups: ObservableObject {
         // Level with the place when this phone had nothing new and the snapshot already held its
         // last write: then there is nothing to write back, and the other device has nothing to
         // load again.
+        // Our own id, ahead of the database (it lost what it wrote): the count goes past it, so the
+        // next write is newer for the devices that loaded that one.
+        if let header, header.device == me, let g = header.generation, g > generation() {
+            try repo.setMeta("generation", String(g))
+        }
         let level: Int64? = wasLevel && Backup.holdsOurs(header, ourDevice: me, wrote: saved?.wrote) ? generation() : nil
         update {
             if let header, let device = header.device {

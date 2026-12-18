@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "{n} 个附件文档，{mb} MB。",
   "settingsPage.storagePersisted": "此浏览器已承诺保留它们。",
   "settingsPage.storageBestEffort": "空间不足时浏览器可能清除它们；请保留一个备份文件夹。",
-  "eraseDialog.attachmentsNotice": "附件文档也会从本设备清除。备份文件夹中的副本会一直保留，直到你忘记该文件夹并删除其中的文件。",
+  "eraseDialog.attachmentsNotice": "附加的文档也会从此设备上清除。备份文件夹会断开连接，其中的文件保留：之后再次选择它即可恢复所有内容。",
   "archiveCard.attachmentsNotice": "存档包含健康日志，但不含附件文档；那些留在你的备份文件夹里。",
   "readDocumentDialog.keepOriginals": "把原始页面随记录一起保留",
   "readDocumentDialog.keepOriginalsHint": "文件留在本设备上。只有上面列出的页面会发送给模型。",

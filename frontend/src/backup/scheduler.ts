@@ -2,7 +2,7 @@ import { mirrorAttachments, pullAttachments } from '../attachments/mirror'
 import { missingLocally } from '../attachments/store'
 import { Database } from '../db/db'
 import { countAttachments, getMeta, setMeta } from '../db/repo'
-import { type GenomeEntry, readHeader } from '../export/container'
+import { type GenomeEntry, type Header, readHeader } from '../export/container'
 import {
   type Elsewhere,
   isDumpFile,
@@ -25,6 +25,8 @@ import {
   phoneCopyDelay,
   phoneCopyName,
   phoneShareName,
+  ROTATIONS,
+  rotatedName,
   type Seen,
   sharedAction,
   sharedFiles,
@@ -154,6 +156,8 @@ class Backups {
   /** Set when the browser has no folder picker; see the `manual` status. */
   private shared: folder.Shared | null = null
   private built: { name: string; bytes: Uint8Array; seen: Seen } | null = null
+  /** Folders whose older copies were looked at for data this database lost (`lostCopy`). */
+  private readonly copiesChecked = new WeakSet<folder.Saved>()
   private readonly listeners = new Set<() => void>()
   private readonly pulledListeners = new Set<() => void>()
   status: Status = { state: 'none' }
@@ -359,6 +363,30 @@ class Backups {
   }
 
   /**
+   * The newest older copy (`.1`…) that holds what this database lost: written with this device's id
+   * and ahead of it. Only an earlier version could leave one: it kept the id through Erase data and,
+   * on the next write, rotated the full backup there and put the empty database in its place. Such
+   * a copy is loaded like a newer snapshot, which heals the folder. Looked at once per folder.
+   */
+  private async lostCopy(
+    saved: folder.Saved,
+    device: string,
+  ): Promise<{ name: string; header: Header } | null> {
+    if (this.copiesChecked.has(saved)) return null
+    const generation = await this.generation()
+    const dir = this.dir
+    let best: { name: string; header: Header } | null = null
+    for (let n = 1; n <= ROTATIONS; n++) {
+      const name = rotatedName(this.file, n)
+      const header = await withTimeout(folder.currentHeader(dir, name), FOLDER_TIMEOUT_MS, this.name)
+      if (header?.device === device && header.generation > Math.max(generation, best?.header.generation ?? 0))
+        best = { name, header }
+    }
+    if (!best) this.copiesChecked.add(saved)
+    return best
+  }
+
+  /**
    * Re-derives the status from the folder, and loads a newer snapshot when there is one. Needs no
    * passphrase for that when the snapshot is not encrypted (a backup made without one); writing
    * back always does, unless the user chose plaintext for a folder they manage.
@@ -388,14 +416,16 @@ class Backups {
       saved.plain = true
       await folder.save(this.profile, saved)
     }
-    const newer = hasNewer(current, device, saved.lastSeen)
-    if (newer && current?.encrypted && !this.passphrase())
+    const newer = hasNewer(current, device, saved.lastSeen, await this.generation())
+    const lost = newer ? null : await this.lostCopy(saved, device).catch(() => null)
+    if (!this.owns(saved)) return
+    if (((newer && current?.encrypted) || lost?.header.encrypted) && !this.passphrase())
       return this.set({ state: 'needs-passphrase', name })
     // A phone's snapshot waiting in the folder is read in the same sync; one it cannot open is left
     // for later and never holds up the folder's own backups.
     const shared = await withTimeout(this.sharedNames(), FOLDER_TIMEOUT_MS, name).catch(() => [])
     if (!this.owns(saved)) return
-    if (newer || shared.length) {
+    if (newer || lost || shared.length) {
       // Newer data wins, without asking: pull it in, then write the union back when there is
       // anything of ours to add.
       if (!this.busy) void this.sync()
@@ -605,12 +635,13 @@ class Backups {
       const device = (await getMeta(this.db, 'device')) ?? ''
       // A folder that hangs here would leave `busy` set, and every later sync a silent no-op.
       const current = await withTimeout(folder.currentHeader(this.dir, this.file), FOLDER_TIMEOUT_MS, name)
-      const newer = hasNewer(current, device, saved.lastSeen)
+      const newer = hasNewer(current, device, saved.lastSeen, await this.generation())
+      const lost = newer ? null : await this.lostCopy(saved, device)
       const shared = await withTimeout(this.sharedNames(), FOLDER_TIMEOUT_MS, name)
       if (!this.owns(saved)) return 'failed'
-      if (!newer && !shared.length) return 'current'
+      if (!newer && !lost && !shared.length) return 'current'
       this.set({ state: 'writing', name, step: 'loading' })
-      if (newer) await this.pull(onProgress)
+      if (newer || lost) await this.pull(onProgress, lost?.name)
       await this.loadShared(shared, onProgress)
       return 'pulled'
     } catch (e) {
@@ -639,6 +670,7 @@ class Backups {
     if (!this.owns(saved)) return
     this.busy = true
     this.set({ state: 'writing', name, step: 'building' })
+    let again = false
     try {
       const base = this.file
       const dir = this.dir
@@ -648,6 +680,13 @@ class Backups {
       if (!this.owns(saved)) return
       this.set({ state: 'writing', name, step: 'writing' })
       await mirrorGenomes(dir, this.db, this.profile, snap.files, key ?? null)
+      // Looked at again just before it is rotated away: a cloud drive may have put another
+      // device's snapshot in place since it was loaded. That one is loaded first, never overwritten.
+      const now = await withTimeout(folder.currentHeader(dir, base), FOLDER_TIMEOUT_MS, name)
+      if (hasNewer(now, device, saved.lastSeen, await this.generation())) {
+        again = true
+        return
+      }
       await folder.writeSnapshot(dir, base, snap.bytes, location.origin)
       if (!this.owns(saved)) return
       // The generation the snapshot holds, not the one now: an edit made while it was written
@@ -663,6 +702,7 @@ class Backups {
       return
     } finally {
       this.release(saved)
+      if (again && this.owns(saved)) void this.sync()
     }
     await this.refresh()
   }
@@ -766,15 +806,15 @@ class Backups {
   }
 
   /** The load itself: the snapshot, then its documents; remembers what was seen. */
-  private async pull(onProgress: Progress): Promise<RestoreResult> {
+  private async pull(onProgress: Progress, from?: string): Promise<RestoreResult> {
     const saved = this.saved
     if (!saved) throw new Error('no folder chosen')
     const base = this.file
     const dir = this.dir
     const device = (await getMeta(this.db, 'device')) ?? ''
     const wasLevel = !(await this.behind())
-    const bytes = await dir.read(base)
-    if (!bytes) throw new Error(`no ${base} in ${this.name}`)
+    const bytes = await dir.read(from ?? base)
+    if (!bytes) throw new Error(`no ${from ?? base} in ${this.name}`)
     // A plaintext snapshot needs no passphrase; an encrypted one says so if it is missing.
     const pass = this.passphrase() || undefined
     const loadGenome = await genomeLoader(dir, this.profile, pass ?? null)
@@ -791,6 +831,10 @@ class Backups {
     onProgress('restore.pullingAttachments')
     await pullAttachments(dir, this.db, this.profile, this.passphrase() || null)
     const header = readHeader(bytes)
+    // A snapshot with this device's id that was ahead of the database (it lost what it wrote): the
+    // count goes past it, so the next write is newer for the devices that loaded that one.
+    if (header?.device === device && header.generation > (await this.generation()))
+      await setMeta(this.db, 'generation', String(header.generation))
     // The data is in either way (a union adds, never takes); only the record belongs to the folder.
     if (!this.owns(saved)) return r
     if (header) {
@@ -800,7 +844,8 @@ class Backups {
     // Level with the folder when this browser had nothing new and the snapshot already held its
     // last write: then there is nothing to write back, and the other device has nothing to load
     // again. (An edit made in the moment the load ran counts as synced until the next one.)
-    const level = wasLevel && holdsOurs(header, device, saved.wrote) ? await this.generation() : null
+    // An older copy is not what the folder's file holds: that one still lacks it, so a write follows.
+    const level = !from && wasLevel && holdsOurs(header, device, saved.wrote) ? await this.generation() : null
     if (!this.owns(saved)) return r
     saved.level = level
     await folder.save(this.profile, saved)

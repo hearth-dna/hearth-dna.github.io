@@ -157,7 +157,7 @@ fun SettingsScreen(repo: Repo, kb: Kb, backups: Backups, cloud: Cloud?, language
             item(key = "gemini") { GeminiCard(say) }
             item(key = "consents") { ConsentsCard(repo, reloads, onErased) { reloads++ } }
             item(key = "sharing") { SharingCard(repo, reloads) }
-            item(key = "erase") { EraseCard(repo, onErased) }
+            item(key = "erase") { EraseCard(repo, backups, onErased) }
             item(key = "about") { AboutRow() }
         }
     }
@@ -693,7 +693,7 @@ private fun SharingCard(repo: Repo, reloads: Int) {
 }
 
 @Composable
-private fun EraseCard(repo: Repo, onErased: () -> Unit) {
+private fun EraseCard(repo: Repo, backups: Backups, onErased: () -> Unit) {
     val t = LocalStrings.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -743,6 +743,9 @@ private fun EraseCard(repo: Repo, onErased: () -> Unit) {
                 TextButton(onClick = {
                     asking = false
                     scope.launch {
+                        // The backup place goes first, its files kept: still connected, it would load
+                        // the erased data back, or write the empty database over the backup.
+                        backups.forget(deleteFiles = false)
                         withContext(Dispatchers.IO) { repo.eraseEverything() }
                         onErased()
                     }

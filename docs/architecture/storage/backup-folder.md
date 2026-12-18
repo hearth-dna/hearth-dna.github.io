@@ -213,6 +213,38 @@ when it cannot happen the card says the folder is forgotten but its files are st
 A sync that was running against the forgotten (or a replaced) folder finishes without writing
 its state back; when it ends it starts the new folder's first sync, which waited for it.
 
+**Never overwrite what was not loaded.** A write rotates the folder's file to `.1`, and nothing
+loads a rotated copy, so whatever it held and this database lacks would be lost from the sync.
+Three rules keep that from happening:
+
+- *A device id stands for the database, not the browser.* A snapshot with this device's id is
+  taken as already here only while the database is at or past its generation; one ahead of it
+  means the database lost what it wrote, and it is loaded like another device's (`hasNewer`, the
+  same in all three apps). After loading one the local generation is raised past it, so the next
+  write is newer for the devices that loaded the old one.
+- *Erase data starts a new device id and disconnects the backup folder* (its files stay). Before
+  December 2026 it kept both: the emptied database kept writing under the old id, so the folder's
+  full snapshot read as its own and was never loaded, and the next write (once the folder was
+  chosen again, or the generation passed the old one) put the empty database in
+  `hearth-backup.hearth` and the full one in `.1`.
+- *The header is read again just before the rotation*: a cloud drive can put another device's
+  snapshot in place between the load and the write. A changed header means load again, then write.
+
+A folder already in that state heals by itself on the web: once per folder per session the
+rotated copies are looked at, and the newest one written with this device's id and ahead of the
+database (`lostCopy`) is loaded, after which the union is written back. Where that cannot apply (a
+browser with another id), the user loads `hearth-backup.hearth.1` with *Import dump…* and then the
+genome files with *Load DNA files…*; the README walks through it.
+
+**Google Drive for desktop and iCloud Drive.** Both can keep a file in the cloud only and fetch it
+on first read (Drive's "stream files", iCloud's "Optimise Mac Storage"), and both replace a file
+while they sync it. A read that waits longer than 10 s ends as "Sync failed" and is tried again; a
+folder kept available offline (Drive: *Available offline* or "mirror files"; iCloud: *Keep
+Downloaded*) avoids the wait. Google Drive keeps 30 days of earlier versions of every file,
+`hearth-backup.hearth` included; iCloud Drive keeps none, so there the `.1`–`.3` rotations are the
+only history. The rules above are Hearth's own and hold on any folder; the iCloud case is described
+from how its client works and has not been tried end to end yet.
+
 **Missing genomes.** A snapshot is never written with a manifest entry whose bytes are neither in
 the zip nor, for `external_genomes`, beside it. A file that lacks one anyway (a bad copy, a
 partial sync) still opens: the missing genome is left out and everything else restores. Loading

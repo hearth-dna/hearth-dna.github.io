@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "{n} documentos anexados, {mb} MB.",
   "settingsPage.storagePersisted": "Este navegador prometeu mantê-los.",
   "settingsPage.storageBestEffort": "O navegador pode apagá-los se faltar espaço; mantenha uma pasta de backup.",
-  "eraseDialog.attachmentsNotice": "Os documentos anexados também são apagados deste dispositivo. As cópias em uma pasta de backup ficam até você esquecer a pasta e excluir seus arquivos.",
+  "eraseDialog.attachmentsNotice": "Os documentos anexados também são apagados deste dispositivo. A pasta de backup é desconectada e mantém seus arquivos: escolha-a novamente depois para recuperar tudo.",
   "archiveCard.attachmentsNotice": "O arquivo leva o diário de saúde, mas não os documentos anexados; esses ficam na sua pasta de backup.",
   "readDocumentDialog.keepOriginals": "Guardar as páginas originais com o registro",
   "readDocumentDialog.keepOriginalsHint": "Os arquivos ficam neste dispositivo. Só as páginas listadas acima são enviadas ao modelo.",

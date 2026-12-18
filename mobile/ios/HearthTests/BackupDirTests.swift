@@ -49,11 +49,15 @@ final class BackupDirTests: XCTestCase {
             [["b.2", "b.3"], ["b.1", "b.2"], ["b", "b.1"]]
         )
         let h = header("other", 5)
-        XCTAssertTrue(Backup.hasNewer(h, ourDevice: "me", lastSeen: nil))
-        XCTAssertFalse(Backup.hasNewer(h, ourDevice: "other", lastSeen: nil))
-        XCTAssertFalse(Backup.hasNewer(h, ourDevice: "me", lastSeen: Seen(device: "other", generation: 5)))
-        XCTAssertTrue(Backup.hasNewer(h, ourDevice: "me", lastSeen: Seen(device: "other", generation: 4)))
-        XCTAssertTrue(Backup.hasNewer(h, ourDevice: "me", lastSeen: Seen(device: "third", generation: 9)))
+        XCTAssertTrue(Backup.hasNewer(h, ourDevice: "me", lastSeen: nil, localGeneration: 3))
+        XCTAssertFalse(Backup.hasNewer(h, ourDevice: "me", lastSeen: Seen(device: "other", generation: 5), localGeneration: 3))
+        XCTAssertTrue(Backup.hasNewer(h, ourDevice: "me", lastSeen: Seen(device: "other", generation: 4), localGeneration: 3))
+        XCTAssertTrue(Backup.hasNewer(h, ourDevice: "me", lastSeen: Seen(device: "third", generation: 9), localGeneration: 3))
+        // Our own id: ours only while the database holds what it wrote (naming.test.ts).
+        XCTAssertFalse(Backup.hasNewer(h, ourDevice: "other", lastSeen: nil, localGeneration: 5))
+        XCTAssertFalse(Backup.hasNewer(h, ourDevice: "other", lastSeen: Seen(device: "other", generation: 5), localGeneration: 9))
+        XCTAssertTrue(Backup.hasNewer(h, ourDevice: "other", lastSeen: nil, localGeneration: 2))
+        XCTAssertTrue(Backup.hasNewer(h, ourDevice: "other", lastSeen: Seen(device: "other", generation: 5), localGeneration: 2))
     }
 
     func testALoadedSnapshotThatHoldsOurLastWriteIsNotWrittenBack() throws {

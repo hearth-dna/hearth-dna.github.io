@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "{n} documents joints, {mb} Mo.",
   "settingsPage.storagePersisted": "Ce navigateur s'est engagé à les conserver.",
   "settingsPage.storageBestEffort": "Le navigateur peut les effacer s'il manque de place ; gardez un dossier de sauvegarde.",
-  "eraseDialog.attachmentsNotice": "Les documents joints sont également effacés de cet appareil. Les copies dans un dossier de sauvegarde restent jusqu'à ce que vous oubliiez le dossier et supprimiez ses fichiers.",
+  "eraseDialog.attachmentsNotice": "Les documents joints sont aussi effacés de cet appareil. Le dossier de sauvegarde est déconnecté et garde ses fichiers : choisissez-le de nouveau plus tard pour tout récupérer.",
   "archiveCard.attachmentsNotice": "L'archive contient le journal de santé, mais pas les documents joints ; ceux-ci restent dans votre dossier de sauvegarde.",
   "readDocumentDialog.keepOriginals": "Conserver les pages d'origine avec l'entrée",
   "readDocumentDialog.keepOriginalsHint": "Les fichiers restent sur cet appareil. Seules les pages listées ci-dessus sont envoyées au modèle.",

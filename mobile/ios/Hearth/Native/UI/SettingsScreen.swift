@@ -169,7 +169,7 @@ struct SettingsScreen: View {
                 }
             }
             .sheet(isPresented: $erasing) {
-                EraseSheet(repo: repo) {
+                EraseSheet(repo: repo, backups: backups) {
                     erasing = false
                     onErased()
                 }
@@ -857,6 +857,7 @@ private struct DriveFolderSheet: View {
 /// first-launch gate.
 private struct EraseSheet: View {
     let repo: Repo
+    let backups: Backups
     let onErased: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -879,11 +880,15 @@ private struct EraseSheet: View {
                 }
                 Section {
                     Button(t("eraseDialog.eraseEverything"), role: .destructive) {
-                        do {
-                            try repo.eraseEverything()
-                            onErased()
-                        } catch {
-                            failure = error.localizedDescription
+                        // The backup place goes first, its files kept: still connected, it would load
+                        // the erased data back, or write the empty database over the backup.
+                        backups.forget(deleteFiles: false) { _, _ in
+                            do {
+                                try repo.eraseEverything()
+                                onErased()
+                            } catch {
+                                failure = error.localizedDescription
+                            }
                         }
                     }
                 }

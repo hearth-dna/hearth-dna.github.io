@@ -206,7 +206,7 @@ class Backups(private val context: Context, private val repo: Repo, private val 
         // Follow the place: with no passphrase here and an unencrypted backup there, keep writing
         // it unencrypted rather than stop syncing.
         if (current != null && !current.optBoolean("encrypted") && passphrase().isEmpty() && !s.plain) update { it.copy(plain = true) }
-        val newer = hasNewer(current, device(), saved?.lastSeen)
+        val newer = hasNewer(current, device(), saved?.lastSeen, generation())
         if (newer && current?.optBoolean("encrypted") == true && passphrase().isEmpty()) { _status.value = Status.NeedsPassphrase(name); return }
         if (newer) { sync(); return }
         if (!plain && passphrase().isEmpty()) { _status.value = Status.NeedsPassphrase(name); return }
@@ -233,7 +233,7 @@ class Backups(private val context: Context, private val repo: Repo, private val 
     private suspend fun pullIfNewer(): PullOutcome = lock.withLock {
         val s = saved ?: return PullOutcome.CURRENT
         try {
-            if (!hasNewer(currentHeader(dir), device(), s.lastSeen)) return PullOutcome.CURRENT
+            if (!hasNewer(currentHeader(dir), device(), s.lastSeen, generation())) return PullOutcome.CURRENT
             _status.value = Status.Writing(s.place.name, "loading")
             pull()
             PullOutcome.PULLED
@@ -310,6 +310,10 @@ class Backups(private val context: Context, private val repo: Repo, private val 
         val r = restoreBytes(repo, bytes, pass, loadGenome = genomeLoader(d, pass))
         (readHeaderPrefix(bytes) ?: runCatching { openContainer(bytes, pass).header }.getOrNull())?.let { h ->
             update { it.copy(lastSeen = Seen(h.optString("device"), h.optLong("generation"))) }
+            // Our own id, ahead of the database (it lost what it wrote): the count goes past it, so
+            // the next write is newer for the devices that loaded that one.
+            if (h.optString("device") == device() && h.optLong("generation") > generation())
+                repo.setMeta("generation", h.optLong("generation").toString())
         }
         // The records are in: the screens show them now, while the attached documents, which can
         // be hundreds of megabytes, are still on their way.

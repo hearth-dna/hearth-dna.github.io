@@ -34,11 +34,15 @@ class DirTest {
         assertEquals(listOf("b" to "b.1"), rotationPlan(listOf("b"), "b"))
         assertEquals(listOf("b.2" to "b.3", "b.1" to "b.2", "b" to "b.1"), rotationPlan(listOf("b", "b.1", "b.2", "b.3"), "b"))
         val h = org.json.JSONObject().put("device", "other").put("generation", 5)
-        assertTrue(hasNewer(h, "me", null))
-        assertFalse(hasNewer(h, "other", null))
-        assertFalse(hasNewer(h, "me", Seen("other", 5)))
-        assertTrue(hasNewer(h, "me", Seen("other", 4)))
-        assertTrue(hasNewer(h, "me", Seen("third", 9)))
+        assertTrue(hasNewer(h, "me", null, 3))
+        assertFalse(hasNewer(h, "me", Seen("other", 5), 3))
+        assertTrue(hasNewer(h, "me", Seen("other", 4), 3))
+        assertTrue(hasNewer(h, "me", Seen("third", 9), 3))
+        // Our own id: ours only while the database holds what it wrote (naming.test.ts).
+        assertFalse(hasNewer(h, "other", null, 5))
+        assertFalse(hasNewer(h, "other", Seen("other", 5), 9))
+        assertTrue(hasNewer(h, "other", null, 2))
+        assertTrue(hasNewer(h, "other", Seen("other", 5), 2))
     }
 
     @Test fun `a folder backup round-trips with genomes and sealed documents beside it`() {

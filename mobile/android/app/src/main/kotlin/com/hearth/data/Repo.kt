@@ -414,11 +414,16 @@ class Repo(val sql: Sql, val blobs: Blobs) {
         Shared(it.long("id") ?: 0, it.str("kind"), it.str("destination"), it.str("payload"), it.str("created_at"))
     }
 
-    /** Everything the user put in, gone; the device id and schema version stay (repo.ts `eraseEverything`). */
+    /**
+     * Everything the user put in, gone; the schema version stays (repo.ts `eraseEverything`). The
+     * device id is new: backups this one wrote hold data this database no longer has, and must read
+     * as another device's, to be loaded rather than overwritten.
+     */
     fun eraseEverything() {
         sql.transaction {
             for (t in listOf("sharing_log", "chat", "note", "consent", "attachment", "health_log", "genotype", "source_file", "relationship", "person")) sql.exec("DELETE FROM $t")
-            sql.exec("DELETE FROM meta WHERE key NOT IN ('schema_version', 'device')")
+            sql.exec("DELETE FROM meta WHERE key <> 'schema_version'")
+            sql.exec("INSERT INTO meta(key, value) VALUES ('device', ?)", listOf(newId()))
             sql.exec("INSERT OR IGNORE INTO meta(key, value) VALUES ('generation', '0')")
         }
         pruneBlobs()

@@ -53,8 +53,13 @@ fun rotationPlan(existing: List<String>, base: String, keep: Int = ROTATIONS): L
 data class Seen(val device: String, val generation: Long)
 
 /** The place holds a snapshot newer than what this phone has loaded from it. */
-fun hasNewer(current: JSONObject?, ourDevice: String, lastSeen: Seen?): Boolean {
-    if (current == null || current.optString("device") == ourDevice) return false
+/**
+ * The place's snapshot holds something this database may lack (naming.ts `hasNewer`). One with this
+ * device's id only when it is ahead of the database, which then lost what it wrote.
+ */
+fun hasNewer(current: JSONObject?, ourDevice: String, lastSeen: Seen?, localGeneration: Long): Boolean {
+    if (current == null) return false
+    if (current.optString("device") == ourDevice) return current.optLong("generation") > localGeneration
     return lastSeen == null || lastSeen.device != current.optString("device") || current.optLong("generation") > lastSeen.generation
 }
 

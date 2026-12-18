@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "{n} مستندات مرفقة، {mb} ميغابايت.",
   "settingsPage.storagePersisted": "وعد هذا المتصفح بالاحتفاظ بها.",
   "settingsPage.storageBestEffort": "قد يمسحها المتصفح عند ضيق المساحة؛ احتفظ بمجلد نسخ احتياطي.",
-  "eraseDialog.attachmentsNotice": "تُمحى المستندات المرفقة من هذا الجهاز أيضًا. تبقى النسخ في مجلد النسخ الاحتياطي حتى تنسى المجلد وتحذف ملفاته.",
+  "eraseDialog.attachmentsNotice": "تُمحى المستندات المرفقة من هذا الجهاز أيضًا. يُفصل مجلد النسخ الاحتياطي وتبقى ملفاته فيه: اختره مجددًا لاحقًا لاستعادة كل شيء.",
   "archiveCard.attachmentsNotice": "يحمل الأرشيف سجل الصحة، لا المستندات المرفقة؛ فتلك تبقى في مجلد النسخ الاحتياطي.",
   "readDocumentDialog.keepOriginals": "احتفظ بالصفحات الأصلية مع المدخل",
   "readDocumentDialog.keepOriginalsHint": "تبقى الملفات على هذا الجهاز. ولا يُرسل إلى النموذج سوى الصفحات المذكورة أعلاه.",

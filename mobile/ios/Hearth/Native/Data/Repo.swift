@@ -455,7 +455,10 @@ final class Repo {
             for table in ["sharing_log", "chat", "note", "consent", "attachment", "health_log", "genotype", "source_file", "relationship", "person"] {
                 try db.run("DELETE FROM \(table)")
             }
-            try db.run("DELETE FROM meta WHERE key NOT IN ('schema_version', 'device')")
+            // A new device id: backups the old one wrote hold data this database no longer has, and
+            // must read as another device's, to be loaded rather than overwritten.
+            try db.run("DELETE FROM meta WHERE key <> 'schema_version'")
+            try db.run("INSERT INTO meta(key, value) VALUES ('device', ?)", [.text(newId())])
             try db.run("INSERT OR IGNORE INTO meta(key, value) VALUES ('generation', '0')")
         }
         try pruneBlobs()
