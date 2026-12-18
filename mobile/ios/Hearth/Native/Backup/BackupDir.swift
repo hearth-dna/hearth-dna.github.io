@@ -51,8 +51,11 @@ enum Backup {
     }
 
     /// The place holds a snapshot newer than what this phone has loaded from it.
-    static func hasNewer(_ current: DumpHeader?, ourDevice: String, lastSeen: Seen?) -> Bool {
-        guard let current, let device = current.device, device != ourDevice else { return false }
+    /// The place's snapshot holds something this database may lack (naming.ts `hasNewer`). One with
+    /// this phone's id only when it is ahead of the database, which then lost what it wrote.
+    static func hasNewer(_ current: DumpHeader?, ourDevice: String, lastSeen: Seen?, localGeneration: Int64) -> Bool {
+        guard let current, let device = current.device else { return false }
+        if device == ourDevice { return (current.generation ?? 0) > localGeneration }
         guard let lastSeen else { return true }
         return lastSeen.device != device || (current.generation ?? 0) > lastSeen.generation
     }

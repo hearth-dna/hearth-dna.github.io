@@ -39,6 +39,33 @@ Health Organization, reproduced with attribution for non-commercial use (`kb/REA
 drawing behind the health log's body map is from react-native-body-highlighter, © 2022 ELABBASSI
 Hicham, MIT licence (notice in `frontend/src/components/bodyOutline.ts`).
 
+## Backups in Google Drive, iCloud Drive or Dropbox
+
+In Chrome, Edge or another Chromium browser on a computer, *Settings & export → Backup folder*
+writes everything to a folder you choose after every change. Point it at a folder that Google Drive
+for desktop, iCloud Drive, Dropbox or OneDrive keeps in sync, and choose the same folder on your
+other computers. Hearth keeps the last three versions beside the current one
+(`hearth-backup.hearth.1`, `.2`, `.3`).
+
+**If the full backup ended up in `hearth-backup.hearth.1`** and `hearth-backup.hearth` is nearly
+empty: before December 2026, *Erase data* followed by choosing the folder again could write the
+erased, empty database over the backup and move the full one to `.1`. Current versions load the
+folder before they write, disconnect the folder on *Erase data*, and load such a `.1` back by
+themselves. If yours did not:
+
+1. Open Hearth, then *Settings & export → Full dump → Import dump…* and pick
+   `hearth-backup.hearth.1` in the backup folder. Nothing here is replaced; what is missing is
+   added. Use the passphrase the backup was made with, if it has one.
+2. If the people come back without their DNA, the Backup folder card offers *Load DNA files…*: pick
+   the files in the folder's `genomes` subfolder.
+3. The next backup writes everything into `hearth-backup.hearth` again.
+
+Google Drive also keeps earlier versions of each file for 30 days (on drive.google.com: the file's
+⋮ menu → *File information* → *Manage versions*). In Google Drive for desktop or iCloud Drive, keep
+the backup folder available offline (Drive: *Available offline*, or mirror files instead of
+streaming them; iCloud: *Keep Downloaded*), so Hearth never waits on a file that is still
+downloading. More: [`docs/architecture/storage/backup-folder.md`](docs/architecture/storage/backup-folder.md).
+
 ## Repository layout
 
 ```

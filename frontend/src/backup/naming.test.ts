@@ -157,10 +157,20 @@ describe('backup naming', () => {
   })
 
   it('offers a load when the folder is ahead of what we loaded', () => {
-    expect(hasNewer(header('B', 5), 'A', null)).toBe(true)
-    expect(hasNewer(header('B', 5), 'A', { device: 'B', generation: 5 })).toBe(false)
-    expect(hasNewer(header('B', 7), 'A', { device: 'B', generation: 5 })).toBe(true)
-    expect(hasNewer(header('A', 7), 'A', null)).toBe(false)
+    expect(hasNewer(header('B', 5), 'A', null, 3)).toBe(true)
+    expect(hasNewer(header('B', 5), 'A', { device: 'B', generation: 5 }, 3)).toBe(false)
+    expect(hasNewer(header('B', 7), 'A', { device: 'B', generation: 5 }, 3)).toBe(true)
+    expect(hasNewer(null, 'A', null, 3)).toBe(false)
+  })
+
+  it('takes our own snapshot as ours only while the database holds what it wrote', () => {
+    // Written here and still here: nothing to load.
+    expect(hasNewer(header('A', 7), 'A', null, 7)).toBe(false)
+    expect(hasNewer(header('A', 7), 'A', { device: 'A', generation: 7 }, 9)).toBe(false)
+    // The database lost it (erased by an earlier version, or replaced) but kept the id: the full
+    // backup must be loaded, never rotated away by a write of the near-empty database.
+    expect(hasNewer(header('A', 50), 'A', null, 2)).toBe(true)
+    expect(hasNewer(header('A', 50), 'A', { device: 'A', generation: 50 }, 2)).toBe(true)
   })
 })
 

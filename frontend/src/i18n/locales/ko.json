@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "첨부 문서 {n}개, {mb} MB.",
   "settingsPage.storagePersisted": "이 브라우저가 보관하기로 했습니다.",
   "settingsPage.storageBestEffort": "공간이 부족하면 브라우저가 지울 수 있습니다. 백업 폴더를 유지하세요.",
-  "eraseDialog.attachmentsNotice": "첨부 문서도 이 기기에서 지워집니다. 백업 폴더의 사본은 폴더를 잊고 그 파일을 지울 때까지 남습니다.",
+  "eraseDialog.attachmentsNotice": "첨부 문서도 이 기기에서 삭제됩니다. 백업 폴더는 연결이 해제되고 파일은 그대로 남습니다. 나중에 다시 선택하면 모든 것을 되돌릴 수 있습니다.",
   "archiveCard.attachmentsNotice": "아카이브에는 건강 기록은 담기지만 첨부 문서는 담기지 않습니다. 그것들은 백업 폴더에 있습니다.",
   "readDocumentDialog.keepOriginals": "원본 페이지를 기록과 함께 보관",
   "readDocumentDialog.keepOriginalsHint": "파일은 이 기기에 남습니다. 모델에는 위에 나열된 페이지만 전송됩니다.",

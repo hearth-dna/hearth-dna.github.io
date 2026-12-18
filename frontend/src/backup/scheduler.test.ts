@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Header } from '../export/container'
 import * as folder from './folder'
 import { backups } from './scheduler'
 
@@ -64,5 +65,33 @@ describe('forgetting the backup folder', () => {
     await checking
     expect(backups.status).toEqual({ state: 'none' })
     expect(folder.save).not.toHaveBeenCalled()
+  })
+})
+
+describe('an older copy that holds what this database lost', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    choose()
+  })
+  const header = (device: string, generation: number) => ({ device, generation }) as Header
+  const lostCopy = (device: string) =>
+    (backups as unknown as { lostCopy(s: unknown, d: string): Promise<{ name: string } | null> }).lostCopy(
+      (backups as unknown as { saved: unknown }).saved,
+      device,
+    )
+
+  it('finds the newest copy written with our id that is ahead of the database', async () => {
+    // An earlier version kept the id through Erase data, then rotated the full backup to .1.
+    vi.mocked(folder.currentHeader).mockImplementation(async (_dir, name) =>
+      name.endsWith('.1') ? header('me', 50) : name.endsWith('.2') ? header('me', 40) : null,
+    )
+    expect((await lostCopy('me'))?.name).toBe('hearth-backup.hearth.1')
+  })
+
+  it('leaves other devices’ copies alone, and looks only once when there is none', async () => {
+    vi.mocked(folder.currentHeader).mockResolvedValue(header('other', 50))
+    expect(await lostCopy('me')).toBeNull()
+    expect(await lostCopy('me')).toBeNull()
+    expect(folder.currentHeader).toHaveBeenCalledTimes(3)
   })
 })

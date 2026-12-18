@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "{n} ekli belge, {mb} MB.",
   "settingsPage.storagePersisted": "Bu tarayıcı onları saklamaya söz verdi.",
   "settingsPage.storageBestEffort": "Yer daralırsa tarayıcı onları silebilir; bir yedek klasörü bulundurun.",
-  "eraseDialog.attachmentsNotice": "Ekli belgeler de bu aygıttan silinir. Yedek klasöründeki kopyalar, siz klasörü unutup dosyalarını silene dek kalır.",
+  "eraseDialog.attachmentsNotice": "Ekli belgeler de bu cihazdan silinir. Yedekleme klasörünün bağlantısı kesilir ve dosyaları yerinde kalır: her şeyi geri getirmek için daha sonra yeniden seçin.",
   "archiveCard.attachmentsNotice": "Arşiv sağlık günlüğünü taşır ama ekli belgeleri taşımaz; onlar yedek klasörünüzde durur.",
   "readDocumentDialog.keepOriginals": "Özgün sayfaları kayıtla birlikte sakla",
   "readDocumentDialog.keepOriginalsHint": "Dosyalar bu aygıtta kalır. Modele yalnızca yukarıda listelenen sayfalar gönderilir.",

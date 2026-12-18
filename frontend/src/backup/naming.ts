@@ -151,9 +151,21 @@ export interface Seen {
   generation: number
 }
 
-/** The folder file is newer than what this browser has loaded from it. */
-export function hasNewer(current: Header | null, ourDevice: string, lastSeen: Seen | null): boolean {
-  if (!current || current.device === ourDevice) return false
+/**
+ * The folder file holds something this database may lack, so it is loaded before anything is
+ * written over it (a write rotates it to `.1`, where nothing loads it again). Another device's
+ * snapshot: when this browser has not loaded that one yet. One with this device's id: only when it
+ * is ahead of the database (`localGeneration`), which then lost what it wrote, so the id alone
+ * never stands in for the data.
+ */
+export function hasNewer(
+  current: Header | null,
+  ourDevice: string,
+  lastSeen: Seen | null,
+  localGeneration: number,
+): boolean {
+  if (!current) return false
+  if (current.device === ourDevice) return current.generation > localGeneration
   return !lastSeen || lastSeen.device !== current.device || current.generation > lastSeen.generation
 }
 

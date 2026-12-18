@@ -628,7 +628,9 @@ export async function eraseEverything(db: Database): Promise<void> {
   ]) {
     await db.exec(`DELETE FROM ${t}`)
   }
-  await db.exec("DELETE FROM meta WHERE key NOT IN ('schema_version', 'device')")
+  // A new device id too (the next open makes one): the backups this one wrote hold data this
+  // database no longer has, and must read as another device's, to be loaded rather than overwritten.
+  await db.exec("DELETE FROM meta WHERE key <> 'schema_version'")
   await pruneBlobs(db)
 }
 

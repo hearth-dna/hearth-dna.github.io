@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "Załączonych dokumentów: {n}, {mb} MB.",
   "settingsPage.storagePersisted": "Ta przeglądarka obiecała je zachować.",
   "settingsPage.storageBestEffort": "Przeglądarka może je usunąć przy braku miejsca; trzymaj folder kopii zapasowej.",
-  "eraseDialog.attachmentsNotice": "Załączone dokumenty również znikną z tego urządzenia. Kopie w folderze kopii zapasowej zostają, dopóki nie zapomnisz folderu i nie usuniesz jego plików.",
+  "eraseDialog.attachmentsNotice": "Załączone dokumenty również zostaną usunięte z tego urządzenia. Folder kopii zapasowej zostanie odłączony i zachowa swoje pliki: wybierz go później ponownie, aby wszystko przywrócić.",
   "archiveCard.attachmentsNotice": "Archiwum zawiera dziennik zdrowia, ale nie załączone dokumenty; te są w folderze kopii zapasowej.",
   "readDocumentDialog.keepOriginals": "Zachowaj oryginalne strony przy wpisie",
   "readDocumentDialog.keepOriginalsHint": "Pliki zostają na tym urządzeniu. Do modelu trafiają tylko strony wymienione powyżej.",

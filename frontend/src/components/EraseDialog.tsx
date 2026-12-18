@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { APP_VERSION, useApp } from '../app/context'
+import { backups } from '../backup/scheduler'
 import { revokeConsent } from '../consent/consent'
 import { eraseEverything } from '../db/repo'
 import { exportDumpFile } from '../export/exportDump'
@@ -31,6 +32,9 @@ export function EraseDialog({ onClose }: { onClose: () => void }) {
   const erase = async () => {
     setBusy(true)
     try {
+      // The folder goes first, its files kept: still connected, it would load the erased data
+      // back, or write the empty database over the backup.
+      if (backups.status.state !== 'none' && backups.status.state !== 'manual') await backups.forget(false)
       await eraseEverything(db)
       // Also drops the first-launch mirror, so the next load asks again.
       await revokeConsent(db, 'first_launch')

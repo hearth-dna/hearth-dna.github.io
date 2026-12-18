@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "{n} documenti allegati, {mb} MB.",
   "settingsPage.storagePersisted": "Questo browser si è impegnato a conservarli.",
   "settingsPage.storageBestEffort": "Il browser può cancellarli se lo spazio scarseggia; tenete una cartella di backup.",
-  "eraseDialog.attachmentsNotice": "Anche i documenti allegati vengono cancellati da questo dispositivo. Le copie in una cartella di backup restano finché non dimenticate la cartella e ne eliminate i file.",
+  "eraseDialog.attachmentsNotice": "Anche i documenti allegati vengono cancellati da questo dispositivo. La cartella di backup viene scollegata e conserva i suoi file: sceglila di nuovo in seguito per recuperare tutto.",
   "archiveCard.attachmentsNotice": "L'archivio contiene il diario di salute, ma non i documenti allegati: quelli restano nella cartella di backup.",
   "readDocumentDialog.keepOriginals": "Conserva le pagine originali insieme alla voce",
   "readDocumentDialog.keepOriginalsHint": "I file restano su questo dispositivo. Al modello vengono inviate solo le pagine elencate sopra.",

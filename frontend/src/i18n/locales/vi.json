@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "{n} tài liệu đính kèm, {mb} MB.",
   "settingsPage.storagePersisted": "Trình duyệt này đã hứa giữ lại chúng.",
   "settingsPage.storageBestEffort": "Trình duyệt có thể xóa chúng khi thiếu chỗ; hãy giữ một thư mục sao lưu.",
-  "eraseDialog.attachmentsNotice": "Tài liệu đính kèm cũng bị xóa khỏi thiết bị này. Bản sao trong thư mục sao lưu vẫn còn cho đến khi bạn quên thư mục và xóa các tệp của nó.",
+  "eraseDialog.attachmentsNotice": "Tài liệu đính kèm cũng bị xóa khỏi thiết bị này. Thư mục sao lưu bị ngắt kết nối và vẫn giữ các tệp của nó: hãy chọn lại sau để khôi phục mọi thứ.",
   "archiveCard.attachmentsNotice": "Bản lưu trữ mang theo nhật ký sức khỏe, nhưng không mang tài liệu đính kèm; chúng nằm trong thư mục sao lưu của bạn.",
   "readDocumentDialog.keepOriginals": "Giữ các trang gốc cùng với mục",
   "readDocumentDialog.keepOriginalsHint": "Các tệp ở lại trên thiết bị này. Chỉ những trang liệt kê ở trên được gửi tới mô hình.",

@@ -973,7 +973,7 @@
   "settingsPage.attachmentStorage": "{n} documentos adjuntos, {mb} MB.",
   "settingsPage.storagePersisted": "Este navegador se ha comprometido a conservarlos.",
   "settingsPage.storageBestEffort": "El navegador puede borrarlos si le falta espacio; mantenga una carpeta de copias.",
-  "eraseDialog.attachmentsNotice": "Los documentos adjuntos también se borran de este dispositivo. Las copias en una carpeta de copias permanecen hasta que olvide la carpeta y elimine sus archivos.",
+  "eraseDialog.attachmentsNotice": "Los documentos adjuntos también se borran de este dispositivo. La carpeta de copias de seguridad se desconecta y conserva sus archivos: elígela de nuevo más tarde para recuperarlo todo.",
   "archiveCard.attachmentsNotice": "El archivo incluye el diario de salud, pero no los documentos adjuntos; esos están en su carpeta de copias.",
   "readDocumentDialog.keepOriginals": "Conservar las páginas originales con la entrada",
   "readDocumentDialog.keepOriginalsHint": "Los archivos se quedan en este dispositivo. Solo se envían al modelo las páginas listadas arriba.",
