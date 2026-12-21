@@ -87,10 +87,13 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
-            // Not minified yet: turning R8 on needs a pass over reflection in Play services and
-            // org.json keep rules, checked on a release build, which is its own change.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 shrinks and obfuscates the release (Play rates an app's code optimization and
+            // limits ones below 25%). The app reads no class by name; org.json is the platform's,
+            // and Compose and Play services ship their own rules. The mapping goes up with each
+            // upload, so Play's crash reports stay readable.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (releaseKeystoreFile != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
