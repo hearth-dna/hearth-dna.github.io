@@ -17,7 +17,7 @@ def app_identifier
 end
 
 platform :android do
-  desc "Upload an already-built AAB to Play. Params: aab, track, rollout"
+  desc "Upload an already-built AAB to Play. Params: aab, track, rollout, mapping"
   lane :upload do |options|
     aab = options[:aab]
     UI.user_error!("AAB not found: #{aab} — run `make android-bundle` first") unless aab && File.exist?(aab)
@@ -31,9 +31,14 @@ platform :android do
       rollout = nil
     end
 
+    # R8's mapping for this build, so Play's crash reports name the real classes and lines.
+    mapping = options[:mapping]
+    mapping = nil unless mapping && File.exist?(mapping)
+
     supply(
       package_name: app_identifier,
       aab: aab,
+      mapping: mapping,
       track: track,
       rollout: rollout,
       release_status: rollout ? "inProgress" : "completed",

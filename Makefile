@@ -243,6 +243,7 @@ ios-clean: ## Clean iOS build artifacts and the copied assets
 # The flow is: keystore once, then bundle -> verify -> publish per release. Everything these need
 # is listed by `make mobile-secrets`, and the runbook is docs/runbook/store-release.md.
 ANDROID_AAB := $(ANDROID_DIR)/app/build/outputs/bundle/release/app-release.aab
+ANDROID_MAPPING := $(ANDROID_DIR)/app/build/outputs/mapping/release/mapping.txt
 # From the JDK, not the PATH: a machine with the Android toolchain need not have a system JDK, and
 # `keytool: not found` is a poor way to learn that.
 KEYTOOL := $(ANDROID_JAVA_HOME)/bin/keytool
@@ -306,7 +307,8 @@ android-publish: ## Upload the AAB to Play (TRACK=internal by default)
 	cd $(MOBILE_DIR) && HEARTH_APPLICATION_ID=$(ANDROID_APP_ID) \
 		SUPPLY_JSON_KEY=$(PLAY_SERVICE_ACCOUNT_JSON) \
 		bundle exec fastlane android upload \
-		aab:$(abspath $(ANDROID_AAB)) track:$(or $(TRACK),internal) $(if $(ROLLOUT),rollout:$(ROLLOUT),)
+		aab:$(abspath $(ANDROID_AAB)) mapping:$(abspath $(ANDROID_MAPPING)) \
+		track:$(or $(TRACK),internal) $(if $(ROLLOUT),rollout:$(ROLLOUT),)
 
 android-listing: ## Upload the Play store listing (mobile/fastlane/metadata/android): texts and graphics, no build
 	$(call require_var,HEARTH_APPLICATION_ID,$(HEARTH_APPLICATION_ID))

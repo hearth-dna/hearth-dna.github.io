@@ -42,7 +42,11 @@ make android-publish TRACK=production ROLLOUT=0.1
 ```
 
 `android-verify` runs inside `android-bundle` and refuses an AAB that is unsigned or still carries
-the placeholder id. `android-publish` uploads the binary only: the store listing, screenshots and
+the placeholder id. The release build is shrunk and obfuscated by R8 (`isMinifyEnabled`): Play rates an
+app's code optimization and limits apps below 25%. `android-publish` uploads R8's `mapping.txt`
+with the bundle, so crash reports in the Play Console show real class names and lines. Rules
+beyond the default ones go in `mobile/android/app/proguard-rules.pro`; a crash in a release build
+that a debug build does not have (a class removed or renamed) is fixed there with a `-keep`. `android-publish` uploads the binary only: the store listing, screenshots and
 description are never touched by a build push, so a routine release cannot overwrite them.
 
 The listing is its own step, and its source is in git:
