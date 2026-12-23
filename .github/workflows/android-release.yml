@@ -84,6 +84,9 @@ jobs:
           HEARTH_APPLICATION_ID: ${{ secrets.HEARTH_APPLICATION_ID }}
           # Settings links to the source (AGPL-3.0): this repository, whoever's fork it is.
           HEARTH_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+          # Optional repository variable, 1 = on: unset leaves the Google Drive button out
+          # (docs/runbook/cloud-backups.md).
+          HEARTH_GOOGLE_DRIVE: ${{ vars.HEARTH_GOOGLE_DRIVE }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}

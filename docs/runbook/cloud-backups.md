@@ -43,10 +43,20 @@ Google Auth Platform → Clients / Data access / Audience).
    `<HEARTH_APPLICATION_ID>.debug` (or `example.hearth.app.debug`) with the debug key's SHA-1
    (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android`). No id goes into the
    app; Google matches the package and certificate. Then set `HEARTH_GOOGLE_DRIVE=1`.
+   A build installed from Play is signed with *Play's* key, not the upload key: use the SHA-1 under
+   Play Console → App integrity → App signing key certificate. Store builds come from CI, so set the
+   repository *variable* too (`gh variable set HEARTH_GOOGLE_DRIVE --body 1`); without it the
+   released app has no Google Drive button.
 3. **iOS:** create an OAuth client of type *iOS* for the bundle id and set
    `HEARTH_GOOGLE_IOS_CLIENT_ID=<id>.apps.googleusercontent.com`. Store builds come from CI, so
    set the same name as a repository secret too (`gh secret set HEARTH_GOOGLE_IOS_CLIENT_ID`);
    `make ios-verify` ends with `google drive: on` when the built app carries it.
+
+**A family sharing one folder.** The owner shares the backup folder in Drive with *Editor* access.
+On the other phone, *Google Drive* → sign in with that person's own account → pick the folder under
+*Shared with me*. While the consent screen is in Testing, that account must be a test user too.
+Without the button, the system picker (*Choose folder…*) may list Drive: Android refuses the top
+level ("Choose a different folder"), so open *Shared with me*, then the folder itself.
 
 Without step 2, the Android button answers "Google sign-in is not set up for this build".
 

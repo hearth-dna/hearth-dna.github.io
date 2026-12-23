@@ -498,11 +498,13 @@ private fun DriveFolderChooser(folders: DriveFolders, onDone: (Pair<String?, Str
     val t = LocalStrings.current
     val scope = rememberCoroutineScope()
     var withBackup by remember { mutableStateOf<List<DriveFolder>?>(null) }
+    var shared by remember { mutableStateOf(emptyList<DriveFolder>()) }
     var query by remember { mutableStateOf("") }
     var found by remember { mutableStateOf(emptyList<DriveFolder>()) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         withBackup = withContext(Dispatchers.IO) { runCatching { folders.withBackup() }.onFailure { error = it.message }.getOrDefault(emptyList()) }
+        shared = withContext(Dispatchers.IO) { runCatching { folders.shared() }.onFailure { error = it.message }.getOrDefault(emptyList()) }
     }
     fun pick(f: DriveFolder) = scope.launch { onDone(f.id to withContext(Dispatchers.IO) { runCatching { folders.path(f.id) }.getOrDefault(f.name) }) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
@@ -513,6 +515,11 @@ private fun DriveFolderChooser(folders: DriveFolders, onDone: (Pair<String?, Str
             else if (backups.isNotEmpty()) {
                 Muted(t("driveFolder.withBackup"))
                 for (f in backups) TextButton(onClick = { pick(f) }) { Text(f.name) }
+            }
+            val others = shared.filter { s -> backups.orEmpty().none { it.id == s.id } }
+            if (others.isNotEmpty()) {
+                Muted(t("driveFolder.shared"))
+                for (f in others) TextButton(onClick = { pick(f) }) { Text(f.name) }
             }
             OutlinedTextField(query, { query = it }, placeholder = { Text(t("driveFolder.search")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Zoeken…",
   "driveFolder.noMatches": "Geen mappen gevonden.",
   "driveFolder.withBackup": "Mappen met een Hearth-back-up",
+  "driveFolder.shared": "Gedeeld met mij",
   "driveFolder.selected": "Geselecteerd: {path}",
   "driveFolder.pickOne": "Kies een map: zoek, of open Mijn Drive hieronder.",
   "driveFolder.expand": "Mappen in {name} tonen",

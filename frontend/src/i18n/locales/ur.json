@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "تلاش جاری ہے…",
   "driveFolder.noMatches": "کوئی مماثل فولڈر نہیں۔",
   "driveFolder.withBackup": "Hearth بیک اپ والے فولڈر",
+  "driveFolder.shared": "میرے ساتھ اشتراک کردہ",
   "driveFolder.selected": "منتخب: {path}",
   "driveFolder.pickOne": "ایک فولڈر منتخب کریں: تلاش کریں، یا نیچے میری ڈرائیو کھولیں۔",
   "driveFolder.expand": "{name} کے فولڈر دکھائیں",

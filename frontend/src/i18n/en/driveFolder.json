@@ -10,6 +10,7 @@
   "driveFolder.searching": "Searching…",
   "driveFolder.noMatches": "No folders match.",
   "driveFolder.withBackup": "Folders with a Hearth backup",
+  "driveFolder.shared": "Shared with me",
   "driveFolder.selected": "Selected: {path}",
   "driveFolder.pickOne": "Choose a folder: search, or open My Drive below.",
   "driveFolder.expand": "Show the folders in {name}"

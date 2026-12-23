@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Suche läuft…",
   "driveFolder.noMatches": "Keine passenden Ordner.",
   "driveFolder.withBackup": "Ordner mit einer Hearth-Sicherung",
+  "driveFolder.shared": "Für mich freigegeben",
   "driveFolder.selected": "Ausgewählt: {path}",
   "driveFolder.pickOne": "Wählen Sie einen Ordner: suchen oder unten „Meine Ablage“ öffnen.",
   "driveFolder.expand": "Ordner in {name} anzeigen",

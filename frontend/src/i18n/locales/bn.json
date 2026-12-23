@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "খোঁজা হচ্ছে…",
   "driveFolder.noMatches": "কোনো মিল থাকা ফোল্ডার নেই।",
   "driveFolder.withBackup": "Hearth ব্যাকআপ থাকা ফোল্ডার",
+  "driveFolder.shared": "আমার সাথে শেয়ার করা",
   "driveFolder.selected": "নির্বাচিত: {path}",
   "driveFolder.pickOne": "একটি ফোল্ডার বেছে নিন: খুঁজুন, অথবা নিচে আমার ড্রাইভ খুলুন।",
   "driveFolder.expand": "{name}-এর ফোল্ডার দেখান",

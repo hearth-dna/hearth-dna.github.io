@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Đang tìm…",
   "driveFolder.noMatches": "Không có thư mục phù hợp.",
   "driveFolder.withBackup": "Thư mục có bản sao lưu Hearth",
+  "driveFolder.shared": "Được chia sẻ với tôi",
   "driveFolder.selected": "Đã chọn: {path}",
   "driveFolder.pickOne": "Chọn một thư mục: tìm kiếm, hoặc mở Drive của tôi bên dưới.",
   "driveFolder.expand": "Hiện các thư mục trong {name}",

@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Wyszukiwanie…",
   "driveFolder.noMatches": "Brak pasujących folderów.",
   "driveFolder.withBackup": "Foldery z kopią Hearth",
+  "driveFolder.shared": "Udostępnione dla mnie",
   "driveFolder.selected": "Wybrano: {path}",
   "driveFolder.pickOne": "Wybierz folder: wyszukaj albo otwórz Mój dysk poniżej.",
   "driveFolder.expand": "Pokaż foldery w {name}",

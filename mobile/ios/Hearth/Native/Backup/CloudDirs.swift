@@ -162,6 +162,14 @@ final class DriveFolders {
         return ids.compactMap(node)
     }
 
+    /// Folders other people shared with this account. They sit in nobody's "My Drive" here, so this
+    /// is the only list they are in; a family member's phone joins the shared folder through it.
+    func shared() throws -> [DriveFolder] {
+        let list = try driveList(token, "sharedWithMe = true and \(onlyFolders)", fields: "id,name,parents", extra: "&orderBy=name").map(folder)
+        for f in list { known[f.id] = f }
+        return list
+    }
+
     private func node(_ id: String) -> DriveFolder? {
         if let f = known[id] { return f }
         guard let r = try? CloudDirs.send("google", token, "GET", "\(drive)/\(id)?fields=\(CloudDirs.encode("id,name,parents"))"),

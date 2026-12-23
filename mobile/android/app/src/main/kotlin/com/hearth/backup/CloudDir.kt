@@ -87,6 +87,12 @@ class DriveFolders(private val token: TokenSource) {
     fun withBackup(snapshot: String = SNAPSHOT): List<DriveFolder> =
         driveQuery(token, "name = ${quote(snapshot)} and trashed = false", "id,name,parents").flatMap { it.parents }.distinct().mapNotNull(::node)
 
+    /**
+     * Folders other people shared with this account. They sit in nobody's "My Drive" here, so this is
+     * the only list they are in; a family member's phone joins the shared backup folder through it.
+     */
+    fun shared() = driveQuery(token, "sharedWithMe = true and $onlyFolders", "id,name,parents", "&orderBy=name").onEach { known[it.id] = it }
+
     private fun node(id: String): DriveFolder? = known[id] ?: runCatching {
         val r = driveCall(token)("GET", "$DRIVE/$id?fields=${enc("id,name,parents")}", emptyMap(), null)
         if (!r.ok) return null

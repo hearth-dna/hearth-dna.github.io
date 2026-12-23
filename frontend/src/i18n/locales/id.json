@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Mencari…",
   "driveFolder.noMatches": "Tidak ada folder yang cocok.",
   "driveFolder.withBackup": "Folder berisi cadangan Hearth",
+  "driveFolder.shared": "Dibagikan kepada saya",
   "driveFolder.selected": "Dipilih: {path}",
   "driveFolder.pickOne": "Pilih folder: cari, atau buka Drive Saya di bawah.",
   "driveFolder.expand": "Tampilkan folder di {name}",
