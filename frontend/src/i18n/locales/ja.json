@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "検索中…",
   "driveFolder.noMatches": "一致するフォルダはありません。",
   "driveFolder.withBackup": "Hearth のバックアップがあるフォルダ",
+  "driveFolder.shared": "共有アイテム",
   "driveFolder.selected": "選択中: {path}",
   "driveFolder.pickOne": "フォルダを選んでください。検索するか、下のマイドライブを開きます。",
   "driveFolder.expand": "{name} 内のフォルダを表示",

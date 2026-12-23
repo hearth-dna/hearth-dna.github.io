@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Пошук…",
   "driveFolder.noMatches": "Відповідних папок немає.",
   "driveFolder.withBackup": "Папки з копією Hearth",
+  "driveFolder.shared": "Відкриті для мене",
   "driveFolder.selected": "Вибрано: {path}",
   "driveFolder.pickOne": "Виберіть папку: знайдіть її або відкрийте «Мій диск» нижче.",
   "driveFolder.expand": "Показати папки в {name}",

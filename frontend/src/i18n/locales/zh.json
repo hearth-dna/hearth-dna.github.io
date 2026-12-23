@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "正在搜索…",
   "driveFolder.noMatches": "没有匹配的文件夹。",
   "driveFolder.withBackup": "包含 Hearth 备份的文件夹",
+  "driveFolder.shared": "与我共享",
   "driveFolder.selected": "已选择：{path}",
   "driveFolder.pickOne": "请选择文件夹：搜索，或展开下方的“我的云端硬盘”。",
   "driveFolder.expand": "显示 {name} 中的文件夹",

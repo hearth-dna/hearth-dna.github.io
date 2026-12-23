@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "खोज जारी है…",
   "driveFolder.noMatches": "कोई मेल खाता फ़ोल्डर नहीं।",
   "driveFolder.withBackup": "Hearth बैकअप वाले फ़ोल्डर",
+  "driveFolder.shared": "मेरे साथ शेयर किए गए",
   "driveFolder.selected": "चुना गया: {path}",
   "driveFolder.pickOne": "एक फ़ोल्डर चुनें: खोजें, या नीचे मेरी ड्राइव खोलें।",
   "driveFolder.expand": "{name} के फ़ोल्डर दिखाएँ",

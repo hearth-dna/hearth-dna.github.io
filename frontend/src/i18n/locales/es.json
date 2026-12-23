@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Buscando…",
   "driveFolder.noMatches": "Ninguna carpeta coincide.",
   "driveFolder.withBackup": "Carpetas con una copia de Hearth",
+  "driveFolder.shared": "Compartido conmigo",
   "driveFolder.selected": "Seleccionada: {path}",
   "driveFolder.pickOne": "Elige una carpeta: busca o abre Mi unidad abajo.",
   "driveFolder.expand": "Mostrar las carpetas de {name}",

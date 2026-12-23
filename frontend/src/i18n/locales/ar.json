@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "جارٍ البحث…",
   "driveFolder.noMatches": "لا توجد مجلدات مطابقة.",
   "driveFolder.withBackup": "مجلدات تحتوي على نسخة Hearth احتياطية",
+  "driveFolder.shared": "تمت مشاركتها معي",
   "driveFolder.selected": "المحدد: {path}",
   "driveFolder.pickOne": "اختر مجلدًا: ابحث، أو افتح ملفاتي أدناه.",
   "driveFolder.expand": "عرض المجلدات في {name}",

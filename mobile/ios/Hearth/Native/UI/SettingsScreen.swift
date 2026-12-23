@@ -783,6 +783,7 @@ private struct DriveFolderSheet: View {
     let onDone: ((id: String?, path: String)?) -> Void
 
     @State private var withBackup: [DriveFolder]?
+    @State private var shared: [DriveFolder] = []
     @State private var query = ""
     @State private var found: [DriveFolder] = []
     @State private var failure: String?
@@ -798,6 +799,14 @@ private struct DriveFolderSheet: View {
                     }
                 } header: {
                     Text(t("driveFolder.withBackup"))
+                }
+                let others = shared.filter { s in !(withBackup ?? []).contains { $0.id == s.id } }
+                if !others.isEmpty {
+                    Section {
+                        ForEach(others) { f in Button(f.name) { pick(f) } }
+                    } header: {
+                        Text(t("driveFolder.shared"))
+                    }
                 }
                 Section {
                     TextField(t("driveFolder.search"), text: $query)
@@ -822,12 +831,19 @@ private struct DriveFolderSheet: View {
         }
         .onAppear {
             let folders = self.folders
+            // One after the other: both fill the same cache of known folders.
             inBackground({ try folders.withBackup() }) { result in
                 switch result {
                 case .success(let list): withBackup = list
                 case .failure(let error):
                     withBackup = []
                     failure = error.localizedDescription
+                }
+                inBackground({ try folders.shared() }) { result in
+                    switch result {
+                    case .success(let list): shared = list
+                    case .failure(let error): failure = error.localizedDescription
+                    }
                 }
             }
         }

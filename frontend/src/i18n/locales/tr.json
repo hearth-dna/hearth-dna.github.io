@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Aranıyor…",
   "driveFolder.noMatches": "Eşleşen klasör yok.",
   "driveFolder.withBackup": "Hearth yedeği olan klasörler",
+  "driveFolder.shared": "Benimle paylaşılanlar",
   "driveFolder.selected": "Seçilen: {path}",
   "driveFolder.pickOne": "Bir klasör seçin: arayın ya da aşağıda Drive'ım'ı açın.",
   "driveFolder.expand": "{name} içindeki klasörleri göster",

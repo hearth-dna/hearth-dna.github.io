@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "Pesquisando…",
   "driveFolder.noMatches": "Nenhuma pasta corresponde.",
   "driveFolder.withBackup": "Pastas com um backup do Hearth",
+  "driveFolder.shared": "Compartilhados comigo",
   "driveFolder.selected": "Selecionada: {path}",
   "driveFolder.pickOne": "Escolha uma pasta: pesquise ou abra Meu Drive abaixo.",
   "driveFolder.expand": "Mostrar as pastas em {name}",

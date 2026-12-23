@@ -1011,6 +1011,7 @@
   "driveFolder.searching": "검색 중…",
   "driveFolder.noMatches": "일치하는 폴더가 없습니다.",
   "driveFolder.withBackup": "Hearth 백업이 있는 폴더",
+  "driveFolder.shared": "공유 문서함",
   "driveFolder.selected": "선택됨: {path}",
   "driveFolder.pickOne": "폴더를 고르세요: 검색하거나 아래의 내 드라이브를 여세요.",
   "driveFolder.expand": "{name}의 폴더 보기",
