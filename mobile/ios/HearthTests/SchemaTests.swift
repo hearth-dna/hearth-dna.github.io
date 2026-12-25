@@ -27,8 +27,8 @@ final class SchemaTests: XCTestCase {
         let tables = try db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").map { $0.text("name") }
         XCTAssertEqual(
             tables,
-            ["attachment", "chat", "consent", "genotype", "health_log", "meta", "note", "person", "relationship",
-             "sharing_log", "source_file"]
+            ["attachment", "chat", "consent", "genotype", "health_log", "meta", "note", "person", "person_deletion",
+             "relationship", "sharing_log", "source_file"]
         )
         XCTAssertEqual(try db.query("SELECT COUNT(*) AS n FROM meta").first?.int("n"), 3)
     }

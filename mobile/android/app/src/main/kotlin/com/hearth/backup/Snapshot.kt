@@ -119,6 +119,7 @@ fun buildSnapshot(repo: Repo, appVersion: String, embed: Boolean = true): Snapsh
         .put("notes", rows(sql, "SELECT * FROM note"))
         .put("chats", rows(sql, "SELECT * FROM chat"))
         .put("sharing_log", rows(sql, "SELECT kind, destination, payload, created_at FROM sharing_log"))
+        .put("deletions", rows(sql, "SELECT person_id, n FROM person_deletion"))
     return Snapshot(Container(header, manifest, journal, genomes), files)
 }
 

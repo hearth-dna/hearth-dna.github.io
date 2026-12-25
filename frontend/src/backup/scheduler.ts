@@ -1,7 +1,7 @@
 import { mirrorAttachments, pullAttachments } from '../attachments/mirror'
 import { missingLocally } from '../attachments/store'
 import { Database } from '../db/db'
-import { countAttachments, getMeta, setMeta } from '../db/repo'
+import { countAttachments, getMeta, listPersons, setMeta } from '../db/repo'
 import { type GenomeEntry, type Header, readHeader } from '../export/container'
 import {
   type Elsewhere,
@@ -42,7 +42,8 @@ import { shareOrDownload } from './share'
  * write, and the one sync rule there is for now: **newer data in the folder is loaded first**, at
  * start, whenever the app comes back to the foreground, and before every backup. Loading is a union
  * by id (restore.ts), so nothing here is lost: a record both sides have keeps this device's
- * version, and a deletion does not travel. Real conflict resolution is future work. One instance
+ * version. Deleting a person does travel (db/deletions.ts), and wins over a change made to them
+ * elsewhere; deleting anything else does not. Real conflict resolution is future work. One instance
  * per page; the Settings card renders whatever `status` says and calls the actions.
  *
  * Browsers without a folder picker (phones, Safari, Firefox) get the `manual` state instead: a
@@ -65,6 +66,8 @@ export interface LoadResult {
   unused: string[]
   /** Sealed files the passphrase did not open. */
   unopened: string[]
+  /** People the backups still have who were deleted earlier, and so were left out. */
+  deleted: Missing
 }
 
 /** Genomes a loaded snapshot keeps in its folder's `genomes`; kept until their files are picked. */
@@ -478,10 +481,16 @@ class Backups {
     if (this.status.state === 'manual') this.set({ ...this.status, step })
   }
 
-  /** The missing-genomes notices go away once a genome is imported for that person by hand. */
+  /** The missing-genomes notices go away once that person has a genome (imported by hand) or is deleted. */
   private async pruneMissing(): Promise<void> {
     const has = async (id: string) =>
-      (await this.db.query('SELECT 1 FROM genotype WHERE person_id=? LIMIT 1', [id])).length > 0
+      (
+        await this.db.query(
+          `SELECT 1 WHERE EXISTS (SELECT 1 FROM genotype WHERE person_id = ?)
+             OR NOT EXISTS (SELECT 1 FROM person WHERE id = ?)`,
+          [id, id],
+        )
+      ).length > 0
     for (const m of [...this.missing]) if (await has(m.id)) this.missing = this.missing.filter((x) => x !== m)
     const left: Elsewhere[] = []
     for (const e of this.elsewhere) if (!(await has(e.entry.person_id))) left.push(e)
@@ -845,7 +854,11 @@ class Backups {
     // last write: then there is nothing to write back, and the other device has nothing to load
     // again. (An edit made in the moment the load ran counts as synced until the next one.)
     // An older copy is not what the folder's file holds: that one still lacks it, so a write follows.
-    const level = !from && wasLevel && holdsOurs(header, device, saved.wrote) ? await this.generation() : null
+    // Nor does one that still has someone deleted here (an app from before deletions were recorded).
+    const level =
+      !from && wasLevel && !r.deleted.length && holdsOurs(header, device, saved.wrote)
+        ? await this.generation()
+        : null
     if (!this.owns(saved)) return r
     saved.level = level
     await folder.save(this.profile, saved)
@@ -979,6 +992,7 @@ class Backups {
         dna: [],
         unused: [],
         unopened: [],
+        deleted: [],
       }
       const same = (a: Elsewhere, b: Elsewhere) =>
         a.entry.person_id === b.entry.person_id && a.entry.sha256 === b.entry.sha256
@@ -992,6 +1006,7 @@ class Backups {
         out.genomes += r.genomes
         out.exportedAt = r.exportedAt
         missing.push(...r.missing)
+        out.deleted.push(...r.deleted.filter((p) => !out.deleted.some((x) => x.id === p.id)))
         elsewhere = [...elsewhere.filter((x) => !r.elsewhere.some((y) => same(x, y))), ...r.elsewhere]
       }
       // Follow the folder, as a computer does: with no passphrase here and an unencrypted backup
@@ -1009,6 +1024,9 @@ class Backups {
         rest.map((f) => f.bytes),
         passphrase || null,
       )
+      // Someone deleted since their snapshot was loaded waits for no genome.
+      const people = new Set((await listPersons(this.db)).map((p) => p.id))
+      elsewhere = elsewhere.filter((x) => people.has(x.entry.person_id))
       const used = new Set<number>()
       const left: Elsewhere[] = []
       for (const x of elsewhere) {

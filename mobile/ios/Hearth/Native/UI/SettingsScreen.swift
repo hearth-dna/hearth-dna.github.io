@@ -42,7 +42,7 @@ func stampTime(_ iso: String) -> String {
 }
 
 /// Runs `work` on a background queue and hands its result back on the main one.
-private func inBackground<T>(_ work: @escaping () throws -> T, done: @escaping (Result<T, Error>) -> Void) {
+func inBackground<T>(_ work: @escaping () throws -> T, done: @escaping (Result<T, Error>) -> Void) {
     DispatchQueue.global(qos: .userInitiated).async {
         let result = Result { try work() }
         DispatchQueue.main.async { done(result) }

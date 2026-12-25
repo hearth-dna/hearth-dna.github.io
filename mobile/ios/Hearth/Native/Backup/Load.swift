@@ -31,6 +31,8 @@ struct LoadResult: Equatable {
     var unopened: [String] = []
     /// People the backups listed a genome for that none of the picked files carried.
     var missing: [PersonRef] = []
+    /// People the backups still have who were deleted earlier, and so were left out.
+    var deleted: [PersonRef] = []
 }
 
 /// A picked file as a possible genome: its gzip bytes and both hashes a manifest may know it by.
@@ -159,9 +161,15 @@ enum Loader {
         try !repo.db.query("SELECT 1 AS x FROM genotype WHERE person_id = ? LIMIT 1", [.text(personId)]).isEmpty
     }
 
+    /// False once the person was deleted: nobody waits for their genome then.
+    private static func hasPerson(_ repo: Repo, _ personId: String) throws -> Bool {
+        try !repo.db.query("SELECT 1 AS x FROM person WHERE id = ?", [.text(personId)]).isEmpty
+    }
+
     /// People whose genome files a loaded snapshot keeps beside itself and nobody has picked yet.
     static func waiting(_ repo: Repo) -> [PersonRef] {
-        elsewhere(repo).filter { !((try? hasGenotypes(repo, $0.entry.personId)) ?? false) }
+        elsewhere(repo)
+            .filter { ((try? hasPerson(repo, $0.entry.personId)) ?? false) && !((try? hasGenotypes(repo, $0.entry.personId)) ?? false) }
             .map { PersonRef(id: $0.entry.personId, name: $0.name) }
     }
 
@@ -196,6 +204,7 @@ enum Loader {
             out.genomes += r.genomes
             out.exportedAt = r.exportedAt
             out.missing += r.missing
+            out.deleted += r.deleted.filter { !out.deleted.contains($0) }
             elsewhere = elsewhere.filter { x in !r.elsewhere.contains { same(x, $0) } } + r.elsewhere
         }
         out.dumps = dumps.count
@@ -203,6 +212,7 @@ enum Loader {
         var used = Set<Int>()
         var left: [Elsewhere] = []
         for x in elsewhere {
+            if try !hasPerson(repo, x.entry.personId) { continue }
             guard let at = pickFor(x, read), let g = read[at] else {
                 left.append(x)
                 continue

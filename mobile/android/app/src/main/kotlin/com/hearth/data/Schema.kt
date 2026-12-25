@@ -68,6 +68,11 @@ CREATE TABLE IF NOT EXISTS chat (
 CREATE TABLE IF NOT EXISTS sharing_log (
   id INTEGER PRIMARY KEY, kind TEXT NOT NULL, destination TEXT NOT NULL, payload TEXT NOT NULL, created_at TEXT NOT NULL
 );
+/* Who was deleted, so that a backup which still has them does not bring them back: an odd n is
+   deleted, an even one brought back, the higher of two devices' counts wins (db/deletions.ts). */
+CREATE TABLE IF NOT EXISTS person_deletion (
+  person_id TEXT PRIMARY KEY, n INTEGER NOT NULL
+);
 """
 
 /**

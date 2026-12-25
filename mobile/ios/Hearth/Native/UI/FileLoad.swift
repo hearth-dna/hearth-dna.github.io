@@ -47,6 +47,10 @@ final class FileLoader: ObservableObject {
     @Published var asking = false
     @Published var typed = ""
     @Published private(set) var message = ""
+    /// A load that left out people deleted earlier, waiting for whether they come back.
+    @Published var askingDeleted = false
+    private(set) var deletedNames = ""
+    private var leftOut: (files: [NamedFile], pass: String, result: LoadResult, message: String)?
 
     private var pending: [NamedFile]?
     private var repo: Repo?
@@ -98,6 +102,18 @@ final class FileLoader: ObservableObject {
         typed = ""
     }
 
+    func bringBackDeleted() {
+        guard let l = leftOut else { return }
+        leftOut = nil
+        run(l.files, l.pass, after: l.result)
+    }
+
+    func leaveDeleted() {
+        guard let l = leftOut else { return }
+        leftOut = nil
+        done(l.message)
+    }
+
     private func ask(_ files: [NamedFile], _ text: String) {
         pending = files
         typed = ""
@@ -105,24 +121,32 @@ final class FileLoader: ObservableObject {
         asking = true
     }
 
-    private func run(_ files: [NamedFile], _ pass: String) {
+    /// `after` is the first load of the same files, when the people it left out are to come back.
+    private func run(_ files: [NamedFile], _ pass: String, after: LoadResult? = nil) {
         guard let repo else { return }
         progress(t("restore.openingDump"))
         let progress = self.progress
         let done = self.done
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let result = Result { () throws -> (LoadResult, [PersonRef]) in
-                let loaded = try Loader.load(repo, files, passphrase: pass) { key, params in
+                if let after { try repo.bringBack(after.deleted.map(\.id)) }
+                var loaded = try Loader.load(repo, files, passphrase: pass) { key, params in
                     let step = t(key, params)
                     DispatchQueue.main.async { progress(step) }
                 }
+                loaded.people += after?.people ?? 0
+                loaded.genomes += after?.genomes ?? 0
                 return (loaded, Loader.waiting(repo))
             }
             DispatchQueue.main.async {
                 progress(nil)
                 switch result {
                 case .success(let (loaded, waiting)):
-                    done(loadMessage(loaded, waiting: waiting))
+                    let message = loadMessage(loaded, waiting: waiting)
+                    guard let self, !loaded.deleted.isEmpty else { return done(message) }
+                    self.leftOut = (files, pass, loaded, message)
+                    self.deletedNames = loaded.deleted.map(\.name).joined(separator: ", ")
+                    self.askingDeleted = true
                 case .failure(let error):
                     let backup = error as? BackupError
                     if backup == .wrongPassphrase || backup == .passphraseRequired {
@@ -147,6 +171,10 @@ private struct AsksLoadPassphrase: ViewModifier {
             Button(t("app.open")) { loader.submitPassphrase() }
         } message: {
             Text(loader.message)
+        }
+        .alert(t("backupCard.deletedBefore", ["names": loader.deletedNames]), isPresented: $loader.askingDeleted) {
+            Button(t("backupCard.bringBack")) { loader.bringBackDeleted() }
+            Button(t("common.cancel"), role: .cancel) { loader.leaveDeleted() }
         }
     }
 }

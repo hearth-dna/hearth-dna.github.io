@@ -16,6 +16,8 @@ struct RestoreResult: Equatable {
     var missing: [PersonRef] = []
     /// A folder snapshot's genomes that were not beside it: picked on their own, they load later.
     var elsewhere: [Elsewhere] = []
+    /// People in the file who were deleted earlier, and so were not added (`Repo.bringBack` lets them in).
+    var deleted: [PersonRef] = []
 }
 
 struct PersonRef: Equatable {
@@ -37,6 +39,8 @@ struct Elsewhere: Equatable {
 ///
 /// - a union by id: `INSERT OR IGNORE` per row, so whatever is already here is left alone and a
 ///   second restore of the same file adds nothing;
+/// - except people deleted here or on the device that wrote the file: they are removed, and nothing
+///   about them is taken from the file (`Repo.applyDeletions`);
 /// - column names from the allowlists below, never from the file;
 /// - health rows get `withDefaults()` for columns an older file lacks;
 /// - an attachment row whose entry is absent is skipped, a consent is added only when no row with
@@ -83,100 +87,140 @@ enum Restore {
         onProgress: ((String, [String: CustomStringConvertible]) -> Void)? = nil,
         loadGenome: ((GenomeEntry) throws -> Data?)? = nil
     ) throws -> RestoreResult {
+        var removed = false
+        let result = try repo.db.transaction { () throws -> RestoreResult in
+            removed = try repo.applyDeletions(deletions(dump))
+            return try merge(dump, into: repo, without: repo.deletedPeople(), onProgress: onProgress, loadGenome: loadGenome)
+        }
+        // Files go only once the rows that named them are gone for good.
+        if removed { try repo.pruneBlobs() }
+        return result
+    }
+
+    /// The deletions a file carries; anything malformed is left out.
+    private static func deletions(_ dump: Dump) throws -> [String: Int] {
+        var out: [String: Int] = [:]
+        for r in try dump.rows("deletions") {
+            guard case .string(let id)? = r["person_id"], case .number(let n)? = r["n"], n > 0, n < 1e9 else { continue }
+            out[id] = Int(n)
+        }
+        return out
+    }
+
+    /// Adds what the file has, except anything about the people in `gone`.
+    private static func merge(
+        _ dump: Dump, into repo: Repo, without gone: Set<String>,
+        onProgress: ((String, [String: CustomStringConvertible]) -> Void)?,
+        loadGenome: ((GenomeEntry) throws -> Data?)?
+    ) throws -> RestoreResult {
         let db = repo.db
-        return try db.transaction { () throws -> RestoreResult in
-            let hadGenotypes = try Set(db.query("SELECT DISTINCT person_id FROM genotype").map { $0.text("person_id") })
-            let peopleBefore = try count(db, "person")
-            let entriesBefore = try count(db, "health_log")
+        func isGone(_ value: JSONValue?) -> Bool {
+            guard case .string(let id)? = value else { return false }
+            return gone.contains(id)
+        }
+        func kept(_ key: String, _ person: String = "person_id") throws -> [JSONRow] {
+            try dump.rows(key).filter { !isGone($0[person]) }
+        }
+        let hadGenotypes = try Set(db.query("SELECT DISTINCT person_id FROM genotype").map { $0.text("person_id") })
+        let peopleBefore = try count(db, "person")
+        let entriesBefore = try count(db, "health_log")
 
-            // birth_date came later: an older dump's people have none, and NOT NULL would skip them.
-            let personRows = try dump.rows("persons").map { row in
-                row.merging(["birth_date": .string("")]) { present, _ in present }
-            }
-            try insertRows(db, "person", personCols, personRows)
-            for r in try dump.rows("relationships") {
-                try db.run(
-                    "INSERT OR IGNORE INTO relationship(parent_id, child_id) VALUES (?,?)",
-                    [sqlValue(r["parentId"]), sqlValue(r["childId"])]
-                )
-            }
-            try insertRows(db, "source_file", sourceFileCols, dump.rows("source_files"))
-            let health = try dump.rows("health_log").map { row in
-                row.merging(healthDefaults) { present, _ in present }
-            }
-            try insertRows(db, "health_log", healthCols, health)
-            let attachments = try dump.rows("attachments")
-            try insertAttachments(db, attachments)
-            try insertRows(db, "note", noteCols, dump.rows("notes"))
-            try insertRows(db, "chat", chatCols, dump.rows("chats"))
-            try insertConsents(db, dump.rows("consents"))
-            for s in try dump.rows("sharing_log") {
-                let kind = try sqlValue(s["kind"])
-                let destination = try sqlValue(s["destination"])
-                let createdAt = try sqlValue(s["created_at"])
-                try db.run(
-                    """
-                    INSERT INTO sharing_log(kind,destination,payload,created_at) SELECT ?,?,?,?
-                    WHERE NOT EXISTS (SELECT 1 FROM sharing_log WHERE kind=? AND destination=? AND created_at=?)
-                    """,
-                    [kind, destination, sqlValue(s["payload"]), createdAt, kind, destination, createdAt]
-                )
-            }
-
-            let persons = try count(db, "person") - peopleBefore
-            let healthEntries = try count(db, "health_log") - entriesBefore
-
-            var genomes = 0
-            var missing: [String] = []
-            var elsewhere: [GenomeEntry] = []
-            // The rsid index is dropped before the first genome and built once after the last,
-            // not once per person. A failure in between rolls the drop back with everything else.
-            for g in dump.genomes where !hadGenotypes.contains(g.personId) {
-                var file = dump.genomeFiles[g.path]
-                if file == nil && dump.external {
-                    onProgress?("restore.fetchingGenome", ["n": genomes + 1, "total": dump.genomes.count])
-                    // Not in the folder yet (another device is still uploading it): this person keeps no
-                    // genotypes for now, and the next load, which skips people who have them, tries again.
-                    guard let fetched = try loadGenome?(g) else {
-                        elsewhere.append(g)
-                        continue
-                    }
-                    if sha256Hex(fetched) == g.sha256 { file = fetched }
-                }
-                guard let gz = file else {
-                    missing.append(g.personId)
-                    continue
-                }
-                if genomes == 0 { try repo.dropGenotypeIndex() }
-                try restoreGenome(repo, g, gz, reindex: false, onProgress: onProgress, n: genomes + 1, total: dump.genomes.count)
-                genomes += 1
-            }
-            if genomes > 0 { try repo.createGenotypeIndex() }
-
-            let people = try dump.rows("persons")
-            func name(_ id: String) -> String {
-                guard let p = people.first(where: { $0["id"] == JSONValue.string(id) }) else { return id }
-                if case .string(let n)? = p["display_name"], !n.isEmpty { return n }
-                if case .string(let l)? = p["label"] { return l }
-                return id
-            }
-            let sources = try dump.rows("source_files")
-            return RestoreResult(
-                persons: persons,
-                healthEntries: healthEntries,
-                genomes: genomes,
-                skippedAttachmentFiles: attachments.count,
-                exportedAt: dump.exportedAt,
-                missing: missing.map { PersonRef(id: $0, name: name($0)) },
-                elsewhere: elsewhere.map { g in
-                    var textSha: String?
-                    if let id = g.sourceFileId, case .string(let sha)? = sources.first(where: { $0["id"] == JSONValue.string(id) })?["sha256"] {
-                        textSha = sha
-                    }
-                    return Elsewhere(entry: g, name: name(g.personId), textSha: textSha)
-                }
+        // birth_date came later: an older dump's people have none, and NOT NULL would skip them.
+        let personRows = try kept("persons", "id").map { row in
+            row.merging(["birth_date": .string("")]) { present, _ in present }
+        }
+        try insertRows(db, "person", personCols, personRows)
+        for r in try kept("relationships", "parentId") where !isGone(r["childId"]) {
+            try db.run(
+                "INSERT OR IGNORE INTO relationship(parent_id, child_id) VALUES (?,?)",
+                [sqlValue(r["parentId"]), sqlValue(r["childId"])]
             )
         }
+        try insertRows(db, "source_file", sourceFileCols, kept("source_files"))
+        let health = try kept("health_log").map { row in
+            row.merging(healthDefaults) { present, _ in present }
+        }
+        try insertRows(db, "health_log", healthCols, health)
+        let attachments = try kept("attachments")
+        try insertAttachments(db, attachments)
+        try insertRows(db, "note", noteCols, kept("notes"))
+        let chats = try dump.rows("chats").filter { row in
+            guard case .string(let ids)? = row["person_ids"] else { return true }
+            return gone.isDisjoint(with: ids.split(separator: ",").map { String($0) })
+        }
+        try insertRows(db, "chat", chatCols, chats)
+        try insertConsents(db, kept("consents", "subject"))
+        for s in try dump.rows("sharing_log") {
+            let kind = try sqlValue(s["kind"])
+            let destination = try sqlValue(s["destination"])
+            let createdAt = try sqlValue(s["created_at"])
+            try db.run(
+                """
+                INSERT INTO sharing_log(kind,destination,payload,created_at) SELECT ?,?,?,?
+                WHERE NOT EXISTS (SELECT 1 FROM sharing_log WHERE kind=? AND destination=? AND created_at=?)
+                """,
+                [kind, destination, sqlValue(s["payload"]), createdAt, kind, destination, createdAt]
+            )
+        }
+
+        let persons = try count(db, "person") - peopleBefore
+        let healthEntries = try count(db, "health_log") - entriesBefore
+
+        var genomes = 0
+        var missing: [String] = []
+        var elsewhere: [GenomeEntry] = []
+        // The rsid index is dropped before the first genome and built once after the last,
+        // not once per person. A failure in between rolls the drop back with everything else.
+        let wanted = dump.genomes.filter { !gone.contains($0.personId) }
+        for g in wanted where !hadGenotypes.contains(g.personId) {
+            var file = dump.genomeFiles[g.path]
+            if file == nil && dump.external {
+                onProgress?("restore.fetchingGenome", ["n": genomes + 1, "total": wanted.count])
+                // Not in the folder yet (another device is still uploading it): this person keeps no
+                // genotypes for now, and the next load, which skips people who have them, tries again.
+                guard let fetched = try loadGenome?(g) else {
+                    elsewhere.append(g)
+                    continue
+                }
+                if sha256Hex(fetched) == g.sha256 { file = fetched }
+            }
+            guard let gz = file else {
+                missing.append(g.personId)
+                continue
+            }
+            if genomes == 0 { try repo.dropGenotypeIndex() }
+            try restoreGenome(repo, g, gz, reindex: false, onProgress: onProgress, n: genomes + 1, total: wanted.count)
+            genomes += 1
+        }
+        if genomes > 0 { try repo.createGenotypeIndex() }
+
+        let people = try dump.rows("persons")
+        func name(_ id: String) -> String {
+            guard let p = people.first(where: { $0["id"] == JSONValue.string(id) }) else { return id }
+            if case .string(let n)? = p["display_name"], !n.isEmpty { return n }
+            if case .string(let l)? = p["label"] { return l }
+            return id
+        }
+        let sources = try dump.rows("source_files")
+        return RestoreResult(
+            persons: persons,
+            healthEntries: healthEntries,
+            genomes: genomes,
+            skippedAttachmentFiles: attachments.count,
+            exportedAt: dump.exportedAt,
+            missing: missing.map { PersonRef(id: $0, name: name($0)) },
+            elsewhere: elsewhere.map { g in
+                var textSha: String?
+                if let id = g.sourceFileId, case .string(let sha)? = sources.first(where: { $0["id"] == JSONValue.string(id) })?["sha256"] {
+                    textSha = sha
+                }
+                return Elsewhere(entry: g, name: name(g.personId), textSha: textSha)
+            },
+            deleted: people.compactMap { p -> PersonRef? in
+                guard case .string(let id)? = p["id"], gone.contains(id) else { return nil }
+                return PersonRef(id: id, name: name(id))
+            }
+        )
     }
 
     /// One genome file (gzipped raw text, already checked against its manifest entry) into the

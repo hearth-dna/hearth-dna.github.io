@@ -69,7 +69,8 @@ sealed interface Status {
  * The phone's backup (backup/scheduler.ts): the remembered place, the passphrase kept in the
  * Keystore, a debounced backup after every change, and the one sync rule there is: **newer data in
  * the place is loaded first**, at start, whenever the app comes back to the foreground, and before
- * every backup. Loading is a union by id, so nothing is lost; a deletion does not travel.
+ * every backup. Loading is a union by id, so nothing is lost;
+ * deleting a person travels (db/deletions.ts), deleting anything else does not.
  */
 class Backups(private val context: Context, private val repo: Repo, private val cloud: Cloud?) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

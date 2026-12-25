@@ -62,11 +62,22 @@ export function PeoplePage({ onOpen }: { onOpen: (id: string) => void }) {
   ))
   const parentsOf = (id: string) => relationships.filter((r) => r.childId === id).map((r) => r.parentId)
   const nameOf = (id: string) => persons.find((x) => x.id === id)?.displayName ?? '?'
+  /** Taking a genome out of the database can take several seconds. */
+  const [deleting, setDeleting] = useState<Person | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
   const remove = async (p: Person) => {
-    if (confirm(t('peoplePage.confirmDelete', { name: p.displayName }))) {
+    if (!confirm(t('peoplePage.confirmDelete', { name: p.displayName }))) return
+    setDeleting(p)
+    setFailed(null)
+    try {
       await deletePerson(db, p.id)
-      await refresh()
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      setFailed(t('peoplePage.deleteFailed', { name: p.displayName, message }))
     }
+    // Even after a failure: the person may be gone and only the cleanup of files have failed.
+    await refresh()
+    setDeleting(null)
   }
   const viewLabel: Record<View, string> = {
     cards: t('peoplePage.viewCards'),
@@ -162,6 +173,17 @@ export function PeoplePage({ onOpen }: { onOpen: (id: string) => void }) {
         </div>
       )}
 
+      {deleting && (
+        <p className="notice info" role="status">
+          {t('peoplePage.deleting', { name: deleting.displayName })}
+        </p>
+      )}
+      {failed && (
+        <p className="notice danger" role="alert">
+          {failed}
+        </p>
+      )}
+
       {persons.length > 0 && view === 'cards' && (
         <div className="grid">
           {persons.map((p) => (
@@ -174,6 +196,7 @@ export function PeoplePage({ onOpen }: { onOpen: (id: string) => void }) {
               onOpen={onOpen}
               onImport={() => go({ name: 'import', source: 'dna', person: p.id })}
               onDelete={() => remove(p)}
+              deleting={deleting !== null}
             />
           ))}
         </div>
@@ -221,7 +244,12 @@ export function PeoplePage({ onOpen }: { onOpen: (id: string) => void }) {
                       >
                         {t('peoplePage.report')}
                       </button>
-                      <button type="button" className="small danger" onClick={() => remove(p)}>
+                      <button
+                        type="button"
+                        className="small danger"
+                        onClick={() => remove(p)}
+                        disabled={deleting !== null}
+                      >
                         {t('peoplePage.delete')}
                       </button>
                     </div>
@@ -250,6 +278,7 @@ function PersonCard({
   onOpen,
   onImport,
   onDelete,
+  deleting,
 }: {
   person: Person
   parents: string[]
@@ -258,6 +287,8 @@ function PersonCard({
   onOpen: (id: string) => void
   onImport: () => void
   onDelete: () => void
+  /** Someone is being deleted: one at a time. */
+  deleting: boolean
 }) {
   const t = useT()
   const { db, persons, counts, refresh } = useApp()
@@ -303,7 +334,7 @@ function PersonCard({
             {t('peoplePage.edit')}
           </button>
         )}
-        <button type="button" className="small danger ghost" onClick={onDelete}>
+        <button type="button" className="small danger ghost" onClick={onDelete} disabled={deleting}>
           {t('peoplePage.delete')}
         </button>
       </div>

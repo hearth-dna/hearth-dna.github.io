@@ -350,6 +350,9 @@ fun loadMessage(t: Strings, r: LoadResult, waiting: List<PersonRef>): String = l
     if (r.unopened.isNotEmpty()) t("backupCard.notOpened", "files" to r.unopened.joinToString(", ")) else "",
 ).filter { it.isNotEmpty() }.joinToString(" ")
 
+/** What a load that left people out needs to run again, and what to say when it does not. */
+private class LeftOut(val files: List<NamedBytes>, val pass: String?, val result: LoadResult, val message: String)
+
 /**
  * "Restore a backup…": the system picker, several files at once (a folder backup's snapshot and
  * its genome files, or a zip of the whole folder), a passphrase when one is sealed, then a merge
@@ -363,12 +366,22 @@ fun rememberRestore(repo: Repo, say: (String) -> Unit, passphrase: String = "", 
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<List<NamedBytes>?>(null) }
     var wrong by remember { mutableStateOf(false) }
+    /** A load that left out people deleted earlier, waiting for the user to say whether they come back. */
+    var asking by remember { mutableStateOf<LeftOut?>(null) }
 
-    fun run(files: List<NamedBytes>, pass: String?) = scope.launch {
+    fun run(files: List<NamedBytes>, pass: String?, before: LoadResult? = null) = scope.launch {
         val message = try {
-            val (r, waiting) = withContext(Dispatchers.IO) { loadFiles(repo, files, pass) to repo.elsewhereNames() }
+            val (r, waiting) = withContext(Dispatchers.IO) {
+                before?.let { b -> repo.bringBack(b.deleted.map { it.id }) }
+                val r = loadFiles(repo, files, pass)
+                (if (before == null) r else r.copy(people = r.people + before.people, genomes = r.genomes + before.genomes)) to repo.elsewhereNames()
+            }
             pending = null
             onRestored()
+            if (r.deleted.isNotEmpty()) {
+                asking = LeftOut(files, pass, r, loadMessage(t, r, waiting))
+                return@launch
+            }
             loadMessage(t, r, waiting)
         } catch (e: BackupException) {
             if (pass != null && (e.key == "app.wrongPassphrase" || e.key == "native.encryptedTitle")) {
@@ -419,6 +432,18 @@ fun rememberRestore(repo: Repo, say: (String) -> Unit, passphrase: String = "", 
             },
             confirmButton = { TextButton(onClick = { run(files, typed) }, enabled = typed.isNotEmpty()) { Text(t("native.open")) } },
             dismissButton = { TextButton(onClick = { pending = null }) { Text(t("common.cancel")) } },
+        )
+    }
+    asking?.let { a ->
+        fun leave() {
+            asking = null
+            say(a.message)
+        }
+        AlertDialog(
+            onDismissRequest = ::leave,
+            text = { Text(t("backupCard.deletedBefore", "names" to a.result.deleted.joinToString(", ") { it.name })) },
+            confirmButton = { TextButton(onClick = { asking = null; run(a.files, a.pass, a.result) }) { Text(t("backupCard.bringBack")) } },
+            dismissButton = { TextButton(onClick = ::leave) { Text(t("common.cancel")) } },
         )
     }
     return { picker.launch(arrayOf("*/*")) }

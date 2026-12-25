@@ -35,6 +35,8 @@ data class LoadResult(
     val unopened: List<String>,
     /** People the backups listed a genome for that none of the picked files carried. */
     val missing: List<PersonRef>,
+    /** People the backups still have who were deleted earlier, and so were left out. */
+    val deleted: List<PersonRef> = emptyList(),
 )
 
 private const val ELSEWHERE_KEY = "genomes-elsewhere"
@@ -131,8 +133,11 @@ private fun Repo.setElsewhere(list: List<Elsewhere>) = setMeta(
 
 private fun Repo.hasGenotypes(personId: String) = sql.query("SELECT 1 AS x FROM genotype WHERE person_id = ? LIMIT 1", listOf(personId)).isNotEmpty()
 
+/** False once the person was deleted: nobody waits for their genome then. */
+private fun Repo.hasPerson(e: Elsewhere) = sql.query("SELECT 1 AS x FROM person WHERE id = ?", listOf(e.entry.personId)).isNotEmpty()
+
 /** People whose genome files a loaded snapshot keeps beside itself and nobody has picked yet. */
-fun Repo.elsewhereNames(): List<PersonRef> = elsewhere().filter { !hasGenotypes(it.entry.personId) }.map { PersonRef(it.entry.personId, it.name) }
+fun Repo.elsewhereNames(): List<PersonRef> = elsewhere().filter { hasPerson(it) && !hasGenotypes(it.entry.personId) }.map { PersonRef(it.entry.personId, it.name) }
 
 /**
  * Loads what the user picked, in one go. Runs the restore of every backup among the files, then
@@ -159,6 +164,7 @@ fun loadFiles(
     var genomes = 0
     var exportedAt = ""
     val missing = mutableListOf<PersonRef>()
+    val deleted = linkedSetOf<PersonRef>()
     var elsewhere = had
     fun same(a: Elsewhere, b: Elsewhere) = a.entry.personId == b.entry.personId && a.entry.sha256 == b.entry.sha256
     for (d in dumps) {
@@ -169,6 +175,7 @@ fun loadFiles(
         genomes += r.genomes
         exportedAt = r.exportedAt
         missing += r.missing
+        deleted += r.deleted
         elsewhere = elsewhere.filter { x -> r.elsewhere.none { same(x, it) } } + r.elsewhere
     }
     val read = readPickedGenomes(rest.map { it.bytes }, passphrase)
@@ -176,6 +183,7 @@ fun loadFiles(
     val left = mutableListOf<Elsewhere>()
     val dna = mutableListOf<Pair<String, String>>()
     for (x in elsewhere) {
+        if (!repo.hasPerson(x)) continue
         val at = pickFor(x, read)
         if (at < 0) {
             left.add(x)
@@ -218,5 +226,6 @@ fun loadFiles(
         unused = rest.filterIndexed { i, _ -> i !in used && read[i] != null }.map { it.name },
         unopened = rest.filterIndexed { i, _ -> read[i] == null }.map { it.name },
         missing = missing,
+        deleted = deleted.toList(),
     )
 }

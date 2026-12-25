@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import sqlite3InitModule, { type Database as Sqlite3Db, type Sqlite3Static } from '@sqlite.org/sqlite-wasm'
+import { applyDeletions, type Deletion } from './deletions'
 
 /**
  * Dedicated SQLite worker. Owns the one connection to user.db (OPFS when available, memory
@@ -24,6 +25,7 @@ type Req =
       before?: string
       after?: string
     }
+  | { id: number; op: 'delete-people'; list: Deletion[] }
   | { id: number; op: 'repair' }
   | { id: number; op: 'file-put'; name: string; bytes: Uint8Array }
   | { id: number; op: 'file-get'; name: string }
@@ -307,7 +309,7 @@ function genomeText(personId: string): string {
 const isWrite = (sql: string) => /^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(sql) && !/\bmeta\b/i.test(sql)
 /**
  * Writes that can change how many genotypes a person has: any write naming the genotype table, and
- * deleting a person (the rows cascade). They drop the cached counts (repo.genotypeCounts), here
+ * deleting a person (the rows cascade; 'delete-people' does the same). They drop the cached counts (repo.genotypeCounts), here
  * in the worker, so no code path can leave the cache stale.
  */
 const touchesGenotypes = (sql: string) =>
@@ -335,6 +337,28 @@ function handle(req: Req): unknown {
       if (changed) db.exec(BUMP)
       if (changed && touchesGenotypes(req.sql)) db.exec(DROP_GENOTYPE_COUNTS)
       return changed
+    }
+    case 'delete-people': {
+      // One transaction: the record of a deletion and the deletion itself, or neither.
+      db.exec('BEGIN')
+      try {
+        const changed = applyDeletions(
+          {
+            exec: (sql, bind) => void db.exec({ sql, bind: bind as never }),
+            values: (sql, bind) => db.selectValues(sql, bind as never),
+          },
+          req.list,
+        )
+        if (changed) {
+          db.exec(BUMP)
+          db.exec(DROP_GENOTYPE_COUNTS)
+        }
+        db.exec('COMMIT')
+        return changed
+      } catch (e) {
+        db.exec('ROLLBACK')
+        throw e
+      }
     }
     case 'query':
       return db.exec({ sql: req.sql, bind: req.bind as never, rowMode: 'object', returnValue: 'resultRows' })

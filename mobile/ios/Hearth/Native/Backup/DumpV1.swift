@@ -84,11 +84,18 @@ enum DumpV1 {
         try repo.db.transaction { () throws -> RestoreResult in
             let calls = expand(d)
             let existing = try Set(repo.persons().map(\.id))
+            let gone = try repo.deletedPeople()
             var added = Set<String>()
+            var deleted: [PersonRef] = []
             let sourceFiles = d["source_files"] as? [[String: Any]] ?? []
             let healthBefore = try repo.healthLog().count
             for p in d["persons"] as? [[String: Any]] ?? [] {
                 let id = string(p, "id")
+                if gone.contains(id) {
+                    let name = string(p, "displayName")
+                    deleted.append(PersonRef(id: id, name: name.isEmpty ? string(p, "label") : name))
+                    continue
+                }
                 if id.isEmpty || existing.contains(id) { continue }
                 added.insert(id)
                 let birthYear = (p["birthYear"] as? NSNumber).map { SQLValue.integer($0.int64Value) } ?? .null
@@ -110,7 +117,8 @@ enum DumpV1 {
                 )
             }
             for r in d["relationships"] as? [[String: Any]] ?? [] {
-                try repo.setParent(parentId: string(r, "parentId"), childId: string(r, "childId"))
+                let (parent, child) = (string(r, "parentId"), string(r, "childId"))
+                if !gone.contains(parent) && !gone.contains(child) { try repo.setParent(parentId: parent, childId: child) }
             }
             // Health rows and consents go through the v2 merge, with its allowlists and defaults.
             let health = (d["health_log"] as? [[String: Any]] ?? []).filter { added.contains(string($0, "person_id")) }
@@ -127,7 +135,7 @@ enum DumpV1 {
             let healthAfter = try repo.healthLog().count
             return RestoreResult(
                 persons: added.count, healthEntries: healthAfter - healthBefore, genomes: added.count,
-                skippedAttachmentFiles: 0, exportedAt: exportedAt
+                skippedAttachmentFiles: 0, exportedAt: exportedAt, deleted: deleted
             )
         }
     }

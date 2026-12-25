@@ -18,7 +18,7 @@ hearth-dump-<date>.hearth            ← zip, optionally inside the encryption e
 ├── manifest.json                    ← {format:"hearth-dump", version:2, app_version, exported_at,
 │                                       generation, device, profile, entries:[{path, sha256, bytes}]}
 ├── journal.json                     ← persons, relationships, source_files, consents,
-│                                       health_log, notes, chats, sharing_log (small, changes often)
+│                                       health_log, notes, chats, sharing_log, deletions (small, changes often)
 └── genomes/<sha256>.txt.gz          ← the original provider file, gzipped, one per source_file
 ```
 

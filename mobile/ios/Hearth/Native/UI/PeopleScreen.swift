@@ -40,11 +40,6 @@ final class PeopleStore: ObservableObject {
         try reload()
     }
 
-    func delete(_ id: String) throws {
-        try repo.deletePerson(id: id)
-        try reload()
-    }
-
     func setParent(_ parentId: String, of childId: String) throws {
         try repo.setParent(parentId: parentId, childId: childId)
         try reload()
@@ -79,6 +74,8 @@ struct PeopleScreen: View {
     @State private var importing: Person?
     @State private var batch = false
     @State private var deleting: Person?
+    /// What to say while someone is being deleted: a genome takes a while.
+    @State private var removing: String?
     @State private var notice: String?
 
     var body: some View {
@@ -123,7 +120,7 @@ struct PeopleScreen: View {
                 presenting: deleting
             ) { person in
                 Button(t("peoplePage.delete"), role: .destructive) {
-                    write { try store.delete(person.id) }
+                    remove(person)
                 }
                 Button(t("common.cancel"), role: .cancel) {}
             }
@@ -131,6 +128,14 @@ struct PeopleScreen: View {
                 Button(t("common.close"), role: .cancel) {}
             }
         }
+        .overlay {
+            if let removing {
+                ProgressView(removing)
+                    .padding(24)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .disabled(removing != nil)
         .onAppear(perform: reload)
     }
 
@@ -233,6 +238,19 @@ struct PeopleScreen: View {
 
     private func reload() {
         write { try store.reload() }
+    }
+
+    /// Off the main thread, which iOS does not let wait for a whole genome to go.
+    private func remove(_ person: Person) {
+        removing = t("peoplePage.deleting", ["name": person.displayName])
+        let repo = store.repo
+        inBackground({ try repo.deletePerson(id: person.id) }) { result in
+            removing = nil
+            reload()
+            if case .failure(let error) = result {
+                notice = t("peoplePage.deleteFailed", ["name": person.displayName, "message": error.localizedDescription])
+            }
+        }
     }
 
     private func write(_ body: () throws -> Void) {
