@@ -1,4 +1,5 @@
 import type { StartupLog } from '../app/startup'
+import type { Deletion } from './deletions'
 import { SCHEMA_SQL, SCHEMA_VERSION } from './schema'
 
 /** Matches OPFS_ATTEMPTS in db.worker.ts (a worker module cannot be imported here). */
@@ -327,6 +328,11 @@ export class Database {
 
   async exec(sql: string, bind?: unknown[]): Promise<void> {
     if (await this.send({ op: 'exec', sql, bind })) this.changed()
+  }
+
+  /** Merges deletions and removes the people they name, atomically (deletions.ts). */
+  async deletePeople(list: Deletion[]): Promise<void> {
+    if (await this.send({ op: 'delete-people', list })) this.changed()
   }
 
   async query<T extends Row = Row>(sql: string, bind?: unknown[]): Promise<T[]> {

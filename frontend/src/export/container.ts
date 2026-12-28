@@ -60,6 +60,8 @@ export interface Journal {
   notes: unknown[]
   chats: unknown[]
   sharing_log: unknown[]
+  /** People deleted (and brought back), see db/deletions.ts (added after v2). */
+  deletions?: unknown[]
 }
 
 export interface Container {

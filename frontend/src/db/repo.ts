@@ -61,9 +61,21 @@ export async function updatePerson(
   ])
 }
 
+/** Everything about them goes, and the deletion is recorded so that backups carry it (deletions.ts). */
 export async function deletePerson(db: Database, id: string): Promise<void> {
-  await db.exec('DELETE FROM person WHERE id = ?', [id])
+  await db.deletePeople([{ person_id: id, n: (await deletionCount(db, id)) + 1 }])
   await pruneBlobs(db)
+}
+
+/** Lets a load add people deleted earlier: the user asked for them back. */
+export async function bringBack(db: Database, ids: string[]): Promise<void> {
+  for (const id of ids)
+    await db.exec('UPDATE person_deletion SET n = n + 1 WHERE person_id = ? AND n % 2 = 1', [id])
+}
+
+/** Even for someone who is here (0: never deleted), so the next deletion is one more. */
+async function deletionCount(db: Database, id: string): Promise<number> {
+  return Number((await db.one('SELECT n FROM person_deletion WHERE person_id = ?', [id]))?.n ?? 0)
 }
 
 function rowToPerson(r: Row): Person {
@@ -625,6 +637,7 @@ export async function eraseEverything(db: Database): Promise<void> {
     'source_file',
     'relationship',
     'person',
+    'person_deletion',
   ]) {
     await db.exec(`DELETE FROM ${t}`)
   }

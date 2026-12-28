@@ -15,6 +15,6 @@ class SchemaTest {
 
     @Test fun `splits into statements that all run`() {
         JdbcSql() // creating it runs every statement
-        assertEquals(14, schemaStatements().size)
+        assertEquals(15, schemaStatements().size)
     }
 }

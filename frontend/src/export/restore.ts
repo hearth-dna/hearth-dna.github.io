@@ -1,7 +1,8 @@
 import { gunzipSync, strFromU8 } from 'fflate'
 import { decodePayload, extractPayload } from '../archive/payload'
 import type { Database } from '../db/db'
-import { genomeBlobName, importCalls, insertSourceFile, setParent, storeCalls } from '../db/repo'
+import { readDeletions } from '../db/deletions'
+import { genomeBlobName, importCalls, insertSourceFile, pruneBlobs, setParent, storeCalls } from '../db/repo'
 import { parseRawText } from '../import/parseFile'
 import { sha256Hex } from '../import/unpack'
 import type { Person, SourceFile } from '../types'
@@ -11,8 +12,9 @@ import { type DumpV1, deserialiseDump, expandDump } from './dump'
 /**
  * Restores a dump into the database as a union by id: people, entries and consents that already
  * exist are left alone, everything else is added. Genotypes are only loaded for people who have
- * none yet. Accepts dump v2 (zip or envelope), dump v1 (gzip or envelope) and a portable
- * archive (.html with the v2 payload embedded).
+ * none yet. The exception is people deleted here or on the device that wrote the file: they are
+ * removed, and left out of what the file adds (db/deletions.ts). Accepts dump v2 (zip or envelope),
+ * dump v1 (gzip or envelope) and a portable archive (.html with the v2 payload embedded).
  */
 /** Progress callback: an i18n key (`src/i18n/en/restore.json`) plus its placeholders. */
 export type Progress = (key: string, params?: Record<string, string | number>) => void
@@ -38,6 +40,8 @@ export interface RestoreResult {
    * drive on a phone), it carries none of them. `loadGenomeFiles` takes them from the files.
    */
   elsewhere: Elsewhere[]
+  /** People in the file who were deleted earlier, and so were not added (`bringBack` lets them in). */
+  deleted: { id: string; name: string }[]
   version: 1 | 2
   exportedAt: string
 }
@@ -202,12 +206,53 @@ export async function restoreGenome(
   if (g.kind === 'original') await db.filePut(genomeBlobName(await sha256Hex(text)), gz)
 }
 
+/** Ids of everyone who is deleted, after merging the deletions a file carries. */
+async function mergeDeletions(db: Database, rows: unknown): Promise<Set<string>> {
+  const before = await existingIds(db, 'person')
+  const list = readDeletions(rows)
+  if (list.length) await db.deletePeople(list)
+  const after = await existingIds(db, 'person')
+  // The files of whoever just went: genomes and documents nothing refers to any more.
+  if (after.size < before.size) await pruneBlobs(db)
+  const gone = await db.query('SELECT person_id FROM person_deletion WHERE n % 2 = 1')
+  return new Set(gone.map((r) => r.person_id as string))
+}
+
+/** The file without anything about the people in `gone`. */
+function withoutPeople(c: Container, gone: Set<string>): Container {
+  if (!gone.size) return c
+  const j = c.journal
+  const here = (key: string) => (r: unknown) => !gone.has((r as Record<string, unknown>)[key] as string)
+  return {
+    ...c,
+    manifest: { ...c.manifest, genomes: c.manifest.genomes.filter(here('person_id')) },
+    journal: {
+      ...j,
+      persons: j.persons.filter(here('id')),
+      relationships: j.relationships.filter(here('parentId')).filter(here('childId')),
+      source_files: j.source_files.filter(here('person_id')),
+      consents: j.consents.filter(here('subject')),
+      health_log: j.health_log.filter(here('person_id')),
+      attachments: j.attachments?.filter(here('person_id')),
+      notes: j.notes.filter(here('person_id')),
+      chats: j.chats.filter(
+        (r) =>
+          !String((r as Record<string, unknown>).person_ids ?? '')
+            .split(',')
+            .some((id) => gone.has(id)),
+      ),
+    },
+  }
+}
+
 export async function restoreContainer(
   db: Database,
-  c: Container,
+  file: Container,
   onProgress: Progress = () => {},
   loadGenome: LoadGenome = async () => null,
 ): Promise<RestoreResult> {
+  const gone = await mergeDeletions(db, file.journal.deletions)
+  const c = withoutPeople(file, gone)
   const j = c.journal
   const hadGenotypes = await personsWithGenotypes(db)
   const before = await existingIds(db, 'person')
@@ -269,7 +314,7 @@ export async function restoreContainer(
   }
   const after = await existingIds(db, 'person')
   const name = (id: string) => {
-    const p = (j.persons as Rows).find((x) => x.id === id)
+    const p = (file.journal.persons as Rows).find((x) => x.id === id)
     return p ? (p.display_name as string) || (p.label as string) : id
   }
   return {
@@ -283,6 +328,10 @@ export async function restoreContainer(
         | string
         | undefined,
     })),
+    deleted: (file.journal.persons as Rows)
+      .map((p) => p.id as string)
+      .filter((id) => gone.has(id))
+      .map((id) => ({ id, name: name(id) })),
     version: 2,
     exportedAt: c.header.exported_at,
   }
@@ -291,8 +340,14 @@ export async function restoreContainer(
 async function restoreV1(db: Database, dump: DumpV1, onProgress: Progress): Promise<RestoreResult> {
   const calls = expandDump(dump)
   const existing = await existingIds(db, 'person')
+  const gone = await mergeDeletions(db, [])
   const added = new Set<string>()
+  const deleted: RestoreResult['deleted'] = []
   for (const p of dump.persons as Person[]) {
+    if (gone.has(p.id)) {
+      deleted.push({ id: p.id, name: p.displayName || p.label })
+      continue
+    }
     if (existing.has(p.id)) continue
     added.add(p.id)
     await db.exec(
@@ -313,19 +368,24 @@ async function restoreV1(db: Database, dump: DumpV1, onProgress: Progress): Prom
       calls[p.id] ?? [],
     )
   }
-  for (const r of dump.relationships) await setParent(db, r.parentId, r.childId)
+  for (const r of dump.relationships)
+    if (!gone.has(r.parentId) && !gone.has(r.childId)) await setParent(db, r.parentId, r.childId)
   await insertRows(
     db,
     'health_log',
     HEALTH_COLS,
     withDefaults(((dump.health_log ?? []) as Rows).filter((h) => added.has(h.person_id as string))),
   )
-  await insertConsents(db, dump.consents as Rows)
+  await insertConsents(
+    db,
+    (dump.consents as Rows).filter((c) => !gone.has(c.subject as string)),
+  )
   return {
     people: added.size,
     genomes: added.size,
     missing: [],
     elsewhere: [],
+    deleted,
     version: 1,
     exportedAt: dump.exported_at,
   }

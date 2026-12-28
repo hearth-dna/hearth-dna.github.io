@@ -5,6 +5,7 @@ import { backups, type Forgotten, type Status } from '../backup/scheduler'
 import { canShareFiles } from '../backup/share'
 import { grantConsent, hasConsent, revokeConsent } from '../consent/consent'
 import type { Database } from '../db/db'
+import { bringBack } from '../db/repo'
 import { rich, type Translate, useT } from '../i18n/context'
 import { ConsentForm } from './ConsentForm'
 
@@ -436,14 +437,25 @@ export function PickFiles({
 
 /** Loads picked files (backups, genome files, or both at once) and words what came in. */
 export function useFileLoader(passphrase?: () => string) {
-  const { refresh } = useApp()
+  const { db, refresh } = useApp()
   const t = useT()
   const [msg, setMsg] = useState<string | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const load = async (files: File[]) => {
     setMsg(null)
     try {
-      const r = await backups.loadFiles(files, (key, params) => setProgress(t(key, params)), passphrase?.())
+      const run = () => backups.loadFiles(files, (key, params) => setProgress(t(key, params)), passphrase?.())
+      let r = await run()
+      const names = r.deleted.map((p) => p.name).join(', ')
+      // The one way back for someone deleted: only a file the user picked, and only when they say so.
+      if (names && confirm(t('backupCard.deletedBefore', { names }))) {
+        await bringBack(
+          db,
+          r.deleted.map((p) => p.id),
+        )
+        const again = await run()
+        r = { ...again, people: r.people + again.people, genomes: r.genomes + again.genomes }
+      }
       await refresh()
       const { people, genomes, exportedAt, name } = r
       setMsg(

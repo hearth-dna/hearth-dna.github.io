@@ -16,6 +16,8 @@ import org.json.JSONObject
  * row by row, column names from the allowlists below and never from the file, so restoring the
  * same file twice changes nothing and a file cannot name a column. Genotypes load only for people
  * who have none yet, and an original genome is kept so this phone's own backups ship it too.
+ * People deleted here, or on the device that wrote the file, are the exception to adding: they are
+ * removed, and nothing about them is taken from the file ([Repo.applyDeletions]).
  * Attachment bytes travel beside a backup, not in it (attachments/mirror.ts), so their rows arrive
  * without files; [skippedAttachmentFiles] counts them.
  */
@@ -29,6 +31,8 @@ data class RestoreResult(
     val missing: List<PersonRef> = emptyList(),
     /** A folder snapshot's genomes that were not beside it: picked on their own, they load later. */
     val elsewhere: List<Elsewhere> = emptyList(),
+    /** People in the file who were deleted earlier, and so were not added ([Repo.bringBack] lets them in). */
+    val deleted: List<PersonRef> = emptyList(),
 )
 
 data class PersonRef(val id: String, val name: String)
@@ -65,30 +69,56 @@ fun restore(
     onProgress: (String, Map<String, Any>) -> Unit = { _, _ -> },
     /** Fetches a genome a folder snapshot keeps beside itself; null when the place does not have it (yet). */
     loadGenome: (GenomeEntry) -> ByteArray? = { null },
-): RestoreResult = repo.sql.transaction {
+): RestoreResult {
+    var removed = false
+    val result = repo.sql.transaction {
+        removed = repo.applyDeletions(deletions(c.journal))
+        merge(repo, c, repo.deletedPeople(), onProgress, loadGenome)
+    }
+    // Files go only once the rows that named them are gone for good.
+    if (removed) repo.pruneBlobs()
+    return result
+}
+
+/** The deletions a file carries; anything malformed is left out. */
+private fun deletions(journal: JSONObject): Map<String, Long> = rows(journal, "deletions").mapNotNull { r ->
+    val id = r["person_id"] as? String ?: return@mapNotNull null
+    val n = (r["n"] as? Number)?.toLong()?.takeIf { it > 0 } ?: return@mapNotNull null
+    id to n
+}.toMap()
+
+/** Adds what [c] has, except anything about the people in [gone]. */
+private fun merge(
+    repo: Repo,
+    c: Container,
+    gone: Set<String>,
+    onProgress: (String, Map<String, Any>) -> Unit,
+    loadGenome: (GenomeEntry) -> ByteArray?,
+): RestoreResult {
     val sql = repo.sql
     val j = c.journal
+    fun kept(key: String, person: String = "person_id") = rows(j, key).filter { it[person] !in gone }
     val hadGenotypes = sql.query("SELECT DISTINCT person_id FROM genotype").map { it.str("person_id") }.toSet()
     val mark = repo.totalChanges()
     val personsBefore = count(sql, "person")
     val healthBefore = count(sql, "health_log")
     // birth_date came later: an older dump's people have none, and NOT NULL would skip them.
-    insertRows(sql, "person", PERSON_COLS, rows(j, "persons").map { mapOf("birth_date" to "") + it })
-    for (r in rows(j, "relationships"))
+    insertRows(sql, "person", PERSON_COLS, kept("persons", "id").map { mapOf("birth_date" to "") + it })
+    for (r in kept("relationships", "parentId").filter { it["childId"] !in gone })
         sql.exec("INSERT OR IGNORE INTO relationship(parent_id, child_id) VALUES (?,?)", listOf(r["parentId"], r["childId"]))
-    insertRows(sql, "source_file", SOURCE_FILE_COLS, rows(j, "source_files"))
-    insertRows(sql, "health_log", HEALTH_COLS, rows(j, "health_log").map { HEALTH_DEFAULTS + it })
+    insertRows(sql, "source_file", SOURCE_FILE_COLS, kept("source_files"))
+    insertRows(sql, "health_log", HEALTH_COLS, kept("health_log").map { HEALTH_DEFAULTS + it })
     // ON CONFLICT does not cover foreign keys: an orphan row from a damaged file would throw.
-    val attachments = rows(j, "attachments")
+    val attachments = kept("attachments")
     for (a in attachments) {
         sql.exec(
             "INSERT OR IGNORE INTO attachment(${ATTACHMENT_COLS.joinToString(",")}) SELECT ${ATTACHMENT_COLS.joinToString(",") { "?" }} WHERE EXISTS (SELECT 1 FROM health_log WHERE id = ?)",
             ATTACHMENT_COLS.map { a[it] } + listOf(a["health_log_id"]),
         )
     }
-    insertRows(sql, "note", NOTE_COLS, rows(j, "notes"))
-    insertRows(sql, "chat", CHAT_COLS, rows(j, "chats"))
-    for (r in rows(j, "consents")) {
+    insertRows(sql, "note", NOTE_COLS, kept("notes"))
+    insertRows(sql, "chat", CHAT_COLS, rows(j, "chats").filter { r -> (r["person_ids"] as? String).orEmpty().split(",").none { it in gone } })
+    for (r in kept("consents", "subject")) {
         if (r["revokedAt"] != null || r["revoked_at"] != null) continue // dumps from before revoke-is-delete
         val kind = r["kind"]
         val version = r["version"]
@@ -105,7 +135,7 @@ fun restore(
         )
     }
     repo.touch(since = mark)
-    val entries = c.genomeEntries
+    val entries = c.genomeEntries.filter { it.personId !in gone }
     var genomes = 0
     val missing = linkedSetOf<String>()
     val elsewhere = mutableListOf<GenomeEntry>()
@@ -140,7 +170,7 @@ fun restore(
         return (p["display_name"] as? String).orEmpty().ifEmpty { p["label"] as? String ?: id }
     }
     val sources = rows(j, "source_files")
-    RestoreResult(
+    return RestoreResult(
         persons = count(sql, "person") - personsBefore,
         healthEntries = count(sql, "health_log") - healthBefore,
         genomes = genomes,
@@ -150,6 +180,7 @@ fun restore(
         elsewhere = elsewhere.map { g ->
             Elsewhere(g, name(g.personId), sources.firstOrNull { it["id"] == g.sourceFileId }?.get("sha256") as? String)
         },
+        deleted = people.mapNotNull { it["id"] as? String }.filter { it in gone }.map { PersonRef(it, name(it)) },
     )
 }
 

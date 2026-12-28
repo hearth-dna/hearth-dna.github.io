@@ -70,13 +70,19 @@ fun expandDump(d: JSONObject): Map<String, List<Call>> {
 fun restoreV1(repo: Repo, d: JSONObject): RestoreResult = repo.sql.transaction {
     val calls = expandDump(d)
     val existing = repo.listPersons().map { it.id }.toSet()
+    val gone = repo.deletedPeople()
     val added = mutableSetOf<String>()
+    val deleted = mutableListOf<PersonRef>()
     val sourceFiles = d.optJSONArray("source_files")
     val persons = d.getJSONArray("persons")
     val healthBefore = repo.listHealthLog().size
     for (i in 0 until persons.length()) {
         val p = persons.getJSONObject(i)
         val id = p.getString("id")
+        if (id in gone) {
+            deleted.add(PersonRef(id, p.optString("displayName").ifEmpty { p.optString("label") }))
+            continue
+        }
         if (id in existing) continue
         added.add(id)
         repo.sql.exec(
@@ -94,7 +100,10 @@ fun restoreV1(repo: Repo, d: JSONObject): RestoreResult = repo.sql.transaction {
         )
     }
     val rels = d.optJSONArray("relationships")
-    for (i in 0 until (rels?.length() ?: 0)) rels!!.getJSONObject(i).let { repo.setParent(it.getString("parentId"), it.getString("childId")) }
+    for (i in 0 until (rels?.length() ?: 0)) rels!!.getJSONObject(i).let {
+        val (parent, child) = it.getString("parentId") to it.getString("childId")
+        if (parent !in gone && child !in gone) repo.setParent(parent, child)
+    }
     val journal = JSONObject()
         .put("health_log", org.json.JSONArray().apply {
             val h = d.optJSONArray("health_log")
@@ -103,5 +112,5 @@ fun restoreV1(repo: Repo, d: JSONObject): RestoreResult = repo.sql.transaction {
         .put("consents", d.optJSONArray("consents") ?: org.json.JSONArray())
     // Health rows and consents go through the v2 merge, with its allowlists and defaults.
     restore(repo, Container(JSONObject().put("exported_at", d.optString("exported_at")), JSONObject(), journal))
-    RestoreResult(added.size, repo.listHealthLog().size - healthBefore, added.size, 0, d.optString("exported_at"))
+    RestoreResult(added.size, repo.listHealthLog().size - healthBefore, added.size, 0, d.optString("exported_at"), deleted = deleted)
 }

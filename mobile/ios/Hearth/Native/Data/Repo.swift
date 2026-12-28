@@ -97,10 +97,61 @@ final class Repo {
         }
     }
 
-    /// Their genotypes, entries and links go too (ON DELETE CASCADE); then the files nothing needs.
+    /// Everything about them goes, and the deletion is recorded so that backups carry it; then the
+    /// files nothing needs. Slow with a genome: call it off the main thread.
     func deletePerson(id: String) throws {
-        try db.transaction { try db.run("DELETE FROM person WHERE id = ?", [.text(id)]) }
+        try db.transaction { _ = try applyDeletions([id: deletionCount(id) + 1]) }
         try pruneBlobs()
+    }
+
+    /// Merges recorded deletions and removes whoever is deleted by them and still here (the web's
+    /// db/deletions.ts, where the rule is explained): an odd count is deleted, an even one brought
+    /// back, the higher count wins. Genotypes, entries, documents and links cascade; notes, consents
+    /// and every question that included them are deleted here. Returns whether a person was removed;
+    /// the caller then prunes the files, after its transaction.
+    func applyDeletions(_ list: [String: Int]) throws -> Bool {
+        try db.transaction { () throws -> Bool in
+            for (id, n) in list {
+                if try n <= deletionCount(id) { continue }
+                try db.run("INSERT OR REPLACE INTO person_deletion(person_id, n) VALUES (?,?)", [.text(id), .integer(Int64(n))])
+            }
+            let gone = try db.query(
+                "SELECT id FROM person WHERE id IN (SELECT person_id FROM person_deletion WHERE n % 2 = 1)"
+            ).map { $0.text("id") }
+            // Taking a genome out of the rsid index row by row costs more than building it again.
+            let indexed = try gone.contains { id in
+                try !db.query("SELECT 1 AS x FROM genotype WHERE person_id = ? LIMIT 1", [.text(id)]).isEmpty
+            }
+            if indexed { try dropGenotypeIndex() }
+            for id in gone {
+                try db.run("DELETE FROM note WHERE person_id = ?", [.text(id)])
+                try db.run("DELETE FROM consent WHERE subject = ?", [.text(id)])
+                try db.run("DELETE FROM chat WHERE instr(',' || person_ids || ',', ',' || ? || ',') > 0", [.text(id)])
+                try db.run("DELETE FROM genotype WHERE person_id = ?", [.text(id)])
+                try db.run("DELETE FROM person WHERE id = ?", [.text(id)])
+            }
+            if indexed { try createGenotypeIndex() }
+            return !gone.isEmpty
+        }
+    }
+
+    /// How often someone was deleted and brought back; 0 when never.
+    private func deletionCount(_ id: String) throws -> Int {
+        try db.query("SELECT n FROM person_deletion WHERE person_id = ?", [.text(id)]).first?.int("n") ?? 0
+    }
+
+    /// Ids of everyone who is deleted: a restore leaves them out.
+    func deletedPeople() throws -> Set<String> {
+        try Set(db.query("SELECT person_id FROM person_deletion WHERE n % 2 = 1").map { $0.text("person_id") })
+    }
+
+    /// Lets a load add people deleted earlier: the user asked for them back.
+    func bringBack(_ ids: [String]) throws {
+        try db.transaction {
+            for id in ids {
+                try db.run("UPDATE person_deletion SET n = n + 1 WHERE person_id = ? AND n % 2 = 1", [.text(id)])
+            }
+        }
     }
 
     // MARK: - Pedigree
@@ -452,7 +503,7 @@ final class Repo {
     /// `eraseEverything`).
     func eraseEverything() throws {
         try db.transaction {
-            for table in ["sharing_log", "chat", "note", "consent", "attachment", "health_log", "genotype", "source_file", "relationship", "person"] {
+            for table in ["sharing_log", "chat", "note", "consent", "attachment", "health_log", "genotype", "source_file", "relationship", "person", "person_deletion"] {
                 try db.run("DELETE FROM \(table)")
             }
             // A new device id: backups the old one wrote hold data this database no longer has, and

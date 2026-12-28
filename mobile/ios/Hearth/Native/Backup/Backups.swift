@@ -81,7 +81,8 @@ enum BackupStatus: Equatable {
 /// The phone's backup (backup/scheduler.ts): the remembered place, the passphrase kept in the
 /// Keychain, a debounced backup after every change, and the one sync rule there is: **newer data
 /// in the place is loaded first**, at start, whenever the app comes back to the foreground, and
-/// before every backup. Loading is a union by id, so nothing is lost; a deletion does not travel.
+/// before every backup. Loading is a union by id, so nothing is lost; deleting a
+/// person travels (db/deletions.ts), deleting anything else does not.
 ///
 /// Threads: the published status and the timer belong to the main thread; every read and write of
 /// the place runs on one serial queue, which is also what keeps two backups from overlapping. The
@@ -488,7 +489,8 @@ final class Backups: ObservableObject {
             let had = try Set(repo.db.query("SELECT DISTINCT person_id FROM genotype").map { $0.text("person_id") })
             let loader = Backup.genomeLoader(d, passphrase: pass)
             var fetched: [String: Data] = [:]
-            for g in dump.genomes where dump.genomeFiles[g.path] == nil && !had.contains(g.personId) {
+            let gone = try repo.deletedPeople()
+            for g in dump.genomes where dump.genomeFiles[g.path] == nil && !had.contains(g.personId) && !gone.contains(g.personId) {
                 if let data = try loader(g) { fetched[g.path] = data }
             }
             let ready = fetched
@@ -502,7 +504,8 @@ final class Backups: ObservableObject {
         if let header, header.device == me, let g = header.generation, g > generation() {
             try repo.setMeta("generation", String(g))
         }
-        let level: Int64? = wasLevel && Backup.holdsOurs(header, ourDevice: me, wrote: saved?.wrote) ? generation() : nil
+        // A snapshot that still has someone deleted here is not level: a write takes them out of it.
+        let level: Int64? = wasLevel && result.deleted.isEmpty && Backup.holdsOurs(header, ourDevice: me, wrote: saved?.wrote) ? generation() : nil
         update {
             if let header, let device = header.device {
                 $0.lastSeen = Seen(device: device, generation: header.generation ?? 0)

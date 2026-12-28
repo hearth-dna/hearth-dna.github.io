@@ -42,6 +42,8 @@
   "backupCard.shared": "Backup handed to the app you chose. Check that it arrived.",
   "backupCard.downloaded": "Backup downloaded. Move it to Google Drive or another safe place.",
   "backupCard.loadFailed": "Could not load the backup: {message}",
+  "backupCard.deletedBefore": "This backup still has people you deleted earlier: {names}. Bring them back?",
+  "backupCard.bringBack": "Bring back",
   "backupCard.copyingAttachments": "Copying documents to {name}…",
   "backupCard.attachmentsPending": " · {n} documents to copy",
   "backupCard.attachmentsMissing": "{n} attached documents are not on this computer yet.",

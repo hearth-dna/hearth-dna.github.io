@@ -125,6 +125,19 @@ fun PeopleScreen(repo: Repo, backups: Backups, onOpen: (Person) -> Unit) {
     var importFor by remember { mutableStateOf<Person?>(null) }
     var batch by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Person?>(null) }
+    /** What the dialog says while someone is being deleted (a genome takes a while), or why it failed. */
+    var removing by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf<String?>(null) }
+    fun remove(p: Person) = scope.launch {
+        removing = t("peoplePage.deleting", "name" to p.displayName)
+        try {
+            withContext(Dispatchers.IO) { repo.deletePerson(p.id) }
+        } catch (e: Exception) {
+            failed = t("peoplePage.deleteFailed", "name" to p.displayName, "message" to (e.message ?: e.javaClass.simpleName))
+        }
+        reload().join()
+        removing = null
+    }
     var menu by remember { mutableStateOf(false) }
 
     val parentsOf = { id: String -> relationships.filter { it.childId == id }.map { it.parentId } }
@@ -226,11 +239,19 @@ fun PeopleScreen(repo: Repo, backups: Backups, onOpen: (Person) -> Unit) {
             onDismissRequest = { deleting = null },
             text = { Text(t("peoplePage.confirmDelete", "name" to p.displayName)) },
             confirmButton = {
-                TextButton(onClick = { deleting = null; write { repo.deletePerson(p.id) } }) {
+                TextButton(onClick = { deleting = null; remove(p) }) {
                     Text(t("peoplePage.delete"), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(t("common.cancel")) } },
+        )
+    }
+    removing?.let { AlertDialog(onDismissRequest = {}, text = { Text(it) }, confirmButton = {}) }
+    failed?.let {
+        AlertDialog(
+            onDismissRequest = { failed = null },
+            text = { Text(it) },
+            confirmButton = { TextButton(onClick = { failed = null }) { Text(t("common.close")) } },
         )
     }
 }

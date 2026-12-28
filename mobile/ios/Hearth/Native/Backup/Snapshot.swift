@@ -144,6 +144,7 @@ enum SnapshotWriter {
             ("notes", "SELECT * FROM note"),
             ("chats", "SELECT * FROM chat"),
             ("sharing_log", "SELECT kind, destination, payload, created_at FROM sharing_log"),
+            ("deletions", "SELECT person_id, n FROM person_deletion"),
         ]
         for (key, sql) in tables { journal[key] = try rows(db, sql) }
         return Snapshot(header: header, manifest: manifest, journal: journal, genomes: genomes, files: files)

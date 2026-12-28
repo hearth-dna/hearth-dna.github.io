@@ -117,6 +117,7 @@ export async function buildSnapshot(
       notes: await db.query('SELECT * FROM note'),
       chats: await db.query('SELECT * FROM chat'),
       sharing_log: await db.query('SELECT kind, destination, payload, created_at FROM sharing_log'),
+      deletions: await db.query('SELECT person_id, n FROM person_deletion'),
     },
     genomes,
     files,

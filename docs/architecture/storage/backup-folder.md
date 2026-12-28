@@ -180,9 +180,20 @@ and at start and on returning to the foreground, the app reads the folder snapsh
 first few hundred bytes are plaintext: format, generation, device, exported_at, even when the
 payload is encrypted). If another device wrote a generation this browser has not seen, that
 snapshot is loaded first — a union by id (`INSERT OR IGNORE`), so records only here survive, a
-record both sides have keeps this device's version, and a deletion does not travel — and only then
-is the union written back. No conflict copies, no
+record both sides have keeps this device's version, and only a person's deletion travels (below) —
+and only then is the union written back. No conflict copies, no
 prompt. Loading a plaintext snapshot needs no passphrase; an encrypted one waits for it.
+
+**Deleting a person travels.** A union alone would bring them back from the next snapshot that still
+has them. So the deletion is recorded in `person_deletion(person_id, n)` and goes out in the
+journal's `deletions`: an odd `n` is deleted, an even one brought back, and the higher of two
+devices' counts wins (no clocks). A load first merges the file's counts, removes whoever they
+delete, and then leaves those people out of what it adds, on every way in (folder, shared file,
+picked file, archive, dump v1). A deletion wins over an edit made to that person elsewhere. The way
+back is a backup file the user picks by hand: the app names the people it left out and asks. Apps
+from before this ignore `deletions` and still hold the person, so every device needs the update.
+Deleting an entry, a document or a link still does not travel. The rule is in
+`frontend/src/db/deletions.ts`; `Repo.kt` and `Repo.swift` port it.
 
 **Writing back only what is missing.** A device that loads a snapshot writes the union back only
 when the folder lacks something of its own. Each snapshot's header says which snapshots of the
