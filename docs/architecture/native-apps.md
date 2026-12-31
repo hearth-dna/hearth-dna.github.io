@@ -10,7 +10,7 @@ page is out of date.
 | Layer | Android (`mobile/android/app/src/main/kotlin/com/hearth/`) | iOS (`mobile/ios/Hearth/Native/`) |
 | --- | --- | --- |
 | Database | `data/Db.kt`: framework `SQLiteOpenHelper`, `user.db` in app-private storage | `Data/Db.swift`: `libsqlite3`, `user.db` in Application Support, excluded from iCloud backup |
-| Schema | `data/Schema.kt`: `SCHEMA_SQL` copied verbatim from `frontend/src/db/schema.ts`; a unit test compares them | `Data/Schema.swift`, same test |
+| Schema | `data/Schema.kt`: `SCHEMA_SQL` copied verbatim from `frontend/src/db/schema.ts`; a unit test compares them | `Data/Schema.swift`, same test; genotypes are stored in smaller tables behind a view (ADR 0012) |
 | SQL seam | `data/Sql.kt`: the interface `Db` implements on the phone and a JDBC SQLite implements in JVM tests | — (tests use an in-memory `Db`) |
 | Repository | `data/Repo.kt`: people, pedigree, genotypes, health log, attachments, consents, sharing log, meta; every write that changes rows bumps `meta.generation` | `Data/Repo.swift` |
 | Files beside the database | `data/Blobs.kt`: genome originals (`genome-<sha>.gz`), rebuilt genomes, attachments (`att-<sha>.bin`) | `Data/Blobs.swift` |
@@ -45,10 +45,12 @@ in People (genome files) and Health (documents); Charts open over the Health tab
 - **Health**: the log below, plus a quick measurement row and a quick symptom row (a symptom or
   a procedure such as teeth cleaning, an optional 1–10 rating for a symptom and an optional note; of
   the structured details only the teeth of a dental entry, on the tooth chart, see below),
-  both folded to their label until tapped; the quick symptom row takes an illness too (a cold, "feeling unwell") and a medicine (listed by ingredient; a brand name finds its ingredient). Its box searches the lists as you type, by any name, like the web's `PresetSearch`: a preset found by another name than the one shown says which beside it. A recovery (the day a
-  symptom or an illness was over) is added through the add form: the web's list of what is still
-  going on, its Recovered button and the grouping of symptoms under an illness are not on the
-  phones yet; the log as cards, a table, or the **body map** over
+  both folded to their label until tapped; the quick symptom row takes an illness too (a cold, "feeling unwell") and a medicine (listed by ingredient; a brand name finds its ingredient). Its box searches the lists as you type, by any name, like the web's `PresetSearch`: a preset found by another name than the one shown says which beside it. On iOS
+  what is **still going on** (`Health/Recovery.swift`, the web's `health/recovery.ts`) is listed above
+  them, an illness with its symptoms, each with a Recovered button that saves the recovery as of now;
+  the add form offers the same list, and a recovery's card says how many days it lasted. Android
+  adds a recovery through the form only, and neither phone draws it on the severity chart yet;
+  the log as cards, a table, or the **body map** over
   cards (BodyMap.tsx: the same figures, male or female and by age group, read from
   `mobile/body-figures.json`, which `mobileFigures.test.ts` keeps equal to what the web draws; a tap
   zooms in on a part and filters to it and its side, the mouth shows the teeth); attachments (kept in the app, viewed in
@@ -98,6 +100,13 @@ page (`salvage`), starts a clean database, puts the rows back by column name wit
 (`restoreSalvage`), then rebuilds each person's genotypes from the genome files kept beside the
 database (`rebuildGenomesFromCache`: the original named by the latest `source_file`, else the rebuilt
 `generic-<person>-<rows>.gz`). Anything still missing comes back from a backup.
+
+### Space on the iPhone
+
+Everything lives on the phone; the backup place holds copies. A genome takes about 33 MB of database
+(ADR 0012) plus its gzipped original (about 6 MB). A database from before ADR 0012 is converted at
+launch, off the main thread, behind a progress view. `Repo.pruneBlobs`, which follows every delete,
+also rewrites the file (`Db.reclaimSpace`) once more than 16 MB in it is unused.
 
 ### Backups
 

@@ -323,9 +323,16 @@ struct HealthLogScreen: View {
 
     private var log: some View {
         let shown = self.shown
+        let courses = Recovery.courses(store.entries, today: HealthLog.localDate())
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 12, pinnedViews: [.sectionHeaders]) {
                 scopeChips
+                OngoingBar(
+                    ongoing: courses.ongoing.filter { filter.person.isEmpty || $0.last.personId == filter.person },
+                    personName: store.persons.count > 1 ? store.personName : nil,
+                    onRecovered: recover
+                )
+                .padding(.horizontal)
                 QuickMeasurement(store: store, initialPerson: defaultPerson)
                     .padding(.horizontal)
                 QuickSymptom(store: store, initialPerson: defaultPerson)
@@ -362,13 +369,13 @@ struct HealthLogScreen: View {
                     } else if sortKey == .date {
                         ForEach(HealthLog.groupByDate(shown)) { group in
                             Section {
-                                ForEach(group.entries) { entry in card(entry, grouped: true) }
+                                ForEach(group.entries) { entry in card(entry, grouped: true, lasted: courses.lasted[entry.id]) }
                             } header: {
                                 dayHeader(group)
                             }
                         }
                     } else {
-                        ForEach(shown) { entry in card(entry, grouped: false) }
+                        ForEach(shown) { entry in card(entry, grouped: false, lasted: courses.lasted[entry.id]) }
                     }
                 }
             }
@@ -505,11 +512,12 @@ struct HealthLogScreen: View {
         .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    private func card(_ entry: HealthEntry, grouped: Bool) -> some View {
+    private func card(_ entry: HealthEntry, grouped: Bool, lasted: Int?) -> some View {
         EntryCard(
             entry: entry,
             personName: showPerson ? store.personName(entry.personId) : nil,
             grouped: grouped,
+            lasted: lasted ?? 0,
             attachmentCount: store.attachments[entry.id]?.count ?? 0,
             activeTag: filter.tag,
             onTag: toggleTag,
@@ -522,6 +530,14 @@ struct HealthLogScreen: View {
     }
 
     // MARK: - Actions
+
+    private func recover(_ o: Ongoing) {
+        do {
+            try store.recover(o)
+        } catch {
+            notice = t("native.error", ["error": error.localizedDescription])
+        }
+    }
 
     /// A table header: the same key flips direction, another starts in its default.
     private func toggleSort(_ key: HealthSortKey) {
@@ -577,6 +593,8 @@ struct EntryCard: View {
     let personName: String?
     /// Under a day heading, which already says the date.
     let grouped: Bool
+    /// Days what a recovery ended had lasted; 0 for any other entry, or one gone the day it began.
+    let lasted: Int
     let attachmentCount: Int
     let activeTag: String
     let onTag: (String) -> Void
@@ -613,8 +631,11 @@ struct EntryCard: View {
                         .monospacedDigit()
                 }
             }
-            if !place.isEmpty || entry.severity != nil || !entry.body.isEmpty || attachmentCount > 0 {
+            if lasted > 0 || !place.isEmpty || entry.severity != nil || !entry.body.isEmpty || attachmentCount > 0 {
                 HStack(spacing: 12) {
+                    if lasted > 0 {
+                        Text(t("recovery.lasted", ["n": lasted]))
+                    }
                     if !place.isEmpty {
                         Text(place)
                     }

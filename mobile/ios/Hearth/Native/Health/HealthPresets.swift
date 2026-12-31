@@ -18,6 +18,8 @@ struct HealthPreset: Identifiable, Equatable {
     /// Other names for the same thing, as people type them or documents say them (English, Russian,
     /// Ukrainian, German, Spanish, French). The name in the UI language is `preset.<id>`.
     var synonyms: [String] = []
+    /// Illnesses: the id of the wider one this refines ("Flu" of "Cold or flu"), nil for the widest.
+    var broader: String?
     /// Dental: which teeth, on the tooth chart (stored in `details`, Teeth.swift).
     var teeth = false
     /// The tooth chart opens on the milk teeth (teething).
@@ -151,25 +153,25 @@ enum HealthPresets {
     /// What a person is down with, from "something is wrong" to a named disease (presets.ts `ILLNESS_PRESETS`).
     static let illnesses: [HealthPreset] = [
         HealthPreset(id: "unwell", title: "Feeling unwell", kind: .illness, synonyms: ["sick", "ill", "unwell", "not feeling well", "malaise", "болею", "заболел", "заболела", "недомогание", "нездоровится", "хворію", "нездужання", "krank", "unwohlsein", "enfermo", "malestar", "malade"]),
-        HealthPreset(id: "infection", title: "Infection", kind: .illness, synonyms: ["инфекция", "інфекція", "infektion", "infección"]),
-        HealthPreset(id: "respiratory-infection", title: "Respiratory infection", kind: .illness, synonyms: ["uri", "urti", "chest infection", "орви", "орз", "грві", "atemwegsinfekt", "infección respiratoria", "infection respiratoire"]),
-        HealthPreset(id: "cold-or-flu", title: "Cold or flu", kind: .illness, synonyms: ["cold/flu", "простуда или грипп", "застуда чи грип", "erkältung oder grippe", "resfriado o gripe", "rhume ou grippe"]),
-        HealthPreset(id: "stomach-bug", title: "Stomach bug", kind: .illness, synonyms: ["tummy bug", "upset stomach", "кишечная инфекция", "расстройство желудка", "кишкова інфекція", "magen-darm", "magen-darm-infekt", "malestar estomacal"]),
-        HealthPreset(id: "allergy", title: "Allergy flare-up", kind: .illness, synonyms: ["allergy", "allergies", "allergy flare", "аллергия", "алергія", "allergie", "alergia"]),
-        HealthPreset(id: "common-cold", title: "Common cold", kind: .illness, synonyms: ["cold", "a cold", "простуда", "застуда", "erkältung", "resfriado", "catarro", "rhume"]),
-        HealthPreset(id: "flu", title: "Flu", kind: .illness, synonyms: ["influenza", "the flu", "грипп", "грип", "grippe", "gripe"]),
-        HealthPreset(id: "covid", title: "COVID-19", kind: .illness, synonyms: ["covid", "coronavirus", "sars-cov-2", "ковид", "коронавирус", "ковід", "коронавірус", "corona"]),
-        HealthPreset(id: "tonsillitis", title: "Tonsillitis or strep throat", kind: .illness, synonyms: ["tonsillitis", "strep throat", "strep", "ангина", "тонзиллит", "ангіна", "тонзиліт", "mandelentzündung", "amigdalitis", "angine"]),
-        HealthPreset(id: "sinusitis", title: "Sinusitis", kind: .illness, synonyms: ["sinus infection", "синусит", "гайморит", "nasennebenhöhlenentzündung", "sinusite"]),
-        HealthPreset(id: "bronchitis", title: "Bronchitis", kind: .illness, synonyms: ["бронхит", "бронхіт", "bronquitis", "bronchite"]),
-        HealthPreset(id: "pneumonia", title: "Pneumonia", kind: .illness, synonyms: ["пневмония", "воспаление лёгких", "пневмонія", "запалення легень", "lungenentzündung", "neumonía", "pneumonie"]),
-        HealthPreset(id: "ear-infection", title: "Ear infection", kind: .illness, synonyms: ["otitis", "otitis media", "отит", "mittelohrentzündung", "otite"]),
-        HealthPreset(id: "conjunctivitis", title: "Conjunctivitis", kind: .illness, synonyms: ["pink eye", "конъюнктивит", "кон'юнктивіт", "bindehautentzündung", "conjuntivitis", "conjonctivite"]),
-        HealthPreset(id: "uti", title: "Urinary tract infection", kind: .illness, synonyms: ["uti", "cystitis", "bladder infection", "цистит", "blasenentzündung", "harnwegsinfekt", "cistitis", "infección de orina", "cystite"]),
-        HealthPreset(id: "chickenpox", title: "Chickenpox", kind: .illness, synonyms: ["varicella", "ветрянка", "ветряная оспа", "вітрянка", "windpocken", "varicela", "varicelle"]),
-        HealthPreset(id: "gastroenteritis", title: "Stomach flu (gastroenteritis)", kind: .illness, synonyms: ["stomach flu", "gastroenteritis", "gastro", "кишечный грипп", "гастроэнтерит", "ротавирус", "кишковий грип", "гастроентерит", "ротавірус", "magen-darm-grippe", "gastro-entérite"]),
-        HealthPreset(id: "food-poisoning", title: "Food poisoning", kind: .illness, synonyms: ["пищевое отравление", "отравление", "харчове отруєння", "отруєння", "lebensmittelvergiftung", "intoxicación alimentaria", "intoxication alimentaire"]),
-        HealthPreset(id: "hay-fever", title: "Hay fever", kind: .illness, synonyms: ["hayfever", "pollen allergy", "seasonal allergy", "поллиноз", "сенная лихорадка", "поліноз", "heuschnupfen", "fiebre del heno", "rhume des foins"]),
+        HealthPreset(id: "infection", title: "Infection", kind: .illness, synonyms: ["инфекция", "інфекція", "infektion", "infección"], broader: "unwell"),
+        HealthPreset(id: "respiratory-infection", title: "Respiratory infection", kind: .illness, synonyms: ["uri", "urti", "chest infection", "орви", "орз", "грві", "atemwegsinfekt", "infección respiratoria", "infection respiratoire"], broader: "infection"),
+        HealthPreset(id: "cold-or-flu", title: "Cold or flu", kind: .illness, synonyms: ["cold/flu", "простуда или грипп", "застуда чи грип", "erkältung oder grippe", "resfriado o gripe", "rhume ou grippe"], broader: "respiratory-infection"),
+        HealthPreset(id: "stomach-bug", title: "Stomach bug", kind: .illness, synonyms: ["tummy bug", "upset stomach", "кишечная инфекция", "расстройство желудка", "кишкова інфекція", "magen-darm", "magen-darm-infekt", "malestar estomacal"], broader: "unwell"),
+        HealthPreset(id: "allergy", title: "Allergy flare-up", kind: .illness, synonyms: ["allergy", "allergies", "allergy flare", "аллергия", "алергія", "allergie", "alergia"], broader: "unwell"),
+        HealthPreset(id: "common-cold", title: "Common cold", kind: .illness, synonyms: ["cold", "a cold", "простуда", "застуда", "erkältung", "resfriado", "catarro", "rhume"], broader: "cold-or-flu"),
+        HealthPreset(id: "flu", title: "Flu", kind: .illness, synonyms: ["influenza", "the flu", "грипп", "грип", "grippe", "gripe"], broader: "cold-or-flu"),
+        HealthPreset(id: "covid", title: "COVID-19", kind: .illness, synonyms: ["covid", "coronavirus", "sars-cov-2", "ковид", "коронавирус", "ковід", "коронавірус", "corona"], broader: "cold-or-flu"),
+        HealthPreset(id: "tonsillitis", title: "Tonsillitis or strep throat", kind: .illness, synonyms: ["tonsillitis", "strep throat", "strep", "ангина", "тонзиллит", "ангіна", "тонзиліт", "mandelentzündung", "amigdalitis", "angine"], broader: "respiratory-infection"),
+        HealthPreset(id: "sinusitis", title: "Sinusitis", kind: .illness, synonyms: ["sinus infection", "синусит", "гайморит", "nasennebenhöhlenentzündung", "sinusite"], broader: "respiratory-infection"),
+        HealthPreset(id: "bronchitis", title: "Bronchitis", kind: .illness, synonyms: ["бронхит", "бронхіт", "bronquitis", "bronchite"], broader: "respiratory-infection"),
+        HealthPreset(id: "pneumonia", title: "Pneumonia", kind: .illness, synonyms: ["пневмония", "воспаление лёгких", "пневмонія", "запалення легень", "lungenentzündung", "neumonía", "pneumonie"], broader: "respiratory-infection"),
+        HealthPreset(id: "ear-infection", title: "Ear infection", kind: .illness, synonyms: ["otitis", "otitis media", "отит", "mittelohrentzündung", "otite"], broader: "infection"),
+        HealthPreset(id: "conjunctivitis", title: "Conjunctivitis", kind: .illness, synonyms: ["pink eye", "конъюнктивит", "кон'юнктивіт", "bindehautentzündung", "conjuntivitis", "conjonctivite"], broader: "infection"),
+        HealthPreset(id: "uti", title: "Urinary tract infection", kind: .illness, synonyms: ["uti", "cystitis", "bladder infection", "цистит", "blasenentzündung", "harnwegsinfekt", "cistitis", "infección de orina", "cystite"], broader: "infection"),
+        HealthPreset(id: "chickenpox", title: "Chickenpox", kind: .illness, synonyms: ["varicella", "ветрянка", "ветряная оспа", "вітрянка", "windpocken", "varicela", "varicelle"], broader: "infection"),
+        HealthPreset(id: "gastroenteritis", title: "Stomach flu (gastroenteritis)", kind: .illness, synonyms: ["stomach flu", "gastroenteritis", "gastro", "кишечный грипп", "гастроэнтерит", "ротавирус", "кишковий грип", "гастроентерит", "ротавірус", "magen-darm-grippe", "gastro-entérite"], broader: "stomach-bug"),
+        HealthPreset(id: "food-poisoning", title: "Food poisoning", kind: .illness, synonyms: ["пищевое отравление", "отравление", "харчове отруєння", "отруєння", "lebensmittelvergiftung", "intoxicación alimentaria", "intoxication alimentaire"], broader: "stomach-bug"),
+        HealthPreset(id: "hay-fever", title: "Hay fever", kind: .illness, synonyms: ["hayfever", "pollen allergy", "seasonal allergy", "поллиноз", "сенная лихорадка", "поліноз", "heuschnupfen", "fiebre del heno", "rhume des foins"], broader: "allergy"),
     ]
 
     /// Everyday medicines, each under its active ingredient (presets.ts `MEDICATION_PRESETS`): that
@@ -287,9 +289,20 @@ extension HealthPresets {
     /// ("Headache"), or whatever name the person typed ("головная боль"); this is how both show in
     /// the UI language.
     static func presetOf(kind: HealthKind, title: String) -> HealthPreset? {
-        let n = loose(title)
-        return all.first { p in p.kind == kind && ([p.title] + p.synonyms).contains { loose($0) == n } }
+        byName[kind]?[loose(title)]
     }
+
+    /// Every preset under each of its names, worked out once: the log looks up every entry each time
+    /// it is drawn. The first preset in list order keeps a name two of them share.
+    private static let byName: [HealthKind: [String: HealthPreset]] = {
+        var out: [HealthKind: [String: HealthPreset]] = [:]
+        for p in all {
+            for name in ([p.title] + p.synonyms).map(loose) where out[p.kind]?[name] == nil {
+                out[p.kind, default: [:]][name] = p
+            }
+        }
+        return out
+    }()
 
     private static func names(_ p: HealthPreset, _ label: (HealthPreset) -> String) -> [String] {
         ([label(p), p.title] + p.synonyms).map(loose)
@@ -334,6 +347,36 @@ extension HealthPresets {
     static func scaleStep(_ scale: [String], _ n: Int, outOfTen: (Int) -> String, _ t: (String) -> String) -> String {
         guard scale.count == 2, n == 1 || n == 10 else { return outOfTen(n) }
         return "\(outOfTen(n)) · \(t("scale.\(n == 1 ? scale[0] : scale[1])"))"
+    }
+
+    /// The symptom preset an entry names, by its title or a synonym (presets.ts `symptomPreset`).
+    static func symptomPreset(_ title: String) -> HealthPreset? {
+        presetOf(kind: .symptom, title: title).flatMap { symptoms.contains($0) ? $0 : nil }
+    }
+
+    /// What tells one symptom from another in a person's log: its preset, else its title as typed.
+    static func symptomKey(_ title: String) -> String {
+        symptomPreset(title)?.id ?? title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// An illness's names from the one given to the widest (presets.ts `illnessNames`): its preset and
+    /// every broader one, or for an illness in the person's own words that name and then the widest,
+    /// which anything refines.
+    static func illnessNames(_ title: String) -> [String] {
+        var out: [String] = []
+        var p = presetOf(kind: .illness, title: title)
+        if p == nil { out.append(title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) }
+        while let one = p {
+            out.append(one.id)
+            p = illnesses.first { $0.id == one.broader }
+        }
+        return out.contains("unwell") ? out : out + ["unwell"]
+    }
+
+    /// Whether two illness names can be one illness: the same, or one a wider name for the other.
+    static func sameIllness(_ a: String, _ b: String) -> Bool {
+        let x = illnessNames(a), y = illnessNames(b)
+        return y.contains(x[0]) || x.contains(y[0])
     }
 
     /// An entry's title as the screen shows it: the preset's name in the UI language, else as saved.

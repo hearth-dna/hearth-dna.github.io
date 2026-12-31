@@ -122,15 +122,15 @@ final class Repo {
             let indexed = try gone.contains { id in
                 try !db.query("SELECT 1 AS x FROM genotype WHERE person_id = ? LIMIT 1", [.text(id)]).isEmpty
             }
-            if indexed { try dropGenotypeIndex() }
+            if indexed { try db.dropGenotypeIndex() }
             for id in gone {
                 try db.run("DELETE FROM note WHERE person_id = ?", [.text(id)])
                 try db.run("DELETE FROM consent WHERE subject = ?", [.text(id)])
                 try db.run("DELETE FROM chat WHERE instr(',' || person_ids || ',', ',' || ? || ',') > 0", [.text(id)])
-                try db.run("DELETE FROM genotype WHERE person_id = ?", [.text(id)])
+                try deleteGenotypes(personId: id)
                 try db.run("DELETE FROM person WHERE id = ?", [.text(id)])
             }
-            if indexed { try createGenotypeIndex() }
+            if indexed { try db.createGenotypeIndex() }
             return !gone.isEmpty
         }
     }
@@ -206,24 +206,35 @@ final class Repo {
         // Byte order, as JavaScript's `<` on these ASCII ids; Swift's String `<` agrees on ASCII.
         let sorted = calls.sorted { $0.rsid < $1.rsid }
         try db.transaction {
-            if reindex { try dropGenotypeIndex() }
+            if reindex { try db.dropGenotypeIndex() }
+            let (table, column, person) = try genotypeTarget(personId)
             try db.insertMany(
-                "INSERT OR REPLACE INTO genotype(person_id,rsid,chromosome,position,a1,a2) VALUES (?,?,?,?,?,?)",
+                "INSERT OR REPLACE INTO \(table)(\(column),rsid,chromosome,position,a1,a2) VALUES (?,?,?,?,?,?)",
                 count: sorted.count,
                 onProgress: onProgress
             ) { i in
                 let c = sorted[i]
-                return [.text(personId), .text(c.rsid), .text(c.chromosome), .integer(Int64(c.position)), .text(c.a1), .text(c.a2)]
+                return [person, .text(c.rsid), .text(c.chromosome), .integer(Int64(c.position)), .text(c.a1), .text(c.a2)]
             }
-            if reindex { try createGenotypeIndex() }
+            if reindex { try db.createGenotypeIndex() }
         }
     }
 
-    /// The rsid index covers everyone's genotypes, so rebuilding it costs as much as the whole
-    /// table: a caller storing several people (a restore) passes `reindex: false` and does these
-    /// two itself, once around all of them.
-    func dropGenotypeIndex() throws { try db.run("DROP INDEX IF EXISTS genotype_rsid") }
-    func createGenotypeIndex() throws { try db.run("CREATE INDEX IF NOT EXISTS genotype_rsid ON genotype(rsid)") }
+    /// Where a person's rows go and what stands for them there (ADR 0012): their key in the small
+    /// tables, made on first use, or their id in a table not converted yet.
+    private func genotypeTarget(_ personId: String) throws -> (table: String, column: String, person: SQLValue) {
+        guard db.compact else { return ("genotype", "person_id", .text(personId)) }
+        try db.run("INSERT OR IGNORE INTO genotype_person(person_id) VALUES (?)", [.text(personId)])
+        guard let key = try db.query("SELECT key FROM genotype_person WHERE person_id = ?", [.text(personId)]).first?["key"] else {
+            throw DbError(message: "no genotype key for this person")
+        }
+        return ("genotype_row", "person_key", key)
+    }
+
+    /// In the small tables the rows go with their person's key (ON DELETE CASCADE).
+    private func deleteGenotypes(personId: String) throws {
+        try db.run("DELETE FROM \(db.compact ? "genotype_person" : "genotype") WHERE person_id = ?", [.text(personId)])
+    }
 
     func insertSourceFile(_ sf: SourceFile) throws {
         try db.transaction {
@@ -370,7 +381,8 @@ final class Repo {
     static func attachmentBlobName(_ sha256: String) -> String { "att-\(sha256).bin" }
 
     /// Drops cached files nothing refers to any more (after a delete, revoke, erase or re-import):
-    /// genome originals, rebuilt genomes and attached documents. The whole keep-set is built before
+    /// genome originals, rebuilt genomes and attached documents; and the space a delete left in the
+    /// database. The whole keep-set is built before
     /// the first delete, so a failing query aborts the sweep instead of deleting against half a set.
     func pruneBlobs() throws {
         var keep = Set<String>()
@@ -383,6 +395,7 @@ final class Repo {
         for name in blobs.list() where prunable.contains(where: { name.hasPrefix($0) }) && !keep.contains(name) {
             blobs.delete(name)
         }
+        db.reclaimSpace()
     }
 
     // MARK: - Attachments
@@ -474,7 +487,7 @@ final class Repo {
                 try db.run("DELETE FROM health_log WHERE person_id=?", [.text(subject)])
             }
             if kind == ConsentKind.importGenome.rawValue || kind == ConsentKind.importMinor.rawValue {
-                try db.run("DELETE FROM genotype WHERE person_id=?", [.text(subject)])
+                try deleteGenotypes(personId: subject)
                 try db.run("DELETE FROM source_file WHERE person_id=?", [.text(subject)])
                 try db.run("DELETE FROM consent WHERE kind IN ('import_genome','import_minor') AND subject=?", [.text(subject)])
             } else {
@@ -503,7 +516,9 @@ final class Repo {
     /// `eraseEverything`).
     func eraseEverything() throws {
         try db.transaction {
-            for table in ["sharing_log", "chat", "note", "consent", "attachment", "health_log", "genotype", "source_file", "relationship", "person", "person_deletion"] {
+            // The rows before the keys: emptying a table whole is quick, a cascade is not.
+            let genotypes = db.compact ? ["genotype_row", "genotype_person"] : ["genotype"]
+            for table in ["sharing_log", "chat", "note", "consent", "attachment", "health_log"] + genotypes + ["source_file", "relationship", "person", "person_deletion"] {
                 try db.run("DELETE FROM \(table)")
             }
             // A new device id: backups the old one wrote hold data this database no longer has, and

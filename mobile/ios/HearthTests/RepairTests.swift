@@ -16,7 +16,7 @@ final class RepairTests: XCTestCase {
         _ = try a.genotypeCounts() // caches the counts in meta, as the app does
         let fresh = try Db(path: ":memory:")
         let kept = a.db.salvage()
-        XCTAssertFalse(kept.tables.contains { $0.name == "genotype" })
+        XCTAssertFalse(kept.tables.contains { $0.name.hasPrefix("genotype") })
         XCTAssertEqual(kept.lost, [])
         let back = try fresh.restore(kept)
         XCTAssertEqual(back["person"], 2)

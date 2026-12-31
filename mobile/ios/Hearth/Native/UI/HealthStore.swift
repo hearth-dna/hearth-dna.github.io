@@ -37,6 +37,18 @@ final class HealthStore: ObservableObject {
         return saved
     }
 
+    /// Records that something still going on is over, as of now (OngoingBar.tsx `recover`).
+    func recover(_ o: Ongoing) throws {
+        let now = Date()
+        let clock = Calendar.current.dateComponents([.hour, .minute], from: now)
+        try add(HealthEntry(
+            id: "", personId: o.last.personId, date: HealthLog.localDate(now),
+            time: String(format: "%02ld:%02ld", clock.hour ?? 0, clock.minute ?? 0),
+            kind: .recovery, title: o.last.title, body: "", source: "", bodyPart: "", severity: nil, tags: [],
+            value: nil, value2: nil, unit: "", createdAt: ""
+        ))
+    }
+
     /// Saves an edited entry over the stored one and returns it as stored.
     @discardableResult
     func update(_ entry: HealthEntry) throws -> HealthEntry {
@@ -113,6 +125,8 @@ struct NativeRootView: View {
             if let damaged = database.damaged {
                 // The database file is damaged, at start-up or since: the repair screen replaces the app.
                 RepairView(error: damaged) { database.reopen() }
+            } else if database.converting {
+                ProgressView(t("app.opening"))
             } else {
                 content
             }
@@ -170,6 +184,8 @@ private final class NativeDatabase: ObservableObject {
     @Published private(set) var opened: Result<Opened, Error>
     /// The database file turned out damaged, at start-up or since; the message is SQLite's own.
     @Published private(set) var damaged: String?
+    /// An older database is being converted to the small genotype tables, before it opens.
+    @Published private(set) var converting = false
 
     init() {
         opened = .failure(DbError(message: ""))
@@ -181,6 +197,23 @@ private final class NativeDatabase: ObservableObject {
     func reopen() {
         damaged = nil
         opened = .failure(DbError(message: ""))
+        guard let path = try? Db.defaultFile().path, Db.needsCompacting(path: path) else { return open() }
+        converting = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            // Failing (a full disk) is no reason to keep the app shut: it opens on the old table,
+            // and the next launch tries again. Damage shows itself when the app reads the file.
+            if let db = try? Db(path: path) {
+                try? db.compactGenotypes()
+                db.close()
+            }
+            DispatchQueue.main.async {
+                self.open()
+                self.converting = false
+            }
+        }
+    }
+
+    private func open() {
         let result = Result { () throws -> Opened in
             let db = try Db.openDefault()
             db.onCorrupt = { [weak self] message in DispatchQueue.main.async { self?.markDamaged(message) } }

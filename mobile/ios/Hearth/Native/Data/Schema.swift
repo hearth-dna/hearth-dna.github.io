@@ -1,6 +1,7 @@
 /// The database schema, copied verbatim from `frontend/src/db/schema.ts` (ADR 0010). The web app is
 /// the reference: change it there first, then paste the new text here. `SchemaTests` compares the
 /// two, so a copy that drifts fails the build's tests instead of writing rows the others cannot read.
+/// What runs is `IOS_SCHEMA_SQL`, which stores genotypes in less space (ADR 0012).
 let SCHEMA_SQL = """
 
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -85,3 +86,38 @@ let HEALTH_LOG_ADDED_COLUMNS = [
     "conditions TEXT NOT NULL DEFAULT ''",
     "details TEXT NOT NULL DEFAULT ''",
 ]
+
+/// The web's genotype table, as it stands in `SCHEMA_SQL` (`SchemaTests` checks that it does).
+let WEB_GENOTYPE_SQL = """
+CREATE TABLE IF NOT EXISTS genotype (
+  person_id TEXT NOT NULL REFERENCES person(id) ON DELETE CASCADE,
+  rsid TEXT NOT NULL, chromosome TEXT NOT NULL, position INTEGER NOT NULL,
+  a1 TEXT NOT NULL, a2 TEXT NOT NULL,
+  PRIMARY KEY (person_id, rsid)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS genotype_rsid ON genotype(rsid);
+"""
+
+/// How this app stores genotypes (ADR 0012): the 36-character person id once per person, not twice
+/// per marker, which takes a genome from about 80 MB to 33.
+let GENOTYPE_TABLES_SQL = """
+CREATE TABLE IF NOT EXISTS genotype_person (
+  key INTEGER PRIMARY KEY, person_id TEXT NOT NULL UNIQUE REFERENCES person(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS genotype_row (
+  person_key INTEGER NOT NULL REFERENCES genotype_person(key) ON DELETE CASCADE,
+  rsid TEXT NOT NULL, chromosome TEXT NOT NULL, position INTEGER NOT NULL,
+  a1 TEXT NOT NULL, a2 TEXT NOT NULL,
+  PRIMARY KEY (person_key, rsid)
+) WITHOUT ROWID;
+"""
+
+/// `genotype` is a view with the web table's columns, so every query reads as it does there. In a
+/// database not converted yet (`Db.compactGenotypes`) it is still the table, and this does nothing.
+let GENOTYPE_VIEW_SQL = """
+CREATE VIEW IF NOT EXISTS genotype AS
+  SELECT k.person_id, r.rsid, r.chromosome, r.position, r.a1, r.a2
+  FROM genotype_row r JOIN genotype_person k ON k.key = r.person_key;
+"""
+
+let IOS_SCHEMA_SQL = SCHEMA_SQL.replacingOccurrences(of: WEB_GENOTYPE_SQL, with: GENOTYPE_TABLES_SQL + "\n" + GENOTYPE_VIEW_SQL)
