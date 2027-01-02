@@ -253,6 +253,7 @@ final class RestoreTests: XCTestCase {
         XCTAssertTrue(Db.touchesGenotypes(" delete from person where id = ?"))
         XCTAssertFalse(Db.touchesGenotypes("DELETE FROM health_log WHERE id=?"))
         XCTAssertFalse(Db.touchesGenotypes("SELECT * FROM genotype"))
+        XCTAssertTrue(Db.touchesGenotypes("DELETE FROM genotype_person WHERE person_id = ?"))
 
         let repo = try makeTestRepo()
         let p = try repo.addPerson(label: "a", displayName: "A", sex: .unknown, birthYear: nil)

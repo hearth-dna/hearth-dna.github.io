@@ -16,6 +16,8 @@ final class SchemaTests: XCTestCase {
         let start = try XCTUnwrap(source.range(of: opening), "no SCHEMA_SQL in schema.ts").upperBound
         let end = try XCTUnwrap(source[start...].firstIndex(of: "`"), "SCHEMA_SQL is not closed")
         XCTAssertEqual(SCHEMA_SQL, String(source[start..<end]))
+        // The one part this app stores its own way (ADR 0012).
+        XCTAssertTrue(SCHEMA_SQL.contains(WEB_GENOTYPE_SQL))
     }
 
     /// The schema runs on the system SQLite, and running it again changes nothing.
@@ -27,7 +29,7 @@ final class SchemaTests: XCTestCase {
         let tables = try db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").map { $0.text("name") }
         XCTAssertEqual(
             tables,
-            ["attachment", "chat", "consent", "genotype", "health_log", "meta", "note", "person", "person_deletion",
+            ["attachment", "chat", "consent", "genotype_person", "genotype_row", "health_log", "meta", "note", "person", "person_deletion",
              "relationship", "sharing_log", "source_file"]
         )
         XCTAssertEqual(try db.query("SELECT COUNT(*) AS n FROM meta").first?.int("n"), 3)

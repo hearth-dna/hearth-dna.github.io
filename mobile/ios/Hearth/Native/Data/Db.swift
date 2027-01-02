@@ -47,8 +47,8 @@ struct DbError: LocalizedError {
 /// library copies bound text before the call returns, so a Swift string's temporary buffer is safe.
 private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
-/// `user.db` through the system `libsqlite3` (ADR 0010): the web app's schema, verbatim, with
-/// foreign keys on, so deleting an entry takes its attachment rows with it exactly as it does there.
+/// `user.db` through the system `libsqlite3` (ADR 0010): the web app's schema, but for how
+/// genotypes are stored (ADR 0012), with foreign keys on, so deleting an entry takes its attachment rows with it exactly as it does there.
 ///
 /// Every statement is prepared and every value bound; nothing is ever spliced into SQL text except
 /// table and column names that are constants in the calling code.
@@ -81,6 +81,10 @@ final class Db {
 
     private var closed = false
 
+    /// Genotypes are in the small tables. Off for a database from before them until
+    /// `compactGenotypes` has converted it; the app works either way.
+    private(set) var compact = true
+
     /// SQLite's words for a damaged file: SQLITE_CORRUPT ("database disk image is malformed") and
     /// SQLITE_NOTADB ("file is not a database").
     static func isCorrupt(_ message: String) -> Bool {
@@ -106,7 +110,9 @@ final class Db {
         handle = db
         try execScript("PRAGMA foreign_keys = ON")
         guard prepare else { return }
-        try execScript(SCHEMA_SQL)
+        try execScript(IOS_SCHEMA_SQL)
+        compact = try !hasWideGenotypes()
+        if compact { try createGenotypeIndex() }
         // Additive column migrations, as db.ts runs them: an existing table keeps its old columns
         // under CREATE TABLE IF NOT EXISTS, so later ones are added here ("duplicate column" is fine).
         for col in PERSON_ADDED_COLUMNS {
@@ -259,7 +265,7 @@ final class Db {
     static func touchesGenotypes(_ sql: String) -> Bool {
         guard isWrite(sql) else { return false }
         let s = sql.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        return s.range(of: #"\bGENOTYPE\b"#, options: .regularExpression) != nil
+        return s.range(of: #"\bGENOTYPE(_ROW|_PERSON)?\b"#, options: .regularExpression) != nil
             || s.range(of: #"^DELETE\s+FROM\s+PERSON\b"#, options: .regularExpression) != nil
     }
 
@@ -341,6 +347,13 @@ final class Db {
         }
     }
 
+    /// `body` with the write lock held and no transaction open; not run at all inside one.
+    fileprivate func exclusively(_ body: () -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        if depth == 0 { body() }
+    }
+
     private var lastError: String { String(cString: sqlite3_errmsg(handle)) }
 
     /// The error to throw for a failed statement; damage also tells `onCorrupt`, so the app can put
@@ -416,6 +429,69 @@ func nowISO() -> String {
     return formatter.string(from: Date())
 }
 
+// MARK: - Genotype storage and file size (ADR 0012)
+
+extension Db {
+    fileprivate func hasWideGenotypes() throws -> Bool {
+        try !query("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'genotype'").isEmpty
+    }
+
+    /// Whether the file at `path` still has the web's genotype table and should go through
+    /// `compactGenotypes` before the app opens it.
+    static func needsCompacting(path: String) -> Bool {
+        guard FileManager.default.fileExists(atPath: path), let db = try? Db(path: path, prepare: false) else { return false }
+        defer { db.close() }
+        return (try? db.hasWideGenotypes()) ?? false
+    }
+
+    func dropGenotypeIndex() throws { try execScript("DROP INDEX IF EXISTS genotype_rsid") }
+
+    func createGenotypeIndex() throws {
+        try execScript("CREATE INDEX IF NOT EXISTS genotype_rsid ON \(compact ? "genotype_row" : "genotype")(rsid)")
+    }
+
+    /// Moves the genotypes of an older database into the small tables, then gives the freed space
+    /// back. All or nothing: a failure (a full disk) leaves the database as it was, and usable.
+    /// Takes seconds per genome: call it off the main thread.
+    func compactGenotypes() throws {
+        guard !compact else { return }
+        try transaction {
+            try dropGenotypeIndex()
+            // Persons first, so the rows go in in primary-key order.
+            try execScript(
+                """
+                INSERT INTO genotype_person(person_id)
+                  SELECT DISTINCT person_id FROM genotype WHERE person_id IN (SELECT id FROM person);
+                INSERT INTO genotype_row(person_key, rsid, chromosome, position, a1, a2)
+                  SELECT k.key, g.rsid, g.chromosome, g.position, g.a1, g.a2
+                  FROM genotype_person k CROSS JOIN genotype g ON g.person_id = k.person_id
+                  ORDER BY k.key, g.rsid;
+                DROP TABLE genotype;
+                """
+            )
+            try execScript(GENOTYPE_VIEW_SQL)
+            try execScript("CREATE INDEX genotype_rsid ON genotype_row(rsid)")
+        }
+        compact = true
+        reclaimSpace()
+    }
+
+    /// SQLite keeps the pages a delete frees for later rows, so the file never shrinks by itself.
+    /// Rewrites it once more than `threshold` bytes are unused; smaller gaps are left for the next
+    /// rows. Skipped inside a transaction, and a failure (a full disk) only leaves the file as large
+    /// as it was, for the next call to try again.
+    func reclaimSpace(over threshold: Int = 16 << 20) {
+        exclusively {
+            guard let free = try? query("PRAGMA freelist_count").first?.int("freelist_count"),
+                  let page = try? query("PRAGMA page_size").first?.int("page_size"),
+                  free * page > threshold
+            else { return }
+            // The rewrite goes through the log; the checkpoint is what shortens the file.
+            try? execScript("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)")
+        }
+    }
+}
+
 // MARK: - Repair
 
 /// What can still be read from a damaged database (db.worker.ts `repair`): every table but
@@ -457,7 +533,7 @@ extension Db {
         }
     }
 
-    /// Every readable row of every table but genotypes.
+    /// Every readable row of every table but those that hold genotypes.
     func salvage() -> Salvage {
         var out = Salvage()
         let names: [String]
@@ -467,7 +543,7 @@ extension Db {
             out.lost.append("sqlite_master")
             return out
         }
-        for name in names where name != "genotype" {
+        for name in names where !["genotype", "genotype_row", "genotype_person"].contains(name) {
             var rows: [Row] = []
             do {
                 try readInto("SELECT * FROM \(quoted(name))", rows: &rows)

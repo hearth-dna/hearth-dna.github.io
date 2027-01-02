@@ -238,6 +238,12 @@ struct AddEntrySheet: View {
         }
     }
 
+    /// The person's illnesses and symptoms still going on, an illness's own symptoms after it.
+    private var ongoing: [Ongoing] {
+        Recovery.courses(store.entries.filter { $0.personId == personId }, today: HealthLog.localDate())
+            .ongoing.flatMap { [$0] + $0.symptoms }
+    }
+
     // MARK: - Entry
 
     @ViewBuilder
@@ -251,6 +257,18 @@ struct AddEntrySheet: View {
                     HStack(spacing: 8) {
                         ForEach(presets) { p in
                             Chip(label: t("preset.\(p.id)"), selected: preset == p.id) { apply(p) }
+                        }
+                    }
+                }
+            }
+            // A recovery names what it ends: the illnesses and symptoms still going on are one tap.
+            if kind == .recovery, !ongoing.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(ongoing) { o in
+                            Chip(label: HealthPresets.entryTitle(o.last) { t($0) }, selected: title == o.last.title) {
+                                title = o.last.title
+                            }
                         }
                     }
                 }

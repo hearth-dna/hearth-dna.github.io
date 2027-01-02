@@ -26,6 +26,14 @@ final class PresetsTests: XCTestCase {
         XCTAssertEqual(HealthPresets.medications.map(\.id), try webIds("med"))
     }
 
+    func testAnIllnessRefinesTheWiderOneItDoesOnTheWeb() throws {
+        let web = try String(contentsOf: PresetsTests.healthDir.appendingPathComponent("presets.ts"))
+        for p in HealthPresets.illnesses {
+            let call = "ill('\(p.id)', '\(p.title)'" + (p.broader.map { ", '\($0)'" } ?? "") + ")"
+            XCTAssertTrue(web.contains(call), call)
+        }
+    }
+
     func testHasTheWebsSymptomAndProcedureSynonyms() throws {
         let data = try Data(contentsOf: PresetsTests.healthDir.appendingPathComponent("synonyms.json"))
         let web = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: [String]])

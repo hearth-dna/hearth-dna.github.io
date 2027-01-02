@@ -92,14 +92,8 @@ enum ChartSeries {
         return HealthPresets.measurements.first { $0.title.lowercased() == title && ($0.unit ?? "") == e.unit }
     }
 
-    /// The symptom preset an entry names, by its title or a synonym (presets.ts `symptomPreset`).
-    private static func symptomPreset(_ title: String) -> HealthPreset? {
-        guard let p = HealthPresets.presetOf(kind: .symptom, title: title), HealthPresets.symptoms.contains(p) else { return nil }
-        return p
-    }
-
     private static func symptomKey(_ e: HealthEntry) -> String {
-        "s:\(symptomPreset(e.title)?.id ?? e.title.trimmingCharacters(in: .whitespaces).lowercased()):severity"
+        "s:\(HealthPresets.symptomKey(e.title)):severity"
     }
 
     /// Every chartable number in an entry: none, one, or two (a blood pressure pair).
@@ -107,7 +101,7 @@ enum ChartSeries {
         guard let t = pointTime(e.date, e.time, calendar: calendar) else { return [] }
         if e.kind == .symptom {
             guard let severity = e.severity else { return [] }
-            let source = MetricSource.symptom(preset: symptomPreset(e.title)?.id, title: e.title.trimmingCharacters(in: .whitespaces))
+            let source = MetricSource.symptom(preset: HealthPresets.symptomPreset(e.title)?.id, title: e.title.trimmingCharacters(in: .whitespaces))
             return [ChartReading(key: symptomKey(e), source: source, unit: "/10", group: .symptom, value: Double(severity), entry: e, t: t)]
         }
         guard let value = e.value, value.isFinite else { return [] }

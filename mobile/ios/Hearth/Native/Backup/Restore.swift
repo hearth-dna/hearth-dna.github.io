@@ -169,8 +169,8 @@ enum Restore {
         var genomes = 0
         var missing: [String] = []
         var elsewhere: [GenomeEntry] = []
-        // The rsid index is dropped before the first genome and built once after the last,
-        // not once per person. A failure in between rolls the drop back with everything else.
+        // The rsid index covers everyone's genotypes, so it is dropped before the first genome and
+        // built once after the last, not once per person. A failure in between rolls the drop back with everything else.
         let wanted = dump.genomes.filter { !gone.contains($0.personId) }
         for g in wanted where !hadGenotypes.contains(g.personId) {
             var file = dump.genomeFiles[g.path]
@@ -188,11 +188,11 @@ enum Restore {
                 missing.append(g.personId)
                 continue
             }
-            if genomes == 0 { try repo.dropGenotypeIndex() }
+            if genomes == 0 { try repo.db.dropGenotypeIndex() }
             try restoreGenome(repo, g, gz, reindex: false, onProgress: onProgress, n: genomes + 1, total: wanted.count)
             genomes += 1
         }
-        if genomes > 0 { try repo.createGenotypeIndex() }
+        if genomes > 0 { try repo.db.createGenotypeIndex() }
 
         let people = try dump.rows("persons")
         func name(_ id: String) -> String {
